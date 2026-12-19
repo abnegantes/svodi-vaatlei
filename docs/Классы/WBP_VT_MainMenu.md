@@ -1,0 +1,59 @@
+---
+in_progress: false
+doc_type: "Карточка класса"
+section: "Технический справочник"
+tags:
+  - vaatlei
+  - doc/class
+  - system/ui
+---
+
+# WBP_VT_MainMenu
+
+Показывает главное меню и принимает запрос на начало прохождения.
+
+## Сценарий работы
+
+Root показывает главное меню и передаёт сведения в Render. Когда игрок нажимает начало новой игры, виджет отправляет OnNewGameRequested; дальнейшее действие проходит через Root и контроллер к GameInstance.
+
+При активном прохождении сброс требует предусмотренного подтверждения. Render только обновляет тексты и кнопки. Продолжения сохранённого прохождения в демо нет.
+
+## Создание и место в проекте
+
+| Свойство | Контракт |
+| --- | --- |
+| Родитель | `UserWidget` |
+| План размещения ассета | `Content/VT/UI/Widgets/WBP_VT_MainMenu.uasset` |
+| Кто создаёт и хранит объект | Создаёт и удерживает [[Классы/WBP_VT_Root\|WBP_VT_Root]] в ScreenWidgets; родитель по наследованию UserWidget. |
+| Жизненный цикл | Создаёт WBP_VT_Root. Делегаты команд связывает PC/Root один раз; при удалении отвязать. Наследование от UserWidget, не от Root. |
+| Раздел | [[Разделы/09. Ввод, сцена и интерфейс\|Ввод, сцена и интерфейс]] |
+
+## Собственные поля
+
+### WBP_VT_MainMenu.View
+
+[[Справочники/Структуры данных#ST_VT_PlayerView|ST_VT_PlayerView]] — Проекция для отображения.
+
+## Методы и функции
+
+### WBP_VT_MainMenu.Render
+
+`NewView: ST_VT_PlayerView → void` · Public по проекту
+
+Заполнить текст/состояние кнопок; не вызывать игровые команды.
+
+**Вызов.** WBP_VT_Root / PlayerController.
+
+## Делегаты и подписчики
+
+### WBP_VT_MainMenu.OnNewGameRequested
+
+`OnNewGameRequested()` · Event Dispatcher
+
+**Условие отправки.** Начать новое прохождение; подтверждение сброса при активной игре.
+
+**Получатель.** WBP_VT_Root → контроллер → GameInstance. Подтверждённый новый старт → StartNewGame.
+
+## Связанные карточки
+
+[[Классы/WBP_VT_Root|WBP_VT_Root]], [[Классы/BP_VT_PlayerController|BP_VT_PlayerController]], [[Классы/BP_VT_GameInstance|BP_VT_GameInstance]].

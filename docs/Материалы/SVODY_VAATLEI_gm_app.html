@@ -1,0 +1,743 @@
+<title>Своды Ваатлеи · Ведущий</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a printed alchemist's ledger — a narrow masthead with tabs, then one
+   wide sheet per tab; the Athanor tab splits into bench (left) and verdict (right). */
+:root {
+  --paper: #F6F3EE;
+  --sheet: #FCFBF8;
+  --ink: #1B1A1E;
+  --muted: #625D63;
+  --rule: #D8D2CA;
+  --wine: #6B2333;
+  --wine-soft: #F1E4E5;
+  --lilac: #5F5766;
+  --good: #2F5D46;
+  --good-soft: #E3EEE7;
+  --bad: #8A2A1F;
+  --bad-soft: #F6E3DF;
+  --same: #5C5A55;
+  --same-soft: #ECEAE5;
+  --display: "Playfair Display", "Times New Roman", serif;
+  --body: "Crimson Pro", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141317; --sheet: #1C1B20; --ink: #ECE8E2; --muted: #ABA4AC; --rule: #34313A;
+    --wine: #D58A98; --wine-soft: #3A2228; --lilac: #B7AEC0;
+    --good: #8FC6A6; --good-soft: #1F3329; --bad: #E79A8C; --bad-soft: #3B221E; --same: #BDB8B0; --same-soft: #2A2930;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #141317; --sheet: #1C1B20; --ink: #ECE8E2; --muted: #ABA4AC; --rule: #34313A;
+  --wine: #D58A98; --wine-soft: #3A2228; --lilac: #B7AEC0;
+  --good: #8FC6A6; --good-soft: #1F3329; --bad: #E79A8C; --bad-soft: #3B221E; --same: #BDB8B0; --same-soft: #2A2930;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.mast { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-block: 18px 6px; }
+.mast h1 { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: .04em; margin: 0; text-transform: uppercase; color: var(--muted); }
+.mast .role { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--wine); }
+nav { display: flex; gap: 2px; overflow-x: auto; padding-bottom: 0; }
+nav button { font: inherit; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 10px 14px 9px; cursor: pointer; white-space: nowrap; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--wine); }
+nav button:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+main { padding-block: 28px 64px; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 32px; margin: 0 0 6px; text-wrap: balance; }
+h3 { font-family: var(--display); font-weight: 500; font-size: 21px; margin: 0; }
+.lede { color: var(--muted); max-width: 66ch; margin: 0 0 24px; }
+.label { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--lilac); }
+.panel[hidden] { display: none !important; }
+
+/* Intro */
+.readaloud { background: var(--sheet); border: 1px solid var(--rule); border-left: 3px solid var(--wine); padding: 32px clamp(18px, 5vw, 56px); max-width: 760px; }
+.readaloud p { font-size: 21px; line-height: 1.6; margin: 0 0 16px; max-width: 62ch; }
+.readaloud p.knock { font-family: var(--display); color: var(--wine); text-align: center; margin: 28px 0 0; font-size: 22px; }
+.gmnote { font-size: 16px; color: var(--muted); margin: 18px 0 0; max-width: 760px; }
+
+/* Substances */
+.order { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--sheet); border: 1px solid var(--rule); padding: 14px 16px; margin-bottom: 26px; }
+.order .step { display: inline-flex; align-items: center; gap: 6px; }
+.order .arrow { color: var(--muted); }
+.subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.sub { background: var(--sheet); border: 1px solid var(--rule); padding: 18px; min-width: 0; }
+.sub-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.sym { width: 54px; height: 54px; flex: none; border: 1px solid var(--rule); border-radius: 50%; display: grid; place-items: center; color: var(--wine); }
+.sym svg { width: 34px; height: 34px; }
+.sym.small { width: 30px; height: 30px; }
+.sym.small svg { width: 19px; height: 19px; }
+.verb { font-family: var(--display); font-size: 15px; color: var(--wine); letter-spacing: .06em; text-transform: uppercase; }
+dl.props { display: grid; grid-template-columns: 112px 1fr; gap: 6px 12px; margin: 0; font-size: 16.5px; }
+dl.props dt { color: var(--lilac); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; padding-top: 3px; }
+dl.props dd { margin: 0; }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-top: 26px; }
+.tbl { background: var(--sheet); border: 1px solid var(--rule); padding: 18px; min-width: 0; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 16.5px; }
+th { text-align: left; font-weight: 400; color: var(--lilac); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--rule); }
+td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--wine); }
+
+/* Patients */
+.daybar { font-family: var(--display); font-size: 22px; margin: 30px 0 12px; display: flex; align-items: baseline; gap: 12px; }
+.daybar .label { font-family: var(--body); }
+.pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 16px; }
+.pt { background: var(--sheet); border: 1px solid var(--rule); padding: 20px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.pt-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pt-name { font-family: var(--display); font-size: 26px; line-height: 1.1; margin: 2px 0 0; }
+.grace { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.grace i { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-block; }
+.grace.on { color: var(--wine); }
+.grace.on i { background: var(--wine); border-color: var(--wine); }
+.scale { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.scale span { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; font-variant-numeric: tabular-nums; font-size: 15px; color: var(--muted); }
+.scale span.work { border-color: var(--muted); }
+.scale span.cur { background: var(--wine); border-color: var(--wine); color: var(--sheet); }
+.scale .state { width: auto; height: auto; border: 0; margin-left: 8px; color: var(--ink); font-size: 16px; }
+.quote { font-style: italic; margin: 0; }
+.domains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dom { border: 1px solid var(--rule); padding: 10px; font-size: 15.5px; min-width: 0; }
+.dom.ill { border-color: var(--wine); background: var(--wine-soft); }
+.dom .label { display: block; margin-bottom: 4px; }
+.dom b { font-weight: 600; display: block; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--wine); margin-bottom: 2px; }
+details.cure { border-top: 1px solid var(--rule); padding-top: 10px; }
+details.cure summary { cursor: pointer; color: var(--wine); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+details.cure ol { margin: 8px 0 0; padding-left: 22px; }
+details.cure li { margin-bottom: 3px; }
+.mono { font-variant-numeric: tabular-nums; }
+.guest { background: transparent; border-style: dashed; }
+
+/* Athanor simulator */
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+.form { background: var(--sheet); border: 1px solid var(--rule); padding: 20px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+select { font: inherit; font-size: 18px; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); padding: 9px 10px; width: 100%; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button, .chip { font: inherit; font-size: 16.5px; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); padding: 8px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: var(--sheet); }
+.mz button { min-width: 44px; font-variant-numeric: tabular-nums; }
+.chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.chip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 999px 999px 14px 14px; text-align: center; }
+.chip .sym { width: 42px; height: 42px; }
+.chip .sym svg { width: 26px; height: 26px; }
+.chip span:not(.sym) { font-size: 13.5px; max-width: 100%; line-height: 1.15; }
+[hidden] { display: none !important; }
+.chip small { font-size: 13px; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--wine); background: var(--wine-soft); }
+.chip[aria-pressed="true"] .sym { border-color: var(--wine); }
+.hint { font-size: 15px; color: var(--muted); margin: 0; }
+.warn { font-size: 15px; color: var(--bad); margin: 0; }
+.result { background: var(--sheet); border: 1px solid var(--rule); padding: 22px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 112px); min-width: 0; }
+.verdict { font-family: var(--display); font-size: 40px; line-height: 1; padding: 18px 20px; border: 1px solid; }
+.verdict small { display: block; font-family: var(--body); font-size: 17px; margin-top: 10px; line-height: 1.35; }
+.v-good { color: var(--good); background: var(--good-soft); border-color: var(--good); }
+.v-bad { color: var(--bad); background: var(--bad-soft); border-color: var(--bad); }
+.v-same { color: var(--same); background: var(--same-soft); border-color: var(--same); }
+.v-cat { font-size: 30px; }
+.readtext { font-size: 19px; margin: 0; }
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; }
+.ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ledger div { border: 1px solid var(--rule); padding: 10px; }
+.ledger strong { display: block; font-family: var(--display); font-weight: 500; font-size: 24px; font-variant-numeric: tabular-nums; }
+.btn { font: inherit; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; background: none; color: var(--wine); border: 1px solid var(--wine); padding: 9px 14px; cursor: pointer; align-self: flex-start; }
+.btn:disabled { opacity: .45; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.solid { background: var(--wine); color: var(--sheet); }
+.patient-now { margin-top: 24px; background: var(--sheet); border: 1px solid var(--rule); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.pn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.pn-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; }
+.pn-box { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cs { border: 1px solid var(--rule); padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.cs + .cs { margin-top: 8px; }
+.cs.cured { border-color: var(--good); background: var(--good-soft); }
+.cs .where { font-family: var(--display); font-size: 18px; }
+.cs .badge { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); align-self: start; }
+.cs.cured .badge { color: var(--good); }
+.prog { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; }
+.pill { font-size: 14.5px; border: 1px solid var(--rule); padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.pill.full { border-color: var(--good); color: var(--good); }
+.journal-wrap { overflow-x: auto; }
+.journal td, .journal th { white-space: nowrap; }
+.journal td.txt { white-space: normal; min-width: 140px; }
+.cat { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border: 1px solid; }
+.empty { color: var(--muted); font-size: 16px; }
+.delta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.seg button:disabled { opacity: .5; cursor: default; }
+details.canon summary { cursor: pointer; color: var(--muted); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+details.canon p { margin: 8px 0 0; font-size: 16.5px; }
+@media (max-width: 820px) {
+  .bench { grid-template-columns: 1fr; }
+  .pn-grid { grid-template-columns: 1fr; }
+  .result { position: static; }
+  .domains { grid-template-columns: 1fr; }
+  .verdict { font-size: 34px; }
+}
+@media (max-width: 460px) {
+  .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  dl.props { grid-template-columns: 1fr; }
+  .ledger { gap: 6px; }
+  .ledger div { padding: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .verdict, .readtext { transition: background-color .2s, color .2s; }
+}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="mast"><h1>Своды Ваатлеи</h1><span class="role">Материалы ведущего · дни 1–3</span></div>
+    <nav role="tablist" aria-label="Разделы">
+      <button role="tab" id="t-intro" aria-controls="intro" aria-selected="true">Вступление</button>
+      <button role="tab" id="t-substances" aria-controls="substances" aria-selected="false">Вещества</button>
+      <button role="tab" id="t-patients" aria-controls="patients" aria-selected="false">Пациенты</button>
+      <button role="tab" id="t-athanor" aria-controls="athanor" aria-selected="false">Атанор</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" id="intro" role="tabpanel" aria-labelledby="t-intro">
+    <h2>Перед началом</h2>
+    <p class="lede">Прочитайте вслух после подготовки стола, перед первым посетителем дня 1. Не объясняйте природу Мизвы, Ваатлаха и Благодати сверх того, что здесь сказано.</p>
+    <div class="readaloud" id="readaloud"></div>
+    <p class="gmnote">После стука откройте первого посетителя дня 1. Кошмар выдаётся только вечером, после подношений.</p>
+  </section>
+
+  <section class="panel" id="substances" role="tabpanel" aria-labelledby="t-substances" hidden>
+    <h2>Настоящие свойства веществ</h2>
+    <p class="lede">Только для ведущего. На картах веществ эти свойства не написаны: игрок восстанавливает их опытами.</p>
+    <div class="order" id="order"></div>
+    <div class="subs" id="subs"></div>
+    <div class="tables">
+      <div class="tbl">
+        <h3>Огонь Атанора</h3>
+        <table><thead><tr><th>Огонь</th><th>Что делает</th><th>Благодать</th></tr></thead><tbody>
+          <tr><td>Малый</td><td>Прогноз одним словом: лучше, никак или хуже. Пациент и Мизва не меняются. Даёт 1 Остаток. Глубину не сообщает.</td><td class="num">+1</td></tr>
+          <tr><td>Средний</td><td>Меняет один параметр одной карты состояния. Сделанное сохраняется: два средних огня по глубине равны одному сильному. Соли всегда хватает одного.</td><td class="num">+2 / −1</td></tr>
+          <tr><td>Сильный</td><td>Перестраивает структуру состояния или связь двух карт. Не добавляет веществ, которых нет в составе.</td><td class="num">+3 / −1</td></tr>
+        </tbody></table>
+        <p class="hint" style="margin-top:10px">−1 — возврат Благодати за полный успех этапа.</p>
+      </div>
+      <div class="tbl">
+        <h3>Мизва пациента</h3>
+        <table><thead><tr><th>Ур.</th><th>Состояние</th><th>Лечение карт</th></tr></thead><tbody id="mizvaTable"></tbody></table>
+      </div>
+      <div class="tbl">
+        <h3>Когда Мизва падает сама</h3>
+        <table><tbody>
+          <tr><td>Ухудшение на среднем или сильном огне</td><td class="num">−1</td></tr>
+          <tr><td>Ртуть без Соли на карте состояния</td><td class="num">−1</td></tr>
+          <tr><td>Мизва 1–2 не пустила состав</td><td class="num">−1</td></tr>
+          <tr><td>Сера или Аурипигмент на Мизву</td><td class="num">−1 / −2</td></tr>
+          <tr><td>Сурьма на Мизву</td><td class="num">−2 / −3</td></tr>
+        </tbody></table>
+        <p class="hint" style="margin-top:10px">За один опыт на карте Мизва непреднамеренно падает не больше чем на 1.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="patients" role="tabpanel" aria-labelledby="t-patients" hidden>
+    <h2>Пациенты и гости</h2>
+    <p class="lede">Стартовое положение каждого визита: Мизва, Благодать, три карты симптомов и карты состояний. Лечение спрятано под каждой карточкой.</p>
+    <div id="ptList"></div>
+  </section>
+
+  <section class="panel" id="athanor" role="tabpanel" aria-labelledby="t-athanor" hidden>
+    <h2>Атанор</h2>
+    <p class="lede">Соберите опыт так же, как его собрал игрок, посмотрите результат и проведите его. Каждый пациент помнит свои опыты: что уже сделано с картами, где теперь состояние после Ртути и какая у него Мизва.</p>
+    <div class="bench">
+      <div class="form">
+        <div class="field"><label class="label" for="selVisit">Пациент</label><select id="selVisit"></select></div>
+        <div class="field"><span class="label" id="lblTarget">Цель реакции</span><div class="seg" id="segTarget" role="group" aria-labelledby="lblTarget"></div></div>
+        <div class="field"><span class="label" id="lblSubs">Вещества на Атаноре</span><div class="chips" id="chips" role="group" aria-labelledby="lblSubs"></div><p class="warn" id="subWarn" hidden></p></div>
+        <div class="field" id="destField" hidden><span class="label" id="lblDest">Ртуть: куда перенести</span><div class="seg" id="segDest" role="group" aria-labelledby="lblDest"></div><p class="hint">Спросите игрока, в какой сектор диска он переносит состояние.</p></div>
+        <div class="field"><span class="label" id="lblFire">Огонь</span><div class="seg" id="segFire" role="group" aria-labelledby="lblFire"></div></div>
+        <div class="actions"><button class="btn solid" id="btnApply" type="button">Провести опыт</button><button class="btn" id="btnClear" type="button">Очистить Атанор</button></div>
+      </div>
+      <div class="result" id="result" aria-live="polite"></div>
+    </div>
+    <div class="patient-now">
+      <div class="pn-head"><h3 id="pnTitle">Пациент сейчас</h3><div class="actions"><button class="btn" id="btnUndo" type="button">Отменить последний опыт</button><button class="btn" id="btnResetPt" type="button">Сбросить пациента</button></div></div>
+      <div class="pn-grid">
+        <div class="pn-box"><span class="label" id="lblMizva">Мизва</span><div class="seg mz" id="segMizva" role="group" aria-labelledby="lblMizva"></div><p class="hint" id="mizvaName"></p></div>
+        <div class="pn-box" id="cardStates"></div>
+      </div>
+      <div class="journal-wrap"><table class="journal"><thead><tr><th>№</th><th>Цель</th><th>Состав</th><th>Огонь</th><th>Исход</th><th>Мизва</th><th>Благодать</th></tr></thead><tbody id="journal"></tbody><tfoot id="journalFoot"></tfoot></table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = {"order": ["Sb", "Sal", "Orp", "Hg", "S"], "names": {"Sb": "Сурьма", "Sal": "Соль", "Orp": "Аурипигмент", "Hg": "Ртуть", "S": "Сера"}, "available": {"1": ["Sal", "S", "Orp"], "2": ["Sal", "S", "Orp", "Hg"], "3": ["Sal", "S", "Orp", "Hg", "Sb"]}, "cards": {"T1": {"id": "T1", "day": 1, "patient": "Томаш", "domain": "Восприятие", "state": "Усиление", "param": "Слух", "mizva": 4, "needed": ["Sal", "Orp"], "either": [], "fire": "mid", "present": {"Sal": "Соль очерчивает диапазон обычного слуха.", "Orp": "Аурипигмент гасит звуки за пределом нормы."}, "absent": {"Sal": {"text": "Без границы Аурипигмент гасит весь слух: Томаш слышит хуже обычного человека.", "sev": "УХУДШЕНИЕ", "trig": ["Orp"]}, "Orp": {"text": "Граница проведена, но усиленный слух внутри неё остаётся прежним.", "sev": "ЧАСТИЧНО", "trig": null}}, "harm": {"S": "Сера усиливает слух ещё сильнее: Томаш слышит шаги на Кромке и шум собственной крови."}, "neutral": {}, "overdeep": "Сильный Аурипигмент разрушает саму структуру слуха: Томаш глохнет на одно ухо.", "success": "Управляемый острый слух: дальние и внутренние звуки больше не перекрывают обычные."}, "B1": {"id": "B1", "day": 1, "patient": "Бирута", "domain": "Тело", "state": "Уплотнение", "param": "Ноги", "mizva": 4, "needed": ["Sal", "Orp", "S"], "either": [], "fire": "strong", "present": {"Sal": "Соль очерчивает стопы и не пускает реакцию выше.", "Orp": "Аурипигмент разрушает каменную коросту.", "S": "Сера ускоряет заживление кожи под ней."}, "absent": {"Sal": {"text": "Без границы реакция выходит за стопы и захватывает голени.", "sev": "УХУДШЕНИЕ", "trig": ["Orp", "S"]}, "Orp": {"text": "Кожа под коростой крепнет, но камень остаётся на стопах.", "sev": "ЧАСТИЧНО", "trig": ["S"]}, "S": {"text": "Короста снята, но кожа под ней ободрана и не заживает.", "sev": "ЧАСТИЧНО", "trig": ["Orp"]}}, "harm": {"Sb": "Сурьма отделяет коросту от кожи, и та прирастает заново в другом месте стопы."}, "neutral": {}, "overdeep": null, "success": "Живая кожа: каменная оболочка снята, рост остановлен."}, "V2": {"id": "V2", "day": 2, "patient": "Вацлав", "domain": "Восприятие", "state": "Смещение", "param": "Ощущение внутренних органов", "mizva": 3, "needed": ["Sal", "Hg"], "either": [], "fire": "mid", "present": {"Sal": "Соль проводит границу между своими и чужими ощущениями.", "Hg": "Ртуть уводит чужие сигналы к их владельцам."}, "absent": {"Sal": {"text": "Сигналы уходят, но без границы возвращаются к вечеру.", "sev": "ЧАСТИЧНО", "trig": ["Hg"]}, "Hg": {"text": "Граница проведена, но чужие сигналы продолжают биться в неё изнутри: Вацлав чувствует их как давление.", "sev": "ЧАСТИЧНО", "trig": ["Sal"]}}, "harm": {"S": "Сера усиливает поток чужих ощущений.", "Sb": "Сурьма дробит сигналы, и каждый приходит дважды."}, "neutral": {"Orp": "Аурипигмент ищет, что уменьшить, но чужие сигналы рождаются не в теле Вацлава: гасить нечего."}, "overdeep": "Сильная Ртуть уносит за границу не только чужие сигналы, но и всё ощущение органов: Вацлав больше не чувствует своё тело изнутри.", "success": "Собственные сигналы: чужие ощущения больше не направляются к Вацлаву."}, "K2": {"id": "K2", "day": 2, "patient": "Каспар", "domain": "Тело", "state": "Повреждение", "param": "Грудь", "mizva": 4, "needed": ["Orp", "S"], "either": [], "fire": "strong", "present": {"Orp": "Аурипигмент снимает мёртвый слой стеклянной пыли со всех лёгких.", "S": "Сера заставляет живую ткань под ним расти и расправляться."}, "absent": {"Orp": {"text": "Ткань оживает, но под стеклянной коркой ей некуда расти: вдох чуть глубже, лёгкие по-прежнему ломкие.", "sev": "ЧАСТИЧНО", "trig": ["S"]}, "S": {"text": "Пыль снята, но истончённая ткань под ней не восстанавливается: лёгкие чистые, но слабые.", "sev": "ЧАСТИЧНО", "trig": ["Orp"]}}, "harm": {"Sal": "Соль очерчивает лёгкие по нынешнему, иссохшему контуру — рост упирается в эту границу, и лёгкие остаются маленькими.", "Hg": "Ртуть разносит стеклянную пыль из лёгких по крови.", "Sb": "Сурьма отделяет стекло от ткани, но осколки остаются плавать в груди."}, "neutral": {}, "overdeep": null, "success": "Полный вдох: стеклянная пыль снята, ткань лёгких выросла заново."}, "M3D": {"id": "M3D", "day": 3, "patient": "Миклаш", "domain": "Дух", "state": "Чужое содержание", "param": "Память", "mizva": 2, "needed": ["Sb", "Sal", "Orp", "Hg"], "either": ["Orp", "Hg"], "fire": "strong", "present": {"Sb": "Сурьма отделяет память Миклаша от чужих ролей.", "Sal": "Соль обводит границей собственную память.", "Hg": "Ртуть уводит отделённые роли в сон: теперь Миклаш играет их только во снах.", "Orp": "Аурипигмент разъедает отделённые чужие роли."}, "absent": {"Sb": {"text": "Без разделения реакция захватывает вместе с ролями и часть собственной памяти Миклаша.", "sev": "УХУДШЕНИЕ", "trig": ["Hg", "Orp"]}, "Sal": {"text": "Без границы Аурипигмент задевает и собственные воспоминания по краям.", "sev": "УХУДШЕНИЕ", "trig": ["Orp"]}, "Hg": {"text": "Роли отделены и очерчены, но остаются в памяти: Миклаш слышит их как отдельные голоса.", "sev": "ЧАСТИЧНО", "trig": ["Sb"]}, "Orp": {"text": "Роли отделены и очерчены, но остаются в памяти: Миклаш слышит их как отдельные голоса.", "sev": "ЧАСТИЧНО", "trig": ["Sb"]}}, "harm": {"S": "Сера усиливает чужие роли: они начинают говорить чаще самого Миклаша."}, "neutral": {}, "overdeep": null, "success": "Собственная память: чужие роли отделены и больше не управляют Миклашем наяву."}, "M3T": {"id": "M3T", "day": 3, "patient": "Миклаш", "domain": "Тело", "state": "Замена ткани", "param": "Голова", "mizva": 2, "needed": ["Sb", "Sal", "Orp", "S"], "either": [], "fire": "strong", "present": {"Sb": "Сурьма разделяет собственное и чужие лица.", "Sal": "Соль очерчивает человеческий контур лица.", "Orp": "Аурипигмент уничтожает чужие формы.", "S": "Сера выращивает собственную ткань."}, "absent": {"Sb": {"text": "Без разделения Аурипигмент разрушает и чужие, и собственные черты.", "sev": "УХУДШЕНИЕ", "trig": ["Orp"]}, "Sal": {"text": "Без границы реакция выходит за контур лица и затрагивает шею.", "sev": "УХУДШЕНИЕ", "trig": ["Orp", "S"]}, "Orp": {"text": "Собственная ткань растёт, но чужие формы остаются поверх неё.", "sev": "ЧАСТИЧНО", "trig": ["S"]}, "S": {"text": "Чужие формы уничтожены, но лицо не восстановлено: под ними открытая ткань.", "sev": "ЧАСТИЧНО", "trig": ["Orp"]}}, "harm": {}, "neutral": {"Hg": "Ртуть ищет, что перенести, но чужие формы проросли во всё лицо: отдельно их не сдвинуть."}, "overdeep": null, "success": "Собственное лицо: чужие формы удалены, человеческая ткань восстановлена."}, "T3T": {"id": "T3T", "day": 3, "patient": "Томаш", "domain": "Тело", "state": "Смещение", "param": "Спина", "mizva": 2, "needed": ["Sal", "Hg", "S"], "either": [], "fire": "strong", "present": {"Sal": "Соль обводит место сердца в груди и не даёт ему уйти снова.", "Hg": "Ртуть возвращает сердце из спины в грудь.", "S": "Сера возвращает силу ослабевшим ударам."}, "absent": {"Sal": {"text": "Сердце возвращается, но без границы к вечеру снова сползает к позвоночнику.", "sev": "ЧАСТИЧНО", "trig": ["Hg"]}, "Hg": {"text": "Сера усиливает сердце там, где оно сейчас: удары в спине становятся тяжелее.", "sev": "УХУДШЕНИЕ", "trig": ["S"]}, "S": {"text": "Сердце на месте, но бьётся слабо и сбивается.", "sev": "ЧАСТИЧНО", "trig": ["Hg"]}}, "harm": {"Orp": "Аурипигмент гасит и без того слабое сердцебиение.", "Sb": "Сурьма отделяет сердце от сосудов, которые тянутся за ним к спине."}, "neutral": {}, "overdeep": null, "success": "Сердце на месте: оно снова в груди и бьётся в полную силу."}, "T3V": {"id": "T3V", "day": 3, "patient": "Томаш", "domain": "Восприятие", "state": "Смешение", "param": "Зрение", "mizva": 2, "needed": ["Sb", "S"], "either": [], "fire": "mid", "present": {"Sb": "Сурьма отделяет слух от зрения: звуки перестают вспыхивать перед глазами.", "S": "Сера возвращает силу собственному зрению."}, "absent": {"Sb": {"text": "Без разделения Сера усиливает смешанный канал: звуки вспыхивают перед глазами ещё ярче.", "sev": "УХУДШЕНИЕ", "trig": ["S"]}, "S": {"text": "Каналы разделены, но собственное зрение остаётся тусклым.", "sev": "ЧАСТИЧНО", "trig": ["Sb"]}}, "harm": {"Sal": "Соль обводит смешанный канал как одно целое и закрепляет смешение.", "Orp": "Аурипигмент гасит вспышки звуков вместе с остатком зрения."}, "neutral": {}, "overdeep": "Сера перерастает: зрение становится болезненно ярким, Томаш не может открыть глаза на свету.", "success": "Разделённые чувства: звук снова слышен, а глаза снова видят."}}, "mizvaTargets": {"T1M": {"id": "T1M", "day": 1, "patient": "Томаш", "mizva": 4}, "B1M": {"id": "B1M", "day": 1, "patient": "Бирута", "mizva": 4}, "V2M": {"id": "V2M", "day": 2, "patient": "Вацлав", "mizva": 3}, "K2M": {"id": "K2M", "day": 2, "patient": "Каспар", "mizva": 4}, "M3M": {"id": "M3M", "day": 3, "patient": "Миклаш", "mizva": 2}, "T3M": {"id": "T3M", "day": 3, "patient": "Томаш", "mizva": 2}}, "visits": [{"id": "T1", "day": 1, "patient": "Томаш", "cards": ["T1"], "mizva_target": "T1M", "role": "Страж кромки", "look": "Он зажимает уши и всё равно отвечает на голоса, которых в комнате нет.", "quote": "«Уберите дальние голоса и шум моих органов. Не лишайте меня обычного слуха».", "observe": "Слух не исчез и не сместился: он чрезмерно усилен. Томаш различает колокол на другом конце Ваатлеи и движение крови под кожей.", "grace": false, "cure": [["Восприятие · слух", "Sal + Orp", "Средний"]], "symptoms": {"ТЕЛО": "Органы работают нормально; кожа и ткани не изменены.", "ВОСПРИЯТИЕ": "Слышит дальние и внутренние звуки; обычный слух теряется в их шуме.", "ДУХ": "Память и собственное Я сохранены; непрерывный шум истощает его."}, "states": [{"domain": "ВОСПРИЯТИЕ", "state": "УСИЛЕНИЕ", "after": "УПРАВЛЯЕМЫЙ СЛУХ", "note": "Дальние и внутренние звуки больше не перекрывают обычный слух."}]}, {"id": "B1", "day": 1, "patient": "Бирута", "cards": ["B1"], "mizva_target": "B1M", "role": "Молодая паломница", "look": "Обе стопы покрывает отдельная каменная короста, медленно поднимающаяся к коленям.", "quote": "«Снимите камень и остановите его рост. Я хочу сохранить ноги живыми».", "observe": "Под коростой кожа остаётся тёплой. Камень лежит поверх живой ткани и каждый вечер поднимается немного выше.", "grace": false, "cure": [["Тело · ноги (стопы)", "Sal + Orp + S", "Сильный"]], "symptoms": {"ТЕЛО": "Стопы покрыты каменной коростой; под ней остаётся живая тёплая кожа.", "ВОСПРИЯТИЕ": "Чувствует давление и движение камня; боль и температура сохранены.", "ДУХ": "Помнит себя и хочет сохранить ноги; чужих воспоминаний нет."}, "states": [{"domain": "ТЕЛО", "state": "УПЛОТНЕНИЕ", "after": "ЖИВАЯ КОЖА", "note": "Каменная оболочка снята, рост остановлен, живая ткань сохранена."}]}, {"id": "V2", "day": 2, "patient": "Вацлав", "cards": ["V2"], "mizva_target": "V2M", "role": "Трактирщик", "look": "Он называет чужой голод, удушье и боль раньше, чем посетители успевают пожаловаться.", "quote": "«Верните ощущения тем, кому они принадлежат. Я хочу чувствовать только своё тело».", "observe": "Сигналы не смешиваются. Каждый приходит отдельно, но все почему-то направлены в восприятие Вацлава.", "grace": false, "cure": [["Восприятие · ощущение органов", "Sal + Hg", "Средний"]], "symptoms": {"ТЕЛО": "Органы здоровы, но тело откликается на сигналы других людей.", "ВОСПРИЯТИЕ": "Чужие голод, боль и удушье входят отдельными ощущениями.", "ДУХ": "Собственное Я сохранено; он отличает свои переживания от чужих."}, "states": [{"domain": "ВОСПРИЯТИЕ", "state": "СМЕЩЕНИЕ", "after": "СОБСТВЕННЫЕ СИГНАЛЫ", "note": "Чужие ощущения больше не направляются к Вацлаву."}]}, {"id": "K2", "day": 2, "patient": "Каспар", "cards": ["K2"], "mizva_target": "K2M", "role": "Бывший стеклодув", "look": "Он дышит мелко и часто. При каждом вдохе в груди тихо хрустит, будто под ногой стекло.", "quote": "«Сорок лет я отдавал дыхание стеклу. Верните мне полный вдох — хочу ещё раз допеть внукам песню до конца».", "observe": "Стеклянная пыль осела в лёгких ровным слоем, до самых краёв. Ткань под ней живая, но истончилась и не может расправиться.", "grace": false, "cure": [["Тело · лёгкие", "Orp + S", "Сильный"]], "symptoms": {"ТЕЛО": "Лёгкие покрыты слоем стеклянной пыли; ткань под ним истончилась.", "ВОСПРИЯТИЕ": "Чувствует нехватку воздуха; остальные каналы восприятия сохранены.", "ДУХ": "Память и Я устойчивы; он помнит каждую выдутую им вещь."}, "states": [{"domain": "ТЕЛО", "state": "ПОВРЕЖДЕНИЕ", "after": "ПОЛНЫЙ ВДОХ", "note": "Стеклянная пыль снята, ткань лёгких выросла заново."}]}, {"id": "M3", "day": 3, "patient": "Миклаш", "cards": ["M3D", "M3T"], "mizva_target": "M3M", "role": "Рыночный шут", "look": "Его лицо меняется вместе с голосом. Чужие воспоминания всплывают как сыгранные роли.", "quote": "«Верните мне моё лицо и память. Роли можно сохранить, если они перестанут быть мной».", "observe": "Каждая маска говорит отдельным голосом. За ними остаётся человек, который помнит собственное имя.", "grace": true, "cure": [["Мизва 2 → 3", "Sal", "Средний"], ["Дух · память (Ртуть → сон)", "Sb + Sal + Hg", "Сильный"], ["Тело · голова (лицо)", "Sb + Sal + Orp + S", "Сильный"]], "symptoms": {"ТЕЛО": "Лицо меняется вместе с ролью; собственная ткань скрыта под чужими формами.", "ВОСПРИЯТИЕ": "Видит и слышит мир обычно; голоса масок звучат изнутри.", "ДУХ": "Чужие памяти и роли смешаны с его собственной памятью."}, "states": [{"domain": "ДУХ", "state": "ЧУЖОЕ СОДЕРЖАНИЕ", "after": "СОБСТВЕННАЯ ПАМЯТЬ", "note": "Чужие роли отделены и не управляют им наяву."}, {"domain": "ТЕЛО", "state": "ЗАМЕНА ТКАНИ", "after": "СОБСТВЕННОЕ ЛИЦО", "note": "Чужие формы удалены, человеческая ткань восстановлена."}]}, {"id": "T3", "day": 3, "patient": "Томаш", "cards": ["T3T", "T3V"], "mizva_target": "T3M", "role": "Возвращение с кромки", "look": "Он держит ладонь на спине, у позвоночника: там у него теперь бьётся сердце. Глаза прищурены — каждый звук вспыхивает перед ним пятном света.", "quote": "«Верните сердце на место. И сделайте так, чтобы я снова видел глазами, а не слышал ими».", "observe": "Сердце цело, но сместилось к позвоночнику и бьётся слабее. Слух и зрение срослись в один канал: звук отпечатывается перед глазами, собственное зрение тускнеет.", "grace": false, "cure": [["Мизва 2 → 3", "Sal", "Средний"], ["Тело · сердце (Ртуть → грудь)", "Sal + Hg + S", "Сильный"], ["Восприятие · зрение (без Соли)", "Sb + S", "Средний"]], "symptoms": {"ТЕЛО": "Сердце сместилось к позвоночнику и бьётся слабее; остальные органы на месте.", "ВОСПРИЯТИЕ": "Слух и зрение срослись: звуки вспыхивают перед глазами, своё зрение тускнеет.", "ДУХ": "Имя и память сохранены; на Кромке кто-то звал его по имени."}, "states": [{"domain": "ТЕЛО", "state": "СМЕЩЕНИЕ", "after": "СЕРДЦЕ НА МЕСТЕ", "note": "Сердце снова в груди и бьётся в полную силу."}, {"domain": "ВОСПРИЯТИЕ", "state": "СМЕШЕНИЕ", "after": "РАЗДЕЛЁННЫЕ ЧУВСТВА", "note": "Звук снова слышен, а глаза снова видят."}]}], "guests": [{"name": "ЛЛОЙС", "role": "УПРАВИТЕЛЬ ДОМА РОССТАНИ", "day": 1, "grace": true, "look": "Строгая дорожная одежда и печать Дома Росстани. За окнами лаборатории всё чаще проходят паломники.", "quote": "«До возвращения Ваатлаха из Безвидного осталось семь дней. В город идут паломники, но на Росстани происходит странное: дороги меняются, а путники узнают места, которых никогда не видели».", "purpose": "Ллойс напоминает о приближении Тысячелетнего фестиваля и показывает, что ожидаемое возвращение Ваатлаха уже нарушает устойчивый мир."}, {"name": "РУТА", "role": "ЖЕНА ТОМАША", "day": 2, "grace": false, "look": "Она пришла прямо с дороги. На ней нет симптомов, но она явно не спала всю ночь.", "quote": "«Стражам на Кромке становится хуже. Они боятся, что Ваатлее скоро придёт конец. Можно Томашу завтра снова зайти к вам?»", "purpose": "Рута связывает болезнь Томаша с общим ухудшением стражей Кромки и предупреждает о его возвращении в день 3."}, {"name": "ЛЛОЙС", "role": "УПРАВИТЕЛЬ ДОМА РОССТАНИ", "day": 3, "grace": true, "look": "Та же печать, тот же спокойный голос. Теперь Ллойс внимательно следит уже не за лабораторией, а за самим алхимиком.", "quote": "«Мизва циркулирует во всех людях, но удерживается по-разному. У одного она сохраняет жёсткую границу. У другого становится пластичной. Когда граница просачивается, человек начинает принимать чужое и теряет отдельность».", "purpose": "Ллойс объясняет, что шкала Мизвы показывает не её количество, а способность человека оставаться собой при изменении тела, памяти и восприятия."}], "substances": [{"key": "Sal", "name": "СОЛЬ", "look": "Белые кристаллы без запаха. Холодны на ощупь.", "day": "ДЕНЬ 1"}, {"key": "S", "name": "СЕРА", "look": "Жёлтый порошок. При нагревании даёт резкий запах.", "day": "ДЕНЬ 1"}, {"key": "Orp", "name": "АУРИПИГМЕНТ", "look": "Золотистые пластинки. Оставляют жёлтый след. Ядовито.", "day": "ДЕНЬ 1"}, {"key": "Hg", "name": "РТУТЬ", "look": "Серебристая жидкость собирается в круглые капли. Ядовито.", "day": "ДЕНЬ 2"}, {"key": "Sb", "name": "СУРЬМА", "look": "Тёмные игольчатые кристаллы с холодным блеском.", "day": "ДЕНЬ 3"}], "nightmares": {"1": {"image": "Над Ваатлеей висит колокол, но звон исходит из человеческой груди. Уши стража вытягиваются над крышами. У ног паломницы растут каменные башмаки; под ними движется тёплая кожа."}, "2": {"image": "Трактирщик лежит под прозрачными телами посетителей. От каждого к его груди ведёт отдельная трубка. Рядом старый стеклодув выдыхает, и изо рта у него сыплется стеклянный песок.", "principle": "Неверно направленный сигнал перемещают и отсекают границей. Мёртвый слой снимают, а живое под ним заставляют расти — и не очерчивают рост раньше времени.", "operation": "Вацлав: ? + Sal, средний огонь. Каспар: Orp + ?, сильный огонь."}, "3": {"image": "С лица шута сходят влажные маски, и каждая вспоминает чужую жизнь. Сердце стража стучит ему в спину изнутри, а каждый звук вспыхивает у него перед глазами.", "principle": "Перед глубокой операцией укрепляют Мизву. Чужое отделяют, разъедают или уводят туда, где оно не правит человеком. Сместившееся возвращают на место; сросшееся разделяют и не обводят единой границей.", "operation": "Миклаш: ? на Мизву, средний; Sb + ? + Hg (в сон) на память, сильный; Sb + Orp + ? + Sal на лицо, сильный. Томаш: ? на Мизву, средний; Sal + Hg (в грудь) + ? на сердце, сильный; ? + S на зрение, средний."}}, "sign": {"ПОЛНЫЙ УСПЕХ": "Смесь светлеет и оседает ровным слоем.", "ЧАСТИЧНО": "Смесь расслаивается: часть светлеет, часть остаётся мутной.", "БЕЗ ЭФФЕКТА": "Смесь не меняет цвета.", "УХУДШЕНИЕ": "Смесь вскипает и темнеет.", "НЕДОСТАТОЧНАЯ ГЛУБИНА": "Смесь светлеет только на поверхности; глубже реакция не идёт.", "МИЗВА НЕ ПУСКАЕТ": "Смесь не смешивается с пациентом и стекает обратно."}, "forecastSign": {"ЛУЧШЕ": "Смесь светлеет и ровно оседает.", "НИКАК": "Смесь не меняет цвета.", "ХУЖЕ": "Смесь вскипает и темнеет."}, "discs": {"Тело": ["Голова", "Грудь", "Живот", "Спина", "Кожа", "Руки", "Ноги"], "Восприятие": ["Зрение", "Слух", "Обоняние", "Вкус", "Осязание", "Боль", "Температура", "Равновесие", "Внутреннее"], "Дух": ["Память", "Сон", "Привязанность", "Эмоции"]}, "staged": {"T1": {"start": "Слух", "overdeep_sub": "Orp", "hg": {"mode": "move", "text": "Ртуть переносит обострение в канал «{dest}»: теперь чрезмерно обострён он, а слух стал обычным."}}, "B1": {"start": "Ноги", "overdeep_sub": null, "hg": {"mode": "move", "text": "Ртуть переносит каменную коросту: теперь она растёт на участке «{dest}»."}}, "V2": {"start": "Внутреннее", "overdeep_sub": "Hg", "hg": {"mode": "need", "ok": {"Слух": "Ртуть переводит чужие сигналы в слух: когда гостю плохо, Вацлав слышит тихий тревожный звон."}, "text": "Ртуть переводит чужие сигналы в канал «{dest}»: Вацлав воспринимает чужую беду иначе, но она по-прежнему приходит к нему."}}, "K2": {"start": "Грудь", "overdeep_sub": null, "hg": {"mode": "harm"}}, "M3D": {"start": "Память", "overdeep_sub": null, "hg": {"mode": "need", "ok": {"Сон": "Ртуть уводит отделённые роли в сон: теперь Миклаш играет их только во снах."}, "text": "Ртуть переносит чужие роли в область «{dest}»: теперь они живут там, но по-прежнему управляют Миклашем наяву."}}, "M3T": {"start": "Голова", "overdeep_sub": null, "hg": {"mode": "neutral"}}, "T3T": {"start": "Спина", "overdeep_sub": null, "hg": {"mode": "need", "ok": {"Грудь": "Ртуть возвращает сердце из спины в грудь."}, "text": "Ртуть переносит сердце в область «{dest}»: теперь оно бьётся там, но не на своём месте."}}, "T3V": {"start": "Зрение", "overdeep_sub": "S", "hg": {"mode": "move", "text": "Ртуть переносит смешение в канал «{dest}»: теперь звуки отпечатываются там, а зрение по-прежнему тусклое."}}}, "noDest": "Ртуть не знает, куда переносить: направление не названо или совпадает с нынешним местом."};
+// Reaction model — mirrors tree/model.py exactly.
+const SUCCESS = "ПОЛНЫЙ УСПЕХ", PARTIAL = "ЧАСТИЧНО", NONE = "БЕЗ ЭФФЕКТА", WORSE = "УХУДШЕНИЕ",
+  SHALLOW = "НЕДОСТАТОЧНАЯ ГЛУБИНА", MIZVA_BLOCK = "МИЗВА НЕ ПУСКАЕТ";
+const BETTER = "ЛУЧШЕ", SAME = "НИКАК", WORSE_F = "ХУЖЕ";
+
+function makeLogic(D) {
+  const ORDER = D.order;
+  const ordered = (set) => ORDER.filter((s) => set.has(s));
+  const clamp = (v) => Math.max(0, Math.min(5, v));
+
+  function mizvaGate(m, comp) {
+    if (m >= 5) return [MIZVA_BLOCK, 0, "Мизва непроницаема: состав не проникает в пациента."];
+    if (m === 1) return [MIZVA_BLOCK, -1, "Мизва разомкнута: воздействовать можно только на саму Мизву. Реакция расшатывает её ещё сильнее."];
+    if (m === 0) return [MIZVA_BLOCK, 0, "Мизва распалась: пациент утратил отдельность, лечение невозможно."];
+    if (m === 2 && (comp.has("Hg") || comp.has("Sb")))
+      return [MIZVA_BLOCK, -1, "Мизва нестабильна: перенос и разделение не удерживаются, результат откатывается."];
+    return [null, 0, ""];
+  }
+
+  function resolveCard(card, comp, fire, m) {
+    const needed = new Set(card.needed);
+    const extras = new Set([...comp].filter((s) => !needed.has(s)));
+    const harm = ordered(extras).filter((s) => s in card.harm);
+    const neutral = card.neutral || {};
+    const lines = ordered(comp).filter((s) => needed.has(s) || s in neutral).map((s) => (needed.has(s) ? card.present[s] : neutral[s]));
+    const [gate, gateDm, gateText] = mizvaGate(m, comp);
+    let cat, text, dm;
+    const touches = [...comp].some((s) => needed.has(s));
+    const hasAll = card.needed.every((s) => comp.has(s));
+    if (gate) {
+      [cat, text, dm] = [gate, gateText, gateDm];
+    } else if (harm.length) {
+      cat = WORSE; text = lines.concat(harm.map((s) => card.harm[s])).join(" "); dm = 0;
+    } else if (!touches) {
+      cat = NONE; text = lines.length ? lines.join(" ") : "Ни одно вещество состава не касается этого состояния."; dm = 0;
+    } else if (hasAll) {
+      if (fire === card.fire) { cat = SUCCESS; text = lines.join(" ") + " → " + card.success; }
+      else if (card.fire === "strong") { cat = SHALLOW; text = "Состав верный, но средний огонь меняет только параметр, а здесь нужна перестройка структуры."; }
+      else { cat = WORSE; text = card.overdeep; }
+      dm = 0;
+    } else {
+      const missing = ORDER.filter((s) => needed.has(s) && !comp.has(s));
+      const cons = missing.map((s) => card.absent[s]).filter((a) => a.trig === null || a.trig.some((t) => comp.has(t)));
+      cat = cons.some((a) => a.sev === WORSE) ? WORSE : PARTIAL;
+      const tail = cons.length ? cons.map((a) => a.text) : ["Этого недостаточно: состояние не меняется."];
+      text = lines.concat(tail).join(" ");
+      dm = 0;
+    }
+    if (!gate && cat === WORSE) { dm = -1; text += " Ухудшение расшатывает пациента: Мизва −1."; }
+    else if (comp.has("Hg") && !comp.has("Sal") && !gate) { dm = -1; text += " Перенос без границы: Мизва −1."; }
+    return { cat, text, after: clamp(m + dm) };
+  }
+
+  function resolveMizva(comp, fire, m) {
+    const k = fire === "strong" ? 2 : 1;
+    const danger = [];
+    if (comp.has("Sb")) danger.push([k + 1, "Сурьма пытается разделить саму отдельность человека"]);
+    if (comp.has("Orp")) danger.push([k, "Аурипигмент разъедает границу личности"]);
+    if (comp.has("S")) danger.push([k, "Сера вызывает неконтролируемое разрастание связей"]);
+    let cat, text, nw;
+    if (danger.length) {
+      const drop = Math.max(...danger.map((d) => d[0]));
+      nw = Math.max(0, m - drop);
+      text = danger.map((d) => d[1]).join("; ") + `. Мизва −${drop}.`;
+      cat = WORSE;
+    } else {
+      const delta = (comp.has("Sal") ? k : 0) - (comp.has("Hg") ? k : 0);
+      nw = clamp(m + delta);
+      if (delta === 0) { text = "Ртуть и Соль компенсируют друг друга: Мизва не меняется."; cat = NONE; }
+      else {
+        const verb = delta > 0 ? "очерчивает границу личности" : "делает Мизву подвижнее";
+        text = `${delta > 0 ? "Соль" : "Ртуть"} ${verb}: Мизва ${m} → ${nw}.`;
+        const inR = (v) => v >= 3 && v <= 4;
+        if (inR(nw) && !inR(m)) cat = SUCCESS;
+        else if (inR(nw) && inR(m)) { cat = PARTIAL; text += " Мизва и так была в рабочем диапазоне."; }
+        else if (Math.abs(nw - 3.5) < Math.abs(m - 3.5)) { cat = PARTIAL; text += " Ближе к рабочему диапазону, но ещё не в нём."; }
+        else { cat = WORSE; text += " Мизва уходит из рабочего диапазона 3–4."; }
+      }
+    }
+    if (nw === 0) text += " Мизва распалась: пациент потерян.";
+    return { cat, text, after: nw };
+  }
+
+  function forecastCard(card, comp, m) {
+    const { cat } = resolveCard(card, comp, card.fire, m);
+    if (cat === SUCCESS || cat === PARTIAL) return BETTER;
+    if (cat === WORSE) return WORSE_F;
+    if (cat === MIZVA_BLOCK) return m === 1 || m === 2 ? WORSE_F : SAME;
+    return SAME;
+  }
+
+  function forecastMizva(comp, m) {
+    const { cat, after } = resolveMizva(comp, "mid", m);
+    if (cat === WORSE) return WORSE_F;
+    const inR = (v) => v >= 3 && v <= 4;
+    if ((cat === SUCCESS || cat === PARTIAL) && !(inR(m) && inR(after))) return BETTER;
+    return SAME;
+  }
+
+  return { ordered, resolveCard, resolveMizva, forecastCard, forecastMizva };
+}
+
+
+
+// ---------------------------------------------------------------- staged model (mirrors model.py)
+function makeStaged(D, L) {
+  const ORDER = D.order;
+  const ordered = (set) => ORDER.filter((s) => set.has(s));
+  const clamp = (v) => Math.max(0, Math.min(5, v));
+  const reqDepth = (card, sub) => (sub === "Sal" ? 1 : card.fire === "strong" ? 2 : 1);
+  const initialState = (card) => ({ param: D.staged[card.id].start, prog: {}, cured: false });
+
+  function gate(m, comp) {
+    if (m >= 5) return [MIZVA_BLOCK, 0, "Мизва непроницаема: состав не проникает в пациента."];
+    if (m === 1) return [MIZVA_BLOCK, -1, "Мизва разомкнута: воздействовать можно только на саму Мизву. Реакция расшатывает её ещё сильнее."];
+    if (m === 0) return [MIZVA_BLOCK, 0, "Мизва распалась: пациент утратил отдельность, лечение невозможно."];
+    if (m === 2 && (comp.has("Hg") || comp.has("Sb"))) return [MIZVA_BLOCK, -1, "Мизва нестабильна: перенос и разделение не удерживаются, результат откатывается."];
+    return [null, 0, ""];
+  }
+
+  function resolveStep(card, st, comp, fire, m, dest = null, forecast = false) {
+    const cfg = D.staged[card.id], hg = cfg.hg, need = new Set(card.needed), req = reqDepth(card);
+    const d = forecast ? 9 : fire === "strong" ? 2 : 1;
+    const prog = { ...st.prog };
+    const done = new Set(Object.keys(prog).filter((k) => prog[k] > 0));
+    let nw = { param: st.param, prog, cured: st.cured };
+    if (st.cured) return { cat: NONE, text: "Состояние уже разрешено: повторная реакция ничего не меняет.", after: m, state: st };
+    const [g, gdm, gtext] = gate(m, comp);
+    if (g) return { cat: g, text: gtext, after: clamp(m + gdm), state: st };
+    const either = new Set(card.either || []);
+    const groups = ORDER.filter((s) => need.has(s) && !either.has(s)).map((s) => [s]).concat(either.size ? [ORDER.filter((s) => either.has(s))] : []);
+    const neutral = card.neutral || {};
+    const lines = []; const gained = new Set(); let hgActed = false, movedTo = null;
+    for (const s of ordered(comp)) {
+      if (s === "Hg" && (hg.mode === "need" || hg.mode === "move")) {
+        const ok = hg.mode === "need" && hg.ok && dest in hg.ok;
+        const continuing = ok && dest === st.param && (prog.Hg || 0) < reqDepth(card, "Hg");
+        if (dest === null || (dest === st.param && !continuing)) lines.push(D.noDest);
+        else if (ok) { lines.push(hg.ok[dest]); gained.add("Hg"); hgActed = true; movedTo = dest; }
+        else { lines.push(hg.text.replace("{dest}", dest)); hgActed = true; movedTo = dest; }
+      } else if (need.has(s)) { lines.push(card.present[s]); gained.add(s); }
+      else if (s in neutral) lines.push(neutral[s]);
+    }
+    const harm = ordered(comp).filter((s) => s in card.harm && !(s === "Hg" && hg.mode !== "harm"));
+    const eff = new Set([...comp, ...done]);
+    let cat, text, dm = 0;
+    if (harm.length) { cat = WORSE; text = lines.concat(harm.map((s) => card.harm[s])).join(" "); }
+    else {
+      const after = new Set([...done, ...gained]);
+      const missing = groups.filter((g) => !g.some((s) => after.has(s))).map((g) => g[0]);
+      const cons = missing.map((s) => card.absent[s]).filter((a) => a.trig === null || a.trig.some((t) => comp.has(t)));
+      if (cons.some((a) => a.sev === WORSE)) { cat = WORSE; text = lines.concat(cons.filter((a) => a.sev === WORSE).map((a) => a.text)).join(" "); }
+      else if (!gained.size) {
+        cat = NONE; text = lines.length ? lines.join(" ") : "Ни одно вещество состава не касается этого состояния.";
+        if (movedTo) nw.param = movedTo;
+      } else {
+        const fresh = [...gained].filter((s) => (prog[s] || 0) < reqDepth(card, s));
+        const od = cfg.overdeep_sub;
+        if (!forecast && od && gained.has(od) && card.overdeep && (prog[od] || 0) + d > reqDepth(card, od)) { cat = WORSE; text = card.overdeep; }
+        else if (!fresh.length) { cat = NONE; text = "Эта часть уже сделана: повторная реакция ничего не добавляет."; }
+        else {
+          for (const s of gained) prog[s] = Math.min(reqDepth(card, s), (prog[s] || 0) + d);
+          if (movedTo) nw.param = movedTo;
+          const complete = groups.every((g) => g.some((s) => (prog[s] || 0) >= reqDepth(card, s)));
+          if (complete) { nw.cured = true; cat = SUCCESS; text = lines.join(" ") + " → " + card.success; }
+          else if (groups.every((g) => g.some((s) => s in prog))) {
+            const short = groups.filter((g) => !g.some((x) => (prog[x] || 0) >= reqDepth(card, x))).flatMap((g) => g.filter((s) => s in prog && prog[s] < reqDepth(card, s))).map((s) => D.names[s]);
+            cat = SHALLOW; text = lines.join(" ") + " Все операции проведены, но глубины не хватает: ещё один средний огонь (" + short.join(", ") + ") или сильный.";
+          } else {
+            cat = PARTIAL;
+            const tail = cons.length ? cons.map((a) => a.text) : ["Этого пока недостаточно: остальное ещё не сделано."];
+            text = lines.concat(tail).join(" ");
+          }
+        }
+      }
+    }
+    if (cat === WORSE) { dm = -1; text += " Ухудшение расшатывает пациента: Мизва −1."; nw = { param: st.param, prog: { ...st.prog }, cured: false }; }
+    else if (hgActed && !eff.has("Sal")) { dm = -1; text += " Перенос без границы: Мизва −1."; }
+    return { cat, text, after: clamp(m + dm), state: nw };
+  }
+
+  function forecastStep(card, st, comp, m, dest = null) {
+    const { cat } = resolveStep(card, st, comp, "mid", m, dest, true);
+    if (cat === SUCCESS || cat === PARTIAL || cat === SHALLOW) return BETTER;
+    if (cat === WORSE) return WORSE_F;
+    if (cat === MIZVA_BLOCK) return m === 1 || m === 2 ? WORSE_F : SAME;
+    return SAME;
+  }
+  return { reqDepth, initialState, resolveStep, forecastStep };
+}
+
+
+const L = makeLogic(DATA);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const MIZVA_NAMES = ["Распавшаяся", "Разомкнутая", "Нестабильная", "Пластичная", "Устойчивая", "Непроницаемая"];
+const MIZVA_RULE = [
+  "Невозможно: пациент утратил отдельность.",
+  "Только воздействие на саму Мизву; реакция на карту расшатывает её.",
+  "Ртуть и Сурьма не удерживаются; остальное можно.",
+  "Доступно всё. Рабочий диапазон.",
+  "Доступно всё. Рабочий диапазон.",
+  "Состав не проникает. Сначала опустить Мизву Ртутью.",
+];
+const SUB = {
+  Sb: { verb: "Разделить", mid: "Разделяет смешанные параметры внутри одной карты: два сигнала, свою и чужую память, сросшиеся ткани, полезную и вредную часть адаптации.", strong: "Разрывает глубокую связь: между двумя картами, тканью и духовным содержанием, функцией и патологическим ростом, личностью и чужой ролью.", never: "Ничего не удаляет, не переносит и не ослабляет. Только делает одно смешанное двумя отдельными целями.", mizva: "Запретно: попытка разделить саму отдельность. −2 / −3." },
+  Sal: { verb: "Очертить", mid: "Ограничивает область распространения, разделяет два сигнала, очерчивает допустимую локализацию.", strong: "Отделяет друг от друга две связанные карты; создаёт замкнутый контур вокруг целой структуры.", never: "Не закрепляет свойство. Только указывает, где оно может существовать и куда не может проникнуть. Без Соли опасные вещества выходят за границу. Границе хватает глубины 1: второй огонь ей не нужен. Вредит там, где очерчивает то, что должно расти или разделиться.", mizva: "Повышает Мизву: +1 / +2." },
+  Orp: { verb: "Уменьшить", mid: "Снижает симптом на одну степень, прекращает локальный процесс, не уничтожая функцию целиком.", strong: "Уничтожает выбранную структуру: ткань, чувство или часть памяти.", never: "Сам не определяет, что полезно: без границы гасит всё подряд.", mizva: "Разъедает границу личности: −1 / −2." },
+  Hg: { verb: "Перенести", mid: "Меняет один параметр: телесную локализацию, канал восприятия, область духа.", strong: "Переносит весь структурный узор состояния, а не один параметр.", never: "Не меняет природу свойства. Не переносит симптом между Телом, Восприятием и Духом. Ведущий спрашивает, в какой сектор диска той же масти переносить. Новое место запоминается. Без Соли (сейчас или раньше) Мизва −1.", mizva: "Делает Мизву подвижнее: −1 / −2." },
+  S: { verb: "Усилить", mid: "Усиливает функцию на одну степень, запускает рост существующей ткани.", strong: "Вызывает глубокую регенерацию, выращивает отсутствующую ткань; может превратить разрастание в опасную опухоль.", never: "Никогда ничего не ослабляет и не подавляет.", mizva: "Вызывает неконтролируемое разрастание связей: −1 / −2." },
+};
+const EMBLEM = {
+  Sal: '<circle cx="20" cy="20" r="13"/><line x1="8" y1="20" x2="32" y2="20"/><circle cx="20" cy="20" r="3"/>',
+  S: '<path d="M20 6 L9 26 L31 26 Z"/><line x1="20" y1="26" x2="20" y2="35"/><line x1="15" y1="31" x2="25" y2="31"/>',
+  Orp: '<path d="M7 13 L28 10 L33 13 L12 16 Z"/><path d="M9 21 L30 18 L35 21 L14 24 Z"/><path d="M7 29 L28 26 L33 29 L12 32 Z"/>',
+  Hg: '<path d="M20 5 C31 18 28 33 20 33 C12 33 9 18 20 5 Z"/><circle cx="20" cy="22" r="2.5"/>',
+  Sb: '<line x1="15" y1="5" x2="15" y2="27"/><line x1="25" y1="5" x2="25" y2="27"/><line x1="10" y1="11" x2="30" y2="11"/><line x1="15" y1="27" x2="31" y2="34"/><line x1="25" y1="27" x2="9" y2="34"/>',
+};
+const sym = (k, cls = "") => `<span class="sym ${cls}" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${EMBLEM[k]}</svg></span>`;
+const subByKey = Object.fromEntries(DATA.substances.map((s) => [s.key, s]));
+const dayOf = (k) => Number(subByKey[k].day.replace(/\D/g, ""));
+const FIRE = { small: "Малый", mid: "Средний", strong: "Сильный" };
+
+/* ---------- Tabs */
+const TABS = ["intro", "substances", "patients", "athanor"];
+function show(id) {
+  if (!TABS.includes(id)) id = "intro";
+  for (const t of TABS) {
+    $("#" + t).hidden = t !== id;
+    $("#t-" + t).setAttribute("aria-selected", String(t === id));
+  }
+  try { localStorage.setItem("svody-tab", id); } catch (e) {}
+}
+for (const t of TABS) $("#t-" + t).addEventListener("click", () => { show(t); history.replaceState(null, "", "#" + t); });
+let start = location.hash.replace("#", "");
+if (!TABS.includes(start)) { try { start = localStorage.getItem("svody-tab") || "intro"; } catch (e) { start = "intro"; } }
+show(start);
+
+/* ---------- Intro */
+const READ = [
+  "Сегодня Ваатлея не спит.",
+  "Над башнями Вэротайса гудят колокола, улицы пахнут угольным дымом, ладаном и горячим металлом. По Росстани со всего Протектората Мааконд в город идут паломники, врачи и алхимики. Приближается Тысячелетний фестиваль.",
+  "Когда-то Ваатлах, первый из младших богов, ушёл за Кромку — туда, где кончается устойчивый мир и начинается Безвидное. Предание обещает, что к фестивалю он вернётся и раскроет истинную природу вещей. До его возвращения осталось семь дней.",
+  "Ты встречаешь начало праздника не на площади, а в лаборатории своего учителя Маацеклинса.",
+  "Ты растирал для него вещества, очищал сосуды и записывал наблюдения, но он почти никогда не позволял тебе самому работать с пациентами. Несколько дней назад учитель умер. После похорон чиновник Вэротайса принёс документ с его печатью: задолго до смерти Маацеклинс назвал тебя, Ностарс, своим преемником.",
+  "Теперь город считает тебя алхимиком. Ты знаешь, что пока им не являешься.",
+  "На столе стоит Атанор. Рядом три неопознанных вещества и книга с пустыми страницами. Под ней — список людей, которые ещё только должны прийти. Учитель подчеркнул в нём одну фразу: <i>живое тело показывает то, что вещество скрывает в стекле</i>.",
+  "В каждом человеке циркулирует Мизва — то, что делает его отдельным. Каждый опыт приближает к ней и твоё собственное сознание. Это называют Благодатью. Чем она выше, тем яснее становятся сны и тем труднее помнить, почему один человек не является всего лишь продолжением другого.",
+  "За дверью слышатся голоса первых посетителей. Возможно, помогая им, ты восстановишь систему учителя. Возможно, поймёшь, почему он умер. И почему он заранее знал имена тех, кто сегодня попросит тебя о помощи.",
+];
+$("#readaloud").innerHTML = READ.map((p) => `<p>${p}</p>`).join("") + '<p class="knock">В дверь лаборатории стучат.</p>';
+
+/* ---------- Substances */
+$("#order").innerHTML = '<span class="label" style="margin-right:6px">Порядок разрешения</span>' +
+  DATA.order.map((k, i) => `<span class="step">${sym(k, "small")}<span>${esc(subByKey[k].name.charAt(0) + subByKey[k].name.slice(1).toLowerCase())}</span></span>${i < 4 ? '<span class="arrow">→</span>' : ""}`).join("");
+$("#subs").innerHTML = DATA.order.map((k) => {
+  const s = subByKey[k], p = SUB[k];
+  return `<article class="sub"><div class="sub-head">${sym(k)}<div><h3>${esc(s.name.charAt(0) + s.name.slice(1).toLowerCase())} · ${k}</h3><div class="verb">${p.verb}</div></div></div>
+  <dl class="props"><dt>Открывается</dt><dd>${esc(s.day.toLowerCase().replace("день", "день"))}</dd>
+  <dt>Вид</dt><dd>${esc(s.look)}</dd>
+  <dt>Средний огонь</dt><dd>${esc(p.mid)}</dd>
+  <dt>Сильный огонь</dt><dd>${esc(p.strong)}</dd>
+  <dt>Никогда</dt><dd>${esc(p.never)}</dd>
+  <dt>На Мизву</dt><dd>${esc(p.mizva)}</dd></dl></article>`;
+}).join("");
+$("#mizvaTable").innerHTML = MIZVA_NAMES.map((n, i) => `<tr><td class="num">${i}</td><td>${n}</td><td>${MIZVA_RULE[i]}</td></tr>`).join("");
+
+/* ---------- Patients */
+const scale = (m) => '<div class="scale" aria-label="Мизва ' + m + '">' + [0, 1, 2, 3, 4, 5].map((i) => `<span class="${i === m ? "cur" : ""} ${i === 3 || i === 4 ? "work" : ""}">${i}</span>`).join("") + `<span class="state">${MIZVA_NAMES[m]}</span></div>`;
+const grace = (on) => `<span class="grace ${on ? "on" : ""}"><i></i>Благодать ${on ? "есть" : "нет"}</span>`;
+const DOM = ["ТЕЛО", "ВОСПРИЯТИЕ", "ДУХ"];
+function patientCard(v) {
+  const ill = Object.fromEntries(v.states.map((s) => [s.domain, s]));
+  const cardsBy = Object.fromEntries(v.cards.map((id) => [DATA.cards[id].domain.toUpperCase(), DATA.cards[id]]));
+  const doms = DOM.map((d) => {
+    const s = ill[d], c = cardsBy[d];
+    return `<div class="dom ${s ? "ill" : ""}"><span class="label">${d.charAt(0) + d.slice(1).toLowerCase()}</span>${s ? `<b>${esc(s.state)} · ${esc(c.param)}</b>` : ""}${esc(v.symptoms[d])}</div>`;
+  }).join("");
+  const cure = v.cure.map(([t, comp, fire]) => `<li><span class="mono">${esc(comp)}</span>, ${fire.toLowerCase()} огонь — ${esc(t)}</li>`).join("");
+  return `<article class="pt"><div class="pt-head"><div><span class="label">${esc(v.role)}</span><p class="pt-name">${esc(v.patient)}</p></div>${grace(v.grace)}</div>
+  ${scale(DATA.mizvaTargets[v.mizva_target].mizva)}
+  <div><span class="label">Внешний вид</span><div>${esc(v.look)}</div></div>
+  <div><span class="label">Жалоба</span><p class="quote">${esc(v.quote)}</p></div>
+  <div><span class="label">Ваши наблюдения</span><div>${esc(v.observe)}</div></div>
+  <div class="domains">${doms}</div>
+  <details class="cure"><summary>Каноническое лечение</summary><ol>${cure}</ol></details></article>`;
+}
+function guestCard(g) {
+  return `<article class="pt guest"><div class="pt-head"><div><span class="label">${esc(g.role.charAt(0) + g.role.slice(1).toLowerCase())} · гость без болезни</span><p class="pt-name">${esc(g.name.charAt(0) + g.name.slice(1).toLowerCase())}</p></div>${grace(g.grace)}</div>
+  <div><span class="label">Внешний вид</span><div>${esc(g.look)}</div></div>
+  <div><span class="label">Реплика</span><p class="quote">${esc(g.quote)}</p></div>
+  <div><span class="label">Что открывает разговор</span><div>${esc(g.purpose)}</div></div></article>`;
+}
+$("#ptList").innerHTML = [1, 2, 3].map((d) => {
+  const subs = DATA.available[d].map((k) => k).join(", ");
+  return `<div class="daybar">День ${d}<span class="label">Вещества: ${subs}</span></div><div class="pts">` +
+    DATA.visits.filter((v) => v.day === d).map(patientCard).join("") +
+    DATA.guests.filter((g) => g.day === d).map(guestCard).join("") + "</div>";
+}).join("");
+
+/* ---------- Athanor simulator: per-patient sessions with a journal */
+const G = makeStaged(DATA, L);
+const visitById = Object.fromEntries(DATA.visits.map((v) => [v.id, v]));
+const startMizva = (v) => DATA.mizvaTargets[v.mizva_target].mizva;
+const STORE = "svody-sessions-v2";
+
+function freshSession(v) {
+  return { mizva: startMizva(v), cards: Object.fromEntries(v.cards.map((id) => [id, G.initialState(DATA.cards[id])])), log: [] };
+}
+let sessions = {};
+try { sessions = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { sessions = {}; }
+for (const v of DATA.visits) {
+  const s = sessions[v.id];
+  if (!s || !s.cards || v.cards.some((id) => !s.cards[id])) sessions[v.id] = freshSession(v);
+}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(sessions)); } catch (e) {} };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+const st = { visit: DATA.visits[0].id, target: null, subs: new Set(), fire: "small", dest: null };
+const sess = () => sessions[st.visit];
+const cap = (s) => s.charAt(0) + s.slice(1).toLowerCase();
+const subName = (k) => cap(subByKey[k].name);
+
+$("#selVisit").innerHTML = DATA.visits.map((v) => `<option value="${v.id}">День ${v.day} · ${v.patient} · ${v.role.toLowerCase()}</option>`).join("");
+$("#chips").innerHTML = DATA.order.map((k) => `<button type="button" class="chip" data-k="${k}" aria-pressed="false">${sym(k)}<span>${esc(subName(k))}</span><small>${k}</small></button>`).join("");
+$("#segFire").innerHTML = Object.entries(FIRE).map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="false">${n}</button>`).join("");
+$("#segMizva").innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<button type="button" data-m="${i}" aria-pressed="false" aria-label="Мизва ${i}, ${MIZVA_NAMES[i]}">${i}</button>`).join("");
+
+function setVisit(id) {
+  st.visit = id;
+  st.target = visitById[id].cards[0];
+  st.dest = null;
+  render();
+}
+const cardLabel = (id) => { const c = DATA.cards[id]; return `${c.domain} · ${c.state.toLowerCase()}`; };
+
+$("#selVisit").addEventListener("change", (e) => setVisit(e.target.value));
+$("#segTarget").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; st.target = b.dataset.t; st.dest = null; render(); });
+$("#segMizva").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; sess().mizva = Number(b.dataset.m); save(); render(); });
+$("#chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; st.subs.has(k) ? st.subs.delete(k) : st.subs.add(k); render(); });
+$("#segFire").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; st.fire = b.dataset.f; render(); });
+$("#segDest").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; st.dest = b.dataset.d; render(); });
+$("#btnClear").addEventListener("click", () => { st.subs.clear(); st.fire = "small"; st.dest = null; render(); });
+$("#btnResetPt").addEventListener("click", () => { sessions[st.visit] = freshSession(visitById[st.visit]); save(); render(); });
+$("#btnUndo").addEventListener("click", () => {
+  const s = sess(); const last = s.log[s.log.length - 1]; if (!last) return;
+  s.mizva = last.before.mizva; s.cards = last.before.cards; s.log.pop(); save(); render();
+});
+$("#btnApply").addEventListener("click", () => {
+  const r = compute(); if (!r) return;
+  const s = sess();
+  s.log.push({ target: r.targetLabel, comp: L.ordered(st.subs).join(" + ") + (r.destUsed ? ` → ${r.destUsed}` : ""), fire: FIRE[st.fire],
+    cat: r.small ? r.fc : r.cat, mizva: r.small ? `${s.mizva}` : (r.after === s.mizva ? `${s.mizva}` : `${s.mizva} → ${r.after}`),
+    grace: r.grace, residue: r.small ? 1 : 0, before: { mizva: s.mizva, cards: clone(s.cards) } });
+  if (!r.small) {
+    s.mizva = r.after;
+    if (r.cardId) s.cards[r.cardId] = r.state;
+  }
+  save();
+  st.subs.clear(); st.dest = null;
+  render();
+});
+
+const CAT_CLASS = { "ПОЛНЫЙ УСПЕХ": "v-good", "ЧАСТИЧНО": "v-same", "БЕЗ ЭФФЕКТА": "v-same", "УХУДШЕНИЕ": "v-bad", "НЕДОСТАТОЧНАЯ ГЛУБИНА": "v-same", "МИЗВА НЕ ПУСКАЕТ": "v-bad", "ЛУЧШЕ": "v-good", "НИКАК": "v-same", "ХУЖЕ": "v-bad" };
+
+function needsDest() {
+  if (!st.subs.has("Hg") || st.target === "MIZVA") return false;
+  const mode = DATA.staged[st.target].hg.mode;
+  return mode === "need" || mode === "move";
+}
+
+function compute() {
+  if (!st.subs.size) return null;
+  const s = sess(), comp = st.subs, small = st.fire === "small";
+  if (st.target === "MIZVA") {
+    const targetLabel = "Мизва";
+    if (small) return { small, targetLabel, fc: L.forecastMizva(comp, s.mizva), grace: 1 };
+    const r = L.resolveMizva(comp, st.fire, s.mizva);
+    const cost = st.fire === "strong" ? 3 : 2;
+    return { ...r, targetLabel, grace: cost - (r.cat === "ПОЛНЫЙ УСПЕХ" ? 1 : 0) };
+  }
+  const card = DATA.cards[st.target], cs = s.cards[st.target];
+  const dest = needsDest() ? st.dest : null;
+  const targetLabel = cardLabel(st.target);
+  if (small) return { small, targetLabel, cardId: st.target, fc: G.forecastStep(card, cs, comp, s.mizva, dest), grace: 1, destUsed: dest };
+  const r = G.resolveStep(card, cs, comp, st.fire, s.mizva, dest);
+  const cost = st.fire === "strong" ? 3 : 2;
+  return { ...r, targetLabel, cardId: st.target, grace: cost - (r.cat === "ПОЛНЫЙ УСПЕХ" ? 1 : 0), destUsed: dest };
+}
+
+function progPills(card, cs) {
+  const keys = DATA.order.filter((k) => cs.prog[k]);
+  if (!keys.length) return '<span class="empty">Пока ничего не сделано</span>';
+  return keys.map((k) => { const req = G.reqDepth(card, k); return `<span class="pill ${cs.prog[k] >= req ? "full" : ""}">${esc(subName(k))} ${cs.prog[k]}/${req}</span>`; }).join("");
+}
+
+function renderPatient() {
+  const v = visitById[st.visit], s = sess();
+  $("#pnTitle").textContent = `${v.patient} · день ${v.day} — сейчас`;
+  for (const b of $("#segMizva").children) b.setAttribute("aria-pressed", String(Number(b.dataset.m) === s.mizva));
+  $("#mizvaName").textContent = `${MIZVA_NAMES[s.mizva]}${s.mizva === startMizva(v) ? " · стартовое значение" : ` · на старте было ${startMizva(v)}`}. Можно поправить вручную.`;
+  $("#cardStates").innerHTML = '<span class="label">Карты состояний</span>' + v.cards.map((id) => {
+    const c = DATA.cards[id], cs = s.cards[id];
+    const moved = cs.param !== DATA.staged[id].start;
+    return `<div class="cs ${cs.cured ? "cured" : ""}"><div><span class="label">${esc(c.domain)} · ${esc(c.state)}</span><div class="where">${esc(cs.param)}${moved ? ` <span class="hint">(было: ${esc(DATA.staged[id].start)})</span>` : ""}</div></div><span class="badge">${cs.cured ? "разрешено" : "не разрешено"}</span><div class="prog">${progPills(c, cs)}</div></div>`;
+  }).join("");
+  const rows = s.log.map((e, i) => `<tr><td class="mono">${i + 1}</td><td>${esc(e.target)}</td><td class="txt mono">${esc(e.comp)}</td><td>${esc(e.fire)}</td><td><span class="cat ${CAT_CLASS[e.cat] || "v-same"}">${esc(cap(e.cat))}</span></td><td class="mono">${esc(e.mizva)}</td><td class="mono">+${e.grace}</td></tr>`).join("");
+  $("#journal").innerHTML = rows || '<tr><td colspan="7" class="empty">Опытов ещё не было. Проведите первый опыт — он появится здесь.</td></tr>';
+  const g = s.log.reduce((a, e) => a + e.grace, 0), res = s.log.reduce((a, e) => a + e.residue, 0);
+  $("#journalFoot").innerHTML = s.log.length ? `<tr><td></td><td colspan="5">Итого по пациенту${res ? ` · Остатков: ${res}` : ""}</td><td class="mono">+${g}</td></tr>` : "";
+  $("#btnUndo").disabled = !s.log.length;
+}
+
+function render() {
+  const v = visitById[st.visit], s = sess();
+  $("#selVisit").value = st.visit;
+  const opts = v.cards.map((id) => [id, cardLabel(id)]).concat([["MIZVA", "Мизва"]]);
+  $("#segTarget").innerHTML = opts.map(([id, n]) => `<button type="button" data-t="${id}" aria-pressed="${id === st.target}">${esc(n)}${id !== "MIZVA" && s.cards[id].cured ? " ✓" : ""}</button>`).join("");
+  for (const b of $("#chips").children) b.setAttribute("aria-pressed", String(st.subs.has(b.dataset.k)));
+  for (const b of $("#segFire").children) b.setAttribute("aria-pressed", String(b.dataset.f === st.fire));
+  const late = [...st.subs].filter((k) => dayOf(k) > v.day);
+  $("#subWarn").hidden = !late.length;
+  if (late.length) $("#subWarn").textContent = `${late.map(subName).join(", ")} — ещё не открыто в день ${v.day}. Расчёт всё равно показан.`;
+
+  const showDest = needsDest();
+  $("#destField").hidden = !showDest;
+  if (showDest) {
+    const c = DATA.cards[st.target], here = s.cards[st.target].param;
+    const opts2 = DATA.discs[c.domain];
+    $("#segDest").innerHTML = opts2.map((d) => `<button type="button" data-d="${esc(d)}" aria-pressed="${d === st.dest}" ${d === here ? "disabled title=\"Состояние уже здесь\"" : ""}>${esc(d)}${d === here ? " · сейчас" : ""}</button>`).join("");
+  }
+  renderPatient();
+
+  const out = $("#result");
+  const r = compute();
+  $("#btnApply").disabled = !r || (showDest && !st.dest);
+  if (!r) { out.innerHTML = `<div class="verdict v-same">Атанор пуст<small>Отметьте вещества, которые игрок положил в ячейки.</small></div>`; return; }
+  const orderList = `<ul class="steps">${L.ordered(st.subs).map((k) => `<li>${sym(k, "small")}<span><b>${esc(subName(k))}</b> — ${SUB[k].verb.toLowerCase()}${k === "Hg" && r.destUsed ? `: ${esc(r.destUsed)}` : ""}</span></li>`).join("")}</ul>`;
+  const needDestNote = showDest && !st.dest ? '<p class="warn">Выберите, куда Ртуть переносит состояние.</p>' : "";
+  if (r.small) {
+    out.innerHTML = `<span class="label">Малый огонь · ${esc(r.targetLabel)} · ответ игроку</span>
+      <div class="verdict ${CAT_CLASS[r.fc]}">${cap(r.fc)}<small>«${esc(DATA.forecastSign[r.fc])}»</small></div>${needDestNote}
+      <p class="hint">Скажите игроку только это слово и знак. Пациент и Мизва не меняются. Глубину огня малый огонь не сообщает. В журнал запишется +1 Благодать и 1 Остаток.</p>
+      <div><span class="label">Порядок разрешения</span>${orderList}</div>`;
+    return;
+  }
+  const mz = r.after === s.mizva ? `${s.mizva}` : `${s.mizva} → ${r.after}`;
+  let cardLine = "";
+  if (r.cardId) {
+    const before = s.cards[r.cardId], c = DATA.cards[r.cardId];
+    const moved = r.state.param !== before.param ? `<span class="pill">Место: ${esc(before.param)} → ${esc(r.state.param)}</span>` : "";
+    cardLine = `<div><span class="label">Карта после опыта</span><div class="delta">${r.state.cured ? '<span class="pill full">разрешена</span>' : ""}${moved}${progPills(c, r.state)}</div></div>`;
+  }
+  out.innerHTML = `<span class="label">${FIRE[st.fire]} огонь · ${esc(r.targetLabel)}</span>
+    <div class="verdict v-cat ${CAT_CLASS[r.cat]}">${cap(r.cat)}</div>${needDestNote}
+    <p class="readtext">${esc(r.text)}</p>
+    <div class="ledger"><div><span class="label">Благодать</span><strong>+${r.grace}</strong><span class="hint">${r.cat === "ПОЛНЫЙ УСПЕХ" ? `+${r.grace + 1}, успех −1` : ""}</span></div><div><span class="label">Мизва</span><strong>${mz}</strong><span class="hint">${MIZVA_NAMES[r.after]}</span></div><div><span class="label">Глубина</span><strong>${st.fire === "strong" ? 2 : 1}</strong><span class="hint">средний 1 · сильный 2</span></div></div>
+    ${cardLine}
+    <div><span class="label">Порядок разрешения</span>${orderList}</div>`;
+}
+setVisit(st.visit);
+
+</script>

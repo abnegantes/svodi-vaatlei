@@ -1,0 +1,64 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'file.hasTag("vaatlei")'
+    - 'note.doc_type != "Сводный документ"'
+properties:
+  file.name:
+    displayName: Материал
+  note.in_progress:
+    displayName: В работе
+  note.doc_type:
+    displayName: Тип материала
+  note.section:
+    displayName: Раздел
+  note.tags:
+    displayName: Теги
+views:
+  - type: table
+    name: Все материалы
+    order:
+      - file.name
+      - note.in_progress
+      - note.doc_type
+      - note.section
+      - note.tags
+  - type: table
+    name: В работе
+    filters:
+      and:
+        - 'note.in_progress == true'
+    order:
+      - file.name
+      - note.in_progress
+      - note.section
+      - note.doc_type
+  - type: table
+    name: По разделам
+    groupBy:
+      property: note.section
+      direction: ASC
+    order:
+      - file.name
+      - note.in_progress
+      - note.doc_type
+      - note.tags
+  - type: table
+    name: Классы
+    filters:
+      and:
+        - 'note.doc_type == "Карточка класса"'
+    order:
+      - file.name
+      - note.in_progress
+      - note.tags
+  - type: table
+    name: Лечение
+    filters:
+      and:
+        - 'file.hasTag("system/treatment")'
+    order:
+      - file.name
+      - note.in_progress
+      - note.doc_type
+      - note.tags
