@@ -1,3 +1,41 @@
-# Local editor state
-.DS_Store
+# Unreal Engine — generated build products, caches and editor state
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# Packaged builds — store release archives separately from source
+/Builds/
+/PackagedBuilds/
+
+# Generated Unreal IDE projects and local IDE state
+.vs/
+.idea/
+*.sln
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+*.xcuserstate
+*.VC.db
+*.VC.opendb
+*.suo
+*.user
+
+# Obsidian — local workspace and deleted notes
 docs/.obsidian/workspace*.json
+docs/.obsidian/cache/
+docs/.trash/
+
+# Operating system metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.template
