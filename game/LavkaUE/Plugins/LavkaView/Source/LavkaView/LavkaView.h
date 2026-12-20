@@ -10,6 +10,10 @@ UCLASS()
 class UVTWorkshopRoot : public UUserWidget {
  GENERATED_BODY()
 public:
+ bool InitializeRoot(TSubclassOf<class UVTMainMenu> MenuClass);
+ void CloseOpening();
+ UPROPERTY(Transient,BlueprintReadOnly,Category="VT") TObjectPtr<UVTMainMenu> MainMenu;
+ UFUNCTION() void HandleNewGameRequested();
  virtual int32 NativePaint(const FPaintArgs&,const FGeometry&,const FSlateRect&,FSlateWindowElementList&,int32,const FWidgetStyle&,bool) const override;
 };
 UCLASS()
@@ -20,6 +24,8 @@ public:
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="VT") TSubclassOf<UVTWorkshopRoot> RootWidgetClass;
  UPROPERTY(Transient,BlueprintReadOnly,Category="VT") TObjectPtr<UVTWorkshopRoot> RootWidget;
  UPROPERTY(BlueprintReadWrite,Category="VT") bool bUiBlocksWorldInput=false;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="VT") TSubclassOf<class UVTMainMenu> MainMenuClass;
+ void RequestNewGame();
  virtual void BeginPlay() override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void PlayerTick(float DeltaSeconds) override;

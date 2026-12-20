@@ -12,6 +12,7 @@ if [[ ! -x "$build" || ! -x "$editor" ]]; then
   echo "Укажите в UE_EDITOR полный путь к UnrealEditor-Cmd из Unreal Engine 5.8."
   exit 1
 fi
-exec "$build" UnrealEditor Mac Development -Project="$PWD/LavkaUE.uproject" \
+"$build" UnrealEditor Mac Development -Project="$PWD/LavkaUE.uproject" \
   -Plugin="$PWD/Plugins/LavkaView/LavkaView.uplugin" -Architecture=arm64 \
   -MaxParallelActions=1 -NoUBA -NoHotReloadFromIDE
+bash Prepare-Opening.command

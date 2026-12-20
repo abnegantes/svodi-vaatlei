@@ -10,7 +10,7 @@ tags:
 
 # BP_VT_PlayerController
 
-**В рабочей лавке.** В BeginPlay подключает IMC_VT_MouseKeyboard и добавляет WBP_VT_Root в окно игры. PlayerTick передаёт действия камере с учётом bUiBlocksWorldInput. ResetItems вызывает возврат предметов. Session и команды визита ещё не подключены. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
+**В рабочей лавке.** В BeginPlay подключает IMC_VT_MouseKeyboard и добавляет WBP_VT_Root в окно игры. MainMenuClass передаётся в InitializeRoot. RequestNewGame запускает вступление. PlayerTick обновляет меню через RootWidget.MainMenu и блокирует камеру до завершения вступления. ResetItems вызывает возврат предметов. Session и команды визита ещё не подключены. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
 
 ## Контракт полного демо
 

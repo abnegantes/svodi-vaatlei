@@ -5,6 +5,7 @@ if pgrep -x UnrealEditor >/dev/null; then echo "Unreal Editor уже откры�
 mkdir -p Saved/Logs
 editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
 if [[ ! -x "$editor" ]]; then echo "Unreal Engine 5.8 не найден. Укажите путь к UnrealEditor-Cmd в UE_EDITOR."; exit 1; fi
+bash Prepare-Opening.command
 for test in 1 2; do
  echo "Проверка карты $test/2"
  log="$PWD/Saved/Logs/LavkaCheck$test.log"

@@ -12,3 +12,7 @@ DerivedDataCache/
 *.VC.db
 __pycache__/
 Content/Developers/
+# Derived from graphics-and-assets by prepare_opening.py
+/Content/VT/UI/Opening/T_VT_Art0[123].uasset
+/Content/VT/UI/Opening/T_VT_Text0[123].uasset
+/Content/VT/UI/Opening/T_VT_Title.uasset

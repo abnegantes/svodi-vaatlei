@@ -1,4 +1,8 @@
 #include "LavkaView.h"
+#include "VTMainMenu.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
 #include "Modules/ModuleManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/AudioComponent.h"
@@ -25,6 +29,44 @@
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 
+bool UVTWorkshopRoot::InitializeRoot(TSubclassOf<UVTMainMenu> MenuClass){
+ SetVisibility(ESlateVisibility::HitTestInvisible);
+ if(!WidgetTree||!MenuClass)return false;
+ auto* Layer=Cast<UOverlay>(WidgetTree->RootWidget);
+ if(!WidgetTree->RootWidget){
+  Layer=WidgetTree->ConstructWidget<UOverlay>();
+  WidgetTree->RootWidget=Layer;
+ }
+ if(!ensure(Layer))return false;
+ MainMenu=CreateWidget<UVTMainMenu>(GetOwningPlayer(),MenuClass);
+ if(!MainMenu||!MainMenu->InitializeOpening()){
+  UE_LOG(LogTemp,Error,TEXT("VT opening: incomplete menu assets"));
+  MainMenu=nullptr;
+  return false;
+ }
+ MainMenu->OnNewGameRequested.AddDynamic(this,&UVTWorkshopRoot::HandleNewGameRequested);
+ MainMenu->SetIsFocusable(true);
+ MainMenu->SetVisibility(ESlateVisibility::Visible);
+ auto* SlotUI=Layer->AddChildToOverlay(MainMenu);
+ SlotUI->SetHorizontalAlignment(HAlign_Fill);
+ SlotUI->SetVerticalAlignment(VAlign_Fill);
+ SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+ return true;
+}
+void UVTWorkshopRoot::HandleNewGameRequested(){
+ if(auto* PC=Cast<AVTWorkshopController>(GetOwningPlayer()))PC->RequestNewGame();
+}
+void AVTWorkshopController::RequestNewGame(){
+ if(RootWidget&&RootWidget->MainMenu)RootWidget->MainMenu->StartIntro();
+}
+void UVTWorkshopRoot::CloseOpening(){
+ if(!MainMenu)return;
+ MainMenu->OnNewGameRequested.RemoveDynamic(this,&UVTWorkshopRoot::HandleNewGameRequested);
+ MainMenu->Shutdown();
+ MainMenu->RemoveFromParent();
+ MainMenu=nullptr;
+ SetVisibility(ESlateVisibility::HitTestInvisible);
+}
 void AVTWorkshopController::BeginPlay(){
  Super::BeginPlay();
  if(!IsLocalController())return;
@@ -73,9 +115,12 @@ void AVTWorkshopController::BeginPlay(){
   Binding->BindAction(Action,ETriggerEvent::Canceled,this,&AVTWorkshopController::EndKey,*Key);
  }
  RootWidget=CreateWidget<UVTWorkshopRoot>(this,RootWidgetClass);
- if(RootWidget){
-  RootWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
-  RootWidget->AddToViewport();
+ if(!ensure(RootWidget))return;
+ bUiBlocksWorldInput=RootWidget->InitializeRoot(MainMenuClass);
+ RootWidget->AddToViewport();
+ if(auto* Menu=RootWidget->MainMenu.Get()){
+  SetInputMode(FInputModeGameAndUI().SetWidgetToFocus(Menu->TakeWidget()).SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+  Menu->SetUserFocus(this);
  }
  UE_LOG(LogTemp,Display,TEXT("VT_Workshop: %d actions, root %s"),Bound.Num(),*GetNameSafe(RootWidget));
 }
@@ -83,7 +128,11 @@ void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
  if(InputMapping&&GetLocalPlayer())
   if(auto* Sub=ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
    Sub->RemoveMappingContext(InputMapping);
- if(RootWidget)RootWidget->RemoveFromParent();
+ if(RootWidget){
+  RootWidget->CloseOpening();
+  RootWidget->RemoveFromParent();
+  RootWidget=nullptr;
+ }
  Super::EndPlay(Reason);
 }
 void AVTWorkshopController::ResetItems(){
@@ -91,6 +140,17 @@ void AVTWorkshopController::ResetItems(){
 }
 void AVTWorkshopController::PlayerTick(float Dt){
  Super::PlayerTick(Dt);
+ if(RootWidget&&RootWidget->MainMenu){
+  if(RootWidget->MainMenu->Advance()){
+   RootWidget->CloseOpening();
+   SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+   Down.Reset();
+   if(auto* Eye=Cast<ALavkaEye>(GetPawn()))Eye->SelectView(0);
+   bUiBlocksWorldInput=false;
+  }
+  Starts.Reset();Ends.Reset();
+  return;
+ }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
   if(!bUiBlocksWorldInput)Eye->ProcessControls(this,Dt);
   else Eye->CancelPointer();
@@ -137,7 +197,7 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
  Layer=Super::NativePaint(Args,G,C,List,Layer,Style,Enabled);
  auto* Owner=GetOwningPlayer();
  auto* Eye=Cast<ALavkaEye>(GetOwningPlayerPawn());
- if(!Eye||!Owner)return Layer;
+ if(MainMenu||!Eye||!Owner)return Layer;
  int X,Y;Owner->GetViewportSize(X,Y);
  if(X<32||Y<32)return Layer;
  FWorkshopPaint Painter{G,&List,Layer,Owner,float(X),float(Y),float(G.GetLocalSize().X/X)};

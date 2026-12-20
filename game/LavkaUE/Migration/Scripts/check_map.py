@@ -15,6 +15,22 @@ for key,name in [('player_controller_class','BP_VT_PlayerController_C'),('defaul
  if mode.get_editor_property(key).get_name()!=name:raise RuntimeError(key)
 pc=u.get_default_object(mode.get_editor_property('player_controller_class'))
 if pc.get_editor_property('input_mapping').get_name()!='IMC_VT_MouseKeyboard' or pc.get_editor_property('root_widget_class').get_name()!='WBP_VT_Root_C':raise RuntimeError('Input or root')
+menu_class=pc.get_editor_property('main_menu_class')
+if not menu_class or menu_class.get_name()!='WBP_VT_MainMenu_C':raise RuntimeError('MainMenuClass')
+menu=u.get_default_object(menu_class)
+for key,name in [('title_material','M_VT_KromkaMenu'),('ink_material','M_VT_InkReveal')]:
+ if menu.get_editor_property(key).get_name()!=name:raise RuntimeError(key)
+for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['Text01','Text02','Text03']),('choices',['Menu0','Menu1'])]:
+ if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
+if not E.load_asset('/Game/VT/UI/Opening/T_VT_Title'):raise RuntimeError('Title')
+movie=file.parents[2]/'Movies/VT/Kromka-Wind.mp4'
+if not movie.is_file() or movie.stat().st_size<1024:raise RuntimeError(str(movie))
 actors=u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
 if sum(isinstance(a,u.PlayerStart) for a in actors)!=1:raise RuntimeError('PlayerStart')
+labels={a.get_actor_label():a for a in actors}
+if labels['VT_FX_Dust'].get_component_by_class(u.StaticMeshComponent).get_editor_property('visible'):raise RuntimeError('Dust')
+if labels['VT_WorkshopGrade'].get_editor_property('priority')!=20:raise RuntimeError('Grade')
+for name in ['Window_Soft','Window_Slant','Pendant_Key_Left','Pendant_Key_Right']:
+ light=labels['VT_'+name].get_component_by_class(u.LightComponent)
+ if not light.get_editor_property('cast_shadows') or light.get_editor_property('intensity')<=0:raise RuntimeError(name)
 u.log('LAVKA_VERIFIED '+world.get_path_name()+' '+u.SystemLibrary.get_engine_version())
