@@ -1,0 +1,5 @@
+*.uasset binary
+*.umap binary
+*.wav binary
+*.png binary
+*.command text eol=lf

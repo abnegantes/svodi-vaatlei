@@ -1,0 +1,1402 @@
+{
+ "SM_F_01_Structure": [
+  "SM_VT_01_Structure",
+  "VT/Environment/Room"
+ ],
+ "SM_F_02_Parquet": [
+  "SM_VT_02_Parquet",
+  "VT/Environment/Room"
+ ],
+ "SM_F_03_Rug": [
+  "SM_VT_03_Rug",
+  "VT/Environment/Room"
+ ],
+ "SM_F_04_Ceiling": [
+  "SM_VT_04_Ceiling",
+  "VT/Environment/Room"
+ ],
+ "SM_F_05_Window": [
+  "SM_VT_05_Window",
+  "VT/Environment/Room"
+ ],
+ "SM_F_06_Square": [
+  "SM_VT_06_Square",
+  "VT/Environment/Room"
+ ],
+ "SM_F_07_Entry": [
+  "SM_VT_07_Entry",
+  "VT/Environment/Room"
+ ],
+ "SM_F_08_Temple": [
+  "SM_VT_08_Temple",
+  "VT/Environment/Room"
+ ],
+ "SM_F_09_Adjoining": [
+  "SM_VT_09_Adjoining",
+  "VT/Environment/Room"
+ ],
+ "SM_F_10_Medicines": [
+  "SM_VT_10_Medicines",
+  "VT/Environment/Room"
+ ],
+ "SM_F_11_HerbDrawers": [
+  "SM_VT_11_HerbDrawers",
+  "VT/Environment/Room"
+ ],
+ "SM_F_12_Stores": [
+  "SM_VT_12_Stores",
+  "VT/Environment/Room"
+ ],
+ "SM_F_13_Counter": [
+  "SM_VT_13_Counter",
+  "VT/Environment/Room"
+ ],
+ "SM_F_15_Hourglass": [
+  "SM_VT_15_Hourglass",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_16_Tongs": [
+  "SM_VT_16_Tongs",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_17_Ladle": [
+  "SM_VT_17_Ladle",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_18_Spoon": [
+  "SM_VT_18_Spoon",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_19_Inkpot": [
+  "SM_VT_19_Inkpot",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_20_Lavender": [
+  "SM_VT_20_Lavender",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_21_Poppy": [
+  "SM_VT_21_Poppy",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_22_Sage": [
+  "SM_VT_22_Sage",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_23_ToolShadow": [
+  "SM_VT_23_ToolShadow",
+  "VT/Environment/Room"
+ ],
+ "SM_F_24_Vine": [
+  "SM_VT_24_Vine",
+  "VT/Props/GroundingPlant"
+ ],
+ "SM_F_25_Suitcase": [
+  "SM_VT_25_Suitcase",
+  "VT/Props/Inspection/Counter"
+ ],
+ "SM_F_26_Pendant_L": [
+  "SM_VT_26_Pendant_L",
+  "VT/Environment/Room"
+ ],
+ "SM_F_27_Pendant_R": [
+  "SM_VT_27_Pendant_R",
+  "VT/Environment/Room"
+ ],
+ "SM_F_28_Stool": [
+  "SM_VT_28_Stool",
+  "VT/Environment/Room"
+ ],
+ "SM_F_29_Bench": [
+  "SM_VT_29_Bench",
+  "VT/Environment/Room"
+ ],
+ "SM_F_BookShadows": [
+  "SM_VT_BookShadows",
+  "VT/Environment/Room"
+ ],
+ "SM_F_Counter_R1_C1": [
+  "SM_VT_Counter_R1_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R1_C2": [
+  "SM_VT_Counter_R1_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R1_C3": [
+  "SM_VT_Counter_R1_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R1_C4": [
+  "SM_VT_Counter_R1_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R1_C5": [
+  "SM_VT_Counter_R1_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R2_C1": [
+  "SM_VT_Counter_R2_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R2_C2": [
+  "SM_VT_Counter_R2_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R2_C3": [
+  "SM_VT_Counter_R2_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R2_C4": [
+  "SM_VT_Counter_R2_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R2_C5": [
+  "SM_VT_Counter_R2_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R3_C1": [
+  "SM_VT_Counter_R3_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R3_C2": [
+  "SM_VT_Counter_R3_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R3_C3": [
+  "SM_VT_Counter_R3_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R3_C4": [
+  "SM_VT_Counter_R3_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R3_C5": [
+  "SM_VT_Counter_R3_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R4_C1": [
+  "SM_VT_Counter_R4_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R4_C2": [
+  "SM_VT_Counter_R4_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R4_C3": [
+  "SM_VT_Counter_R4_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R4_C4": [
+  "SM_VT_Counter_R4_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Counter_R4_C5": [
+  "SM_VT_Counter_R4_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "SM_F_Door_Leaf": [
+  "SM_VT_Peephole",
+  "VT/Environment/Entry"
+ ],
+ "SM_F_Herb_R1_C1": [
+  "SM_VT_Herb_R1_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R1_C2": [
+  "SM_VT_Herb_R1_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R1_C3": [
+  "SM_VT_Herb_R1_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R1_C4": [
+  "SM_VT_Herb_R1_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R1_C5": [
+  "SM_VT_Herb_R1_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R2_C1": [
+  "SM_VT_Herb_R2_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R2_C2": [
+  "SM_VT_Herb_R2_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R2_C3": [
+  "SM_VT_Herb_R2_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R2_C4": [
+  "SM_VT_Herb_R2_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R2_C5": [
+  "SM_VT_Herb_R2_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R3_C1": [
+  "SM_VT_Herb_R3_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R3_C2": [
+  "SM_VT_Herb_R3_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R3_C3": [
+  "SM_VT_Herb_R3_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R3_C4": [
+  "SM_VT_Herb_R3_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R3_C5": [
+  "SM_VT_Herb_R3_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R4_C1": [
+  "SM_VT_Herb_R4_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R4_C2": [
+  "SM_VT_Herb_R4_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R4_C3": [
+  "SM_VT_Herb_R4_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R4_C4": [
+  "SM_VT_Herb_R4_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R4_C5": [
+  "SM_VT_Herb_R4_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R5_C1": [
+  "SM_VT_Herb_R5_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R5_C2": [
+  "SM_VT_Herb_R5_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R5_C3": [
+  "SM_VT_Herb_R5_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R5_C4": [
+  "SM_VT_Herb_R5_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R5_C5": [
+  "SM_VT_Herb_R5_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R6_C1": [
+  "SM_VT_Herb_R6_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R6_C2": [
+  "SM_VT_Herb_R6_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R6_C3": [
+  "SM_VT_Herb_R6_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R6_C4": [
+  "SM_VT_Herb_R6_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R6_C5": [
+  "SM_VT_Herb_R6_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R7_C1": [
+  "SM_VT_Herb_R7_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R7_C2": [
+  "SM_VT_Herb_R7_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R7_C3": [
+  "SM_VT_Herb_R7_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R7_C4": [
+  "SM_VT_Herb_R7_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R7_C5": [
+  "SM_VT_Herb_R7_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R8_C1": [
+  "SM_VT_Herb_R8_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R8_C2": [
+  "SM_VT_Herb_R8_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R8_C3": [
+  "SM_VT_Herb_R8_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R8_C4": [
+  "SM_VT_Herb_R8_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R8_C5": [
+  "SM_VT_Herb_R8_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R9_C1": [
+  "SM_VT_Herb_R9_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R9_C2": [
+  "SM_VT_Herb_R9_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R9_C3": [
+  "SM_VT_Herb_R9_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R9_C4": [
+  "SM_VT_Herb_R9_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Herb_R9_C5": [
+  "SM_VT_Herb_R9_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "SM_F_Item_A1_book_3044": [
+  "SM_VT_Item_A1_book_3044",
+  "VT/Props/Decor/A1"
+ ],
+ "SM_F_Item_A1_book_3062": [
+  "SM_VT_Item_A1_book_3062",
+  "VT/Props/Decor/A1"
+ ],
+ "SM_F_Item_A1_bowl_3096": [
+  "SM_VT_Item_A1_bowl_3096",
+  "VT/Props/Inspection/A1"
+ ],
+ "SM_F_Item_A1_bowl_3099": [
+  "SM_VT_Item_A1_bowl_3099",
+  "VT/Props/Inspection/A1"
+ ],
+ "SM_F_Item_A1_bowl_3102": [
+  "SM_VT_Item_A1_bowl_3102",
+  "VT/Props/Inspection/A1"
+ ],
+ "SM_F_Item_A1_folios_3043": [
+  "SM_VT_Item_A1_folios_3043",
+  "VT/Props/Decor/A1"
+ ],
+ "SM_F_Item_A1_grinder_3105": [
+  "SM_VT_Item_A1_grinder_3105",
+  "VT/Props/Inspection/A1"
+ ],
+ "SM_F_Item_A1_mortar_3090": [
+  "SM_VT_Item_A1_mortar_3090",
+  "VT/Props/Inspection/A1"
+ ],
+ "SM_F_Item_A2_albarello_2944": [
+  "SM_VT_Item_A2_albarello_2944",
+  "VT/Props/Decor/A2"
+ ],
+ "SM_F_Item_A2_balance_2966": [
+  "SM_VT_Item_A2_balance_2966",
+  "VT/Props/Inspection/A2"
+ ],
+ "SM_F_Item_A2_phial_2952": [
+  "SM_VT_Item_A2_phial_2952",
+  "VT/Props/Decor/A2"
+ ],
+ "SM_F_Item_A2_phial_2959": [
+  "SM_VT_Item_A2_phial_2959",
+  "VT/Props/Decor/A2"
+ ],
+ "SM_F_Item_A2_weights_3012": [
+  "SM_VT_Item_A2_weights_3012",
+  "VT/Props/Inspection/A2"
+ ],
+ "SM_F_Item_B1_bags_3411": [
+  "SM_VT_Item_B1_bags_3411",
+  "VT/Props/Decor/B1"
+ ],
+ "SM_F_Item_B1_coffer_3400": [
+  "SM_VT_Item_B1_coffer_3400",
+  "VT/Props/Inspection/B1"
+ ],
+ "SM_F_Item_B1_registers_3366": [
+  "SM_VT_Item_B1_registers_3366",
+  "VT/Props/Decor/B1"
+ ],
+ "SM_F_Item_B1_scrolls_3341": [
+  "SM_VT_Item_B1_scrolls_3341",
+  "VT/Props/Decor/B1"
+ ],
+ "SM_F_Item_B2_book_3118": [
+  "SM_VT_Item_B2_book_3118",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_book_3136": [
+  "SM_VT_Item_B2_book_3136",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_book_3154": [
+  "SM_VT_Item_B2_book_3154",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_phial_3291": [
+  "SM_VT_Item_B2_phial_3291",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_phial_3298": [
+  "SM_VT_Item_B2_phial_3298",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_samplesTray_3172": [
+  "SM_VT_Item_B2_samplesTray_3172",
+  "VT/Props/Inspection/B2"
+ ],
+ "SM_F_Item_B2_tube_3315": [
+  "SM_VT_Item_B2_tube_3315",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_tube_3320": [
+  "SM_VT_Item_B2_tube_3320",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_tube_3325": [
+  "SM_VT_Item_B2_tube_3325",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_tube_3330": [
+  "SM_VT_Item_B2_tube_3330",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_tube_3335": [
+  "SM_VT_Item_B2_tube_3335",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_B2_vials_3305": [
+  "SM_VT_Item_B2_vials_3305",
+  "VT/Props/Decor/B2"
+ ],
+ "SM_F_Item_m0_coffer_953": [
+  "SM_VT_Item_m0_coffer_953",
+  "VT/Props/Inspection/m0"
+ ],
+ "SM_F_Item_m0_mortar_907": [
+  "SM_VT_Item_m0_mortar_907",
+  "VT/Props/Inspection/m0"
+ ],
+ "SM_F_Item_m0_phial_964": [
+  "SM_VT_Item_m0_phial_964",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_phial_971": [
+  "SM_VT_Item_m0_phial_971",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_tube_923": [
+  "SM_VT_Item_m0_tube_923",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_tube_928": [
+  "SM_VT_Item_m0_tube_928",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_tube_933": [
+  "SM_VT_Item_m0_tube_933",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_tube_938": [
+  "SM_VT_Item_m0_tube_938",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_tube_943": [
+  "SM_VT_Item_m0_tube_943",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_tube_948": [
+  "SM_VT_Item_m0_tube_948",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m0_vials_913": [
+  "SM_VT_Item_m0_vials_913",
+  "VT/Props/Decor/m0"
+ ],
+ "SM_F_Item_m1_albarello_1069": [
+  "SM_VT_Item_m1_albarello_1069",
+  "VT/Props/Decor/m1"
+ ],
+ "SM_F_Item_m1_phial_1077": [
+  "SM_VT_Item_m1_phial_1077",
+  "VT/Props/Decor/m1"
+ ],
+ "SM_F_Item_m1_still_978": [
+  "SM_VT_Item_m1_still_978",
+  "VT/Props/Inspection/m1"
+ ],
+ "SM_F_Item_m2_pelican_1100": [
+  "SM_VT_Item_m2_pelican_1100",
+  "VT/Props/Inspection/m2"
+ ],
+ "SM_F_Item_m2_phial_1118": [
+  "SM_VT_Item_m2_phial_1118",
+  "VT/Props/Decor/m2"
+ ],
+ "SM_F_Item_m2_phial_1125": [
+  "SM_VT_Item_m2_phial_1125",
+  "VT/Props/Decor/m2"
+ ],
+ "SM_F_Item_m2_phial_1132": [
+  "SM_VT_Item_m2_phial_1132",
+  "VT/Props/Decor/m2"
+ ],
+ "SM_F_Item_m2_retort_1084": [
+  "SM_VT_Item_m2_retort_1084",
+  "VT/Props/Inspection/m2"
+ ],
+ "SM_F_Item_m3_albarello_1139": [
+  "SM_VT_Item_m3_albarello_1139",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_albarello_1147": [
+  "SM_VT_Item_m3_albarello_1147",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_phial_1155": [
+  "SM_VT_Item_m3_phial_1155",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_phial_1162": [
+  "SM_VT_Item_m3_phial_1162",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_phial_1204": [
+  "SM_VT_Item_m3_phial_1204",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_tube_1179": [
+  "SM_VT_Item_m3_tube_1179",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_tube_1184": [
+  "SM_VT_Item_m3_tube_1184",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_tube_1189": [
+  "SM_VT_Item_m3_tube_1189",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_tube_1194": [
+  "SM_VT_Item_m3_tube_1194",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_tube_1199": [
+  "SM_VT_Item_m3_tube_1199",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_m3_vials_1169": [
+  "SM_VT_Item_m3_vials_1169",
+  "VT/Props/Decor/m3"
+ ],
+ "SM_F_Item_s0_albarello_2028": [
+  "SM_VT_Item_s0_albarello_2028",
+  "VT/Props/Decor/s0"
+ ],
+ "SM_F_Item_s0_bags_1955": [
+  "SM_VT_Item_s0_bags_1955",
+  "VT/Props/Decor/s0"
+ ],
+ "SM_F_Item_s0_coffer_1965": [
+  "SM_VT_Item_s0_coffer_1965",
+  "VT/Props/Inspection/s0"
+ ],
+ "SM_F_Item_s0_coffer_1976": [
+  "SM_VT_Item_s0_coffer_1976",
+  "VT/Props/Inspection/s0"
+ ],
+ "SM_F_Item_s0_packet_1987": [
+  "SM_VT_Item_s0_packet_1987",
+  "VT/Props/Decor/s0"
+ ],
+ "SM_F_Item_s0_scrolls_2004": [
+  "SM_VT_Item_s0_scrolls_2004",
+  "VT/Props/Decor/s0"
+ ],
+ "SM_F_Item_s1_book_2036": [
+  "SM_VT_Item_s1_book_2036",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2054": [
+  "SM_VT_Item_s1_book_2054",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2072": [
+  "SM_VT_Item_s1_book_2072",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2090": [
+  "SM_VT_Item_s1_book_2090",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2108": [
+  "SM_VT_Item_s1_book_2108",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2188": [
+  "SM_VT_Item_s1_book_2188",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2206": [
+  "SM_VT_Item_s1_book_2206",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2224": [
+  "SM_VT_Item_s1_book_2224",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2242": [
+  "SM_VT_Item_s1_book_2242",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_book_2260": [
+  "SM_VT_Item_s1_book_2260",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_mineral_2150": [
+  "SM_VT_Item_s1_mineral_2150",
+  "VT/Props/Inspection/s1"
+ ],
+ "SM_F_Item_s1_phial_2174": [
+  "SM_VT_Item_s1_phial_2174",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_phial_2181": [
+  "SM_VT_Item_s1_phial_2181",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s1_scrolls_2126": [
+  "SM_VT_Item_s1_scrolls_2126",
+  "VT/Props/Decor/s1"
+ ],
+ "SM_F_Item_s2_mineral_2278": [
+  "SM_VT_Item_s2_mineral_2278",
+  "VT/Props/Inspection/s2"
+ ],
+ "SM_F_Item_s2_mineral_2302": [
+  "SM_VT_Item_s2_mineral_2302",
+  "VT/Props/Inspection/s2"
+ ],
+ "SM_F_Item_s2_phial_2533": [
+  "SM_VT_Item_s2_phial_2533",
+  "VT/Props/Decor/s2"
+ ],
+ "SM_F_Item_s2_specimen_2326": [
+  "SM_VT_Item_s2_specimen_2326",
+  "VT/Props/Inspection/s2"
+ ],
+ "SM_F_Item_s2_specimen_2390": [
+  "SM_VT_Item_s2_specimen_2390",
+  "VT/Props/Inspection/s2"
+ ],
+ "SM_F_Item_s2_specimen_2454": [
+  "SM_VT_Item_s2_specimen_2454",
+  "VT/Props/Inspection/s2"
+ ],
+ "SM_F_Item_s3_albarello_2540": [
+  "SM_VT_Item_s3_albarello_2540",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_albarello_2548": [
+  "SM_VT_Item_s3_albarello_2548",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_bags_2616": [
+  "SM_VT_Item_s3_bags_2616",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_packet_2603": [
+  "SM_VT_Item_s3_packet_2603",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_phial_2556": [
+  "SM_VT_Item_s3_phial_2556",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_tube_2573": [
+  "SM_VT_Item_s3_tube_2573",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_tube_2578": [
+  "SM_VT_Item_s3_tube_2578",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_tube_2583": [
+  "SM_VT_Item_s3_tube_2583",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_tube_2588": [
+  "SM_VT_Item_s3_tube_2588",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_tube_2593": [
+  "SM_VT_Item_s3_tube_2593",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_tube_2598": [
+  "SM_VT_Item_s3_tube_2598",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s3_vials_2563": [
+  "SM_VT_Item_s3_vials_2563",
+  "VT/Props/Decor/s3"
+ ],
+ "SM_F_Item_s4_albarello_2699": [
+  "SM_VT_Item_s4_albarello_2699",
+  "VT/Props/Decor/s4"
+ ],
+ "SM_F_Item_s4_coffer_2626": [
+  "SM_VT_Item_s4_coffer_2626",
+  "VT/Props/Inspection/s4"
+ ],
+ "SM_F_Item_s4_packet_2682": [
+  "SM_VT_Item_s4_packet_2682",
+  "VT/Props/Decor/s4"
+ ],
+ "SM_F_Item_s4_phial_2661": [
+  "SM_VT_Item_s4_phial_2661",
+  "VT/Props/Decor/s4"
+ ],
+ "SM_F_Item_s4_phial_2668": [
+  "SM_VT_Item_s4_phial_2668",
+  "VT/Props/Decor/s4"
+ ],
+ "SM_F_Item_s4_phial_2675": [
+  "SM_VT_Item_s4_phial_2675",
+  "VT/Props/Decor/s4"
+ ],
+ "SM_F_Item_s4_scrolls_2637": [
+  "SM_VT_Item_s4_scrolls_2637",
+  "VT/Props/Decor/s4"
+ ],
+ "SM_F_Item_top_book_3422": [
+  "SM_VT_Item_top_book_3422",
+  "VT/Props/Decor/top"
+ ],
+ "SM_F_Item_top_book_3441": [
+  "SM_VT_Item_top_book_3441",
+  "VT/Props/Decor/top"
+ ],
+ "SM_F_Item_top_book_3546": [
+  "SM_VT_Item_top_book_3546",
+  "VT/Props/Decor/top"
+ ],
+ "SM_F_Item_top_book_3565": [
+  "SM_VT_Item_top_book_3565",
+  "VT/Props/Decor/top"
+ ],
+ "SM_F_Item_top_book_3584": [
+  "SM_VT_Item_top_book_3584",
+  "VT/Props/Decor/top"
+ ],
+ "SM_F_Item_top_book_3603": [
+  "SM_VT_Item_top_book_3603",
+  "VT/Props/Inspection/top"
+ ],
+ "SM_F_Panel_9765": [
+  "SM_VT_Panel_9765",
+  "VT/Environment/Room"
+ ],
+ "CAM_v01": [
+  "VT_CAM_v01",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v02": [
+  "VT_CAM_v02",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v03": [
+  "VT_CAM_v03",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v04": [
+  "VT_CAM_v04",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v05": [
+  "VT_CAM_v05",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v06": [
+  "VT_CAM_v06",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v07": [
+  "VT_CAM_v07",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v08": [
+  "VT_CAM_v08",
+  "VT/Cameras/Views"
+ ],
+ "CAM_v09": [
+  "VT_CAM_v09",
+  "VT/Cameras/Views"
+ ],
+ "CAM_rug": [
+  "VT_CAM_rug",
+  "VT/Cameras/Details"
+ ],
+ "CAM_floor": [
+  "VT_CAM_floor",
+  "VT/Cameras/Details"
+ ],
+ "CAM_med": [
+  "VT_CAM_med",
+  "VT/Cameras/Details"
+ ],
+ "CAM_stores": [
+  "VT_CAM_stores",
+  "VT/Cameras/Details"
+ ],
+ "CAM_drawers": [
+  "VT_CAM_drawers",
+  "VT/Cameras/Details"
+ ],
+ "CAM_m0": [
+  "VT_CAM_m0",
+  "VT/Cameras/Details"
+ ],
+ "CAM_m1": [
+  "VT_CAM_m1",
+  "VT/Cameras/Details"
+ ],
+ "CAM_m2": [
+  "VT_CAM_m2",
+  "VT/Cameras/Details"
+ ],
+ "CAM_m3": [
+  "VT_CAM_m3",
+  "VT/Cameras/Details"
+ ],
+ "CAM_s0": [
+  "VT_CAM_s0",
+  "VT/Cameras/Details"
+ ],
+ "CAM_s1": [
+  "VT_CAM_s1",
+  "VT/Cameras/Details"
+ ],
+ "CAM_s2": [
+  "VT_CAM_s2",
+  "VT/Cameras/Details"
+ ],
+ "CAM_s3": [
+  "VT_CAM_s3",
+  "VT/Cameras/Details"
+ ],
+ "CAM_s4": [
+  "VT_CAM_s4",
+  "VT/Cameras/Details"
+ ],
+ "CAM_p0": [
+  "VT_CAM_p0",
+  "VT/Cameras/Details"
+ ],
+ "CAM_p1": [
+  "VT_CAM_p1",
+  "VT/Cameras/Details"
+ ],
+ "CAM_p2": [
+  "VT_CAM_p2",
+  "VT/Cameras/Details"
+ ],
+ "CAM_p3": [
+  "VT_CAM_p3",
+  "VT/Cameras/Details"
+ ],
+ "CAM_p4": [
+  "VT_CAM_p4",
+  "VT/Cameras/Details"
+ ],
+ "CAM_countera": [
+  "VT_CAM_countera",
+  "VT/Cameras/Details"
+ ],
+ "CAM_counterb": [
+  "VT_CAM_counterb",
+  "VT/Cameras/Details"
+ ],
+ "CAM_copper": [
+  "VT_CAM_copper",
+  "VT/Cameras/Details"
+ ],
+ "CAM_clear0": [
+  "VT_CAM_clear0",
+  "VT/Cameras/Details"
+ ],
+ "CAM_clear4": [
+  "VT_CAM_clear4",
+  "VT/Cameras/Details"
+ ],
+ "CAM_niche": [
+  "VT_CAM_niche",
+  "VT/Cameras/Details"
+ ],
+ "CAM_desk": [
+  "VT_CAM_desk",
+  "VT/Cameras/Details"
+ ],
+ "CAM_clock": [
+  "VT_CAM_clock",
+  "VT/Cameras/Details"
+ ],
+ "CAM_books": [
+  "VT_CAM_books",
+  "VT/Cameras/Details"
+ ],
+ "CAM_shade": [
+  "VT_CAM_shade",
+  "VT/Cameras/Details"
+ ],
+ "CAM_vine": [
+  "VT_CAM_vine",
+  "VT/Cameras/Details"
+ ],
+ "CAM_door": [
+  "VT_CAM_door",
+  "VT/Cameras/Details"
+ ],
+ "CAM_off0": [
+  "VT_CAM_off0",
+  "VT/Cameras/Details"
+ ],
+ "CAM_off7": [
+  "VT_CAM_off7",
+  "VT/Cameras/Details"
+ ],
+ "CAM_off8": [
+  "VT_CAM_off8",
+  "VT/Cameras/Details"
+ ],
+ "Preview_Left": [
+  "VT_Preview_Left",
+  "VT/Lighting"
+ ],
+ "Preview_Right": [
+  "VT_Preview_Right",
+  "VT/Lighting"
+ ],
+ "Preview_Window": [
+  "VT_Preview_Window",
+  "VT/Lighting"
+ ],
+ "Preview_Fill": [
+  "VT_Preview_Fill",
+  "VT/Lighting"
+ ],
+ "Entry_Street_Light": [
+  "VT_Entry_Street_Light",
+  "VT/Lighting"
+ ],
+ "Window_Square_Light": [
+  "VT_Window_Square_Light",
+  "VT/Lighting"
+ ],
+ "Lavka_Exposure": [
+  "VT_Exposure",
+  "VT/Lighting"
+ ],
+ "Window_Slant": [
+  "VT_Window_Slant",
+  "VT/Lighting"
+ ],
+ "Room_Bounce": [
+  "VT_Room_Bounce",
+  "VT/Lighting"
+ ],
+ "Window_Soft": [
+  "VT_Window_Soft",
+  "VT/Lighting"
+ ],
+ "Pendant_Key_Left": [
+  "VT_Pendant_Key_Left",
+  "VT/Lighting"
+ ],
+ "Pendant_Key_Right": [
+  "VT_Pendant_Key_Right",
+  "VT/Lighting"
+ ],
+ "Room_Air": [
+  "VT_Room_Air",
+  "VT/Lighting"
+ ],
+ "FX08_Walk": [
+  "VT_FX_Walk",
+  "VT/VFX"
+ ],
+ "FX08_Dust": [
+  "VT_FX_Dust",
+  "VT/VFX"
+ ],
+ "Lavka_Start": [
+  "VT_Start",
+  "VT/Framework"
+ ],
+ "Limit_Back": [
+  "VT_Limit_Back",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Front": [
+  "VT_Limit_Front",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Window": [
+  "VT_Limit_Window",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Side": [
+  "VT_Limit_Side",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Door": [
+  "VT_Limit_Door",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_WindowPlants": [
+  "VT_Limit_WindowPlants",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Stores": [
+  "VT_Limit_Stores",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Medicines": [
+  "VT_Limit_Medicines",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Herbs": [
+  "VT_Limit_Herbs",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Counter": [
+  "VT_Limit_Counter",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Glass": [
+  "VT_Limit_Glass",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Stool": [
+  "VT_Limit_Stool",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Bench": [
+  "VT_Limit_Bench",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Case": [
+  "VT_Limit_Case",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Drawer1": [
+  "VT_Limit_Drawer1",
+  "VT/Navigation/Limits"
+ ],
+ "Limit_Drawer2": [
+  "VT_Limit_Drawer2",
+  "VT/Navigation/Limits"
+ ],
+ "Knock10": [
+  "VT_Knock",
+  "VT/Audio"
+ ],
+ "Inspect11_Back": [
+  "VT_Inspection_Back",
+  "VT/Inspection"
+ ],
+ "Inspect11_Key": [
+  "VT_Inspection_Key",
+  "VT/Inspection"
+ ],
+ "Inspect11_Rim": [
+  "VT_Inspection_Rim",
+  "VT/Inspection"
+ ],
+ "Inspect11_Fill": [
+  "VT_Inspection_Fill",
+  "VT/Inspection"
+ ],
+ "SM_F_Door_Ring": [
+  "SM_VT_Door_Ring",
+  "VT/Environment/Entry"
+ ],
+ "SM_F_Door_Shutter": [
+  "SM_VT_Door_Shutter",
+  "VT/Environment/Entry"
+ ],
+ "Liner_SM_F_Herb_R1_C1": [
+  "VT_Liner_Herb_R1_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R1_C2": [
+  "VT_Liner_Herb_R1_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R1_C3": [
+  "VT_Liner_Herb_R1_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R1_C4": [
+  "VT_Liner_Herb_R1_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R1_C5": [
+  "VT_Liner_Herb_R1_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R2_C1": [
+  "VT_Liner_Herb_R2_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R2_C2": [
+  "VT_Liner_Herb_R2_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R2_C3": [
+  "VT_Liner_Herb_R2_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R2_C4": [
+  "VT_Liner_Herb_R2_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R2_C5": [
+  "VT_Liner_Herb_R2_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R3_C1": [
+  "VT_Liner_Herb_R3_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R3_C2": [
+  "VT_Liner_Herb_R3_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R3_C3": [
+  "VT_Liner_Herb_R3_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R3_C4": [
+  "VT_Liner_Herb_R3_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R3_C5": [
+  "VT_Liner_Herb_R3_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R4_C1": [
+  "VT_Liner_Herb_R4_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R4_C2": [
+  "VT_Liner_Herb_R4_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R4_C3": [
+  "VT_Liner_Herb_R4_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R4_C5": [
+  "VT_Liner_Herb_R4_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R5_C2": [
+  "VT_Liner_Herb_R5_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R5_C3": [
+  "VT_Liner_Herb_R5_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R5_C4": [
+  "VT_Liner_Herb_R5_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R5_C5": [
+  "VT_Liner_Herb_R5_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R6_C1": [
+  "VT_Liner_Herb_R6_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R6_C2": [
+  "VT_Liner_Herb_R6_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R6_C3": [
+  "VT_Liner_Herb_R6_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R6_C4": [
+  "VT_Liner_Herb_R6_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R6_C5": [
+  "VT_Liner_Herb_R6_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R7_C1": [
+  "VT_Liner_Herb_R7_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R7_C2": [
+  "VT_Liner_Herb_R7_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R7_C3": [
+  "VT_Liner_Herb_R7_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R7_C4": [
+  "VT_Liner_Herb_R7_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R7_C5": [
+  "VT_Liner_Herb_R7_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R8_C1": [
+  "VT_Liner_Herb_R8_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R8_C2": [
+  "VT_Liner_Herb_R8_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R8_C3": [
+  "VT_Liner_Herb_R8_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R8_C4": [
+  "VT_Liner_Herb_R8_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R8_C5": [
+  "VT_Liner_Herb_R8_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R9_C1": [
+  "VT_Liner_Herb_R9_C1",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R9_C2": [
+  "VT_Liner_Herb_R9_C2",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R9_C3": [
+  "VT_Liner_Herb_R9_C3",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R9_C4": [
+  "VT_Liner_Herb_R9_C4",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Herb_R9_C5": [
+  "VT_Liner_Herb_R9_C5",
+  "VT/Props/Drawers/Herb"
+ ],
+ "Liner_SM_F_Counter_R1_C1": [
+  "VT_Liner_Counter_R1_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R1_C2": [
+  "VT_Liner_Counter_R1_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R1_C3": [
+  "VT_Liner_Counter_R1_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R1_C4": [
+  "VT_Liner_Counter_R1_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R1_C5": [
+  "VT_Liner_Counter_R1_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R2_C1": [
+  "VT_Liner_Counter_R2_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R2_C3": [
+  "VT_Liner_Counter_R2_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R2_C4": [
+  "VT_Liner_Counter_R2_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R2_C5": [
+  "VT_Liner_Counter_R2_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R3_C1": [
+  "VT_Liner_Counter_R3_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R3_C2": [
+  "VT_Liner_Counter_R3_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R3_C3": [
+  "VT_Liner_Counter_R3_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R3_C4": [
+  "VT_Liner_Counter_R3_C4",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R3_C5": [
+  "VT_Liner_Counter_R3_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R4_C1": [
+  "VT_Liner_Counter_R4_C1",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R4_C2": [
+  "VT_Liner_Counter_R4_C2",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R4_C3": [
+  "VT_Liner_Counter_R4_C3",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Liner_SM_F_Counter_R4_C5": [
+  "VT_Liner_Counter_R4_C5",
+  "VT/Props/Drawers/Counter"
+ ],
+ "Trim10_Frame": [
+  "VT_Trim_Frame",
+  "VT/Environment/Entry"
+ ]
+}

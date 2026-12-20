@@ -10,6 +10,10 @@ tags:
 
 # BP_VT_PlayerController
 
+**В рабочей лавке.** В BeginPlay подключает IMC_VT_MouseKeyboard и добавляет WBP_VT_Root в окно игры. PlayerTick передаёт действия камере с учётом bUiBlocksWorldInput. ResetItems вызывает возврат предметов. Session и команды визита ещё не подключены. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
+
+## Контракт полного демо
+
 Принимает ввод игрока, передаёт действия сессии и обновляет сцену и интерфейс.
 
 ## Сценарий работы
@@ -22,8 +26,8 @@ tags:
 
 | Свойство | Контракт |
 | --- | --- |
-| Родитель | `PlayerController` |
-| План размещения ассета | `Content/VT/Framework/BP_VT_PlayerController.uasset` |
+| Родитель | `VTWorkshopController` → `PlayerController` |
+| Ассет в проекте | `Content/VT/Framework/BP_VT_PlayerController.uasset` |
 | Кто создаёт и хранит объект | Создаёт игровой фреймворк согласно настройкам GameMode и карты. |
 | Жизненный цикл | BeginPlay: GI → session → bind → initial refresh. EndPlay: Unbind собственные события, Remove Widget. Tick допускается только для hover/camera, не механик. |
 | Раздел | [[Разделы/09. Ввод, сцена и интерфейс\|Ввод, сцена и интерфейс]] |
