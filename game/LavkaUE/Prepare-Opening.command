@@ -3,8 +3,8 @@ set -eu
 cd "$(dirname "$0")"
 if pgrep -x UnrealEditor >/dev/null; then echo "Перед подготовкой закройте Unreal Editor."; exit 1; fi
 if [[ ! -s Content/Movies/VT/Kromka-Wind.mp4 ]]; then echo "Проверьте наличие видео и символической ссылки в Content/Movies/VT."; exit 1; fi
-for name in Title Art0{1,2,3} Text0{1,2,3}; do
-  [[ -s "Content/VT/UI/Opening/T_VT_$name.uasset" ]] && continue
+for name in Opening/T_VT_{Title,Art01,Art02,Art03,Text01,Text02,Text03,AboutBackground,About1,About2,About3} Buttons/T_VT_Back_Copper_RU_{Normal,Hovered}; do
+  [[ -s "Content/VT/UI/$name.uasset" ]] && continue
   editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
   mkdir -p Saved/Logs
   log="$PWD/Saved/Logs/VT_Opening.log"

@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "VTBackButton.h"
 #include "VTMainMenu.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVTNewGameRequested);
@@ -21,11 +22,17 @@ public:
  UFUNCTION(BlueprintCallable,Category="VT") void ConfirmChoice(int32 Index);
  UPROPERTY(BlueprintAssignable,Category="VT") FVTNewGameRequested OnNewGameRequested;
  bool InitializeOpening();
+ // About is a subview of the menu. Page remains zero until a new game starts.
+ UPROPERTY(Transient,BlueprintReadOnly,Category="VT") bool bAboutOpen=false;
+ UPROPERTY(Transient,BlueprintReadOnly,Category="VT") int32 AboutTab=0;
+ UFUNCTION(BlueprintCallable,Category="VT") void SelectAboutTab(int32 Index);
+ UFUNCTION(BlueprintCallable,Category="VT") void BackToMenu();
  void StartIntro();
  bool Advance();
  void Shutdown();
  virtual FReply NativeOnKeyDown(const FGeometry&,const FKeyEvent&) override;
  virtual FReply NativeOnMouseMove(const FGeometry&,const FPointerEvent&) override;
+ virtual void NativeOnMouseLeave(const FPointerEvent&) override;
  virtual FReply NativeOnMouseButtonDown(const FGeometry&,const FPointerEvent&) override;
  virtual int32 NativePaint(const FPaintArgs&,const FGeometry&,const FSlateRect&,FSlateWindowElementList&,int32,const FWidgetStyle&,bool) const override;
 private:
@@ -34,6 +41,21 @@ private:
  UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Slides;
  UPROPERTY(Transient) FSlateBrush Screen;
  UPROPERTY(Transient) FSlateBrush Labels;
+ UPROPERTY(Transient) TArray<FSlateBrush> AboutArt;
+ UPROPERTY(Transient) FVTBackButton BackButton;
+ bool LoadAbout();
+ void HandleAboutKey(const FKey& Key);
+ bool bBackFocused=false;
+ void UpdateHover(int32 Index);
+ void Activate(int32 Index);
+ void PollPointer(APlayerController* PC);
+ FVector2f PreviousPointer=FVector2f(-1,-1);
+ void UpdateMenuFade(double Now);
+ int32 Hovered=INDEX_NONE;
+ int32 PreviousTab=0;
+ double TabChanged=0;
+ double TransitionStart=-1;
+ bool TargetAbout=false;
  double StartedAt=0;
  double VideoStartedAt=0;
  float Fade=0;

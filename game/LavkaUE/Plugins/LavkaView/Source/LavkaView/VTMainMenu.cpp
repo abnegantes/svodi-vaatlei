@@ -1,4 +1,5 @@
 #include "VTMainMenu.h"
+#include "LavkaView.h"
 #if WITH_EDITOR
 #include "HAL/IConsoleManager.h"
 // Inspect a single opening frame in PIE, without running the sequence.
@@ -15,19 +16,32 @@ static TAutoConsoleVariable<float> GVTPreview(TEXT("vt.OpeningPreview"),-1.f,
 #include "Styling/CoreStyle.h"
 
 namespace {
+constexpr float FadeOut=.28f, FadeIn=.26f;
+constexpr int32 BackIndex=3;
+const FBox2f BackBounds(FVector2f(60,955),FVector2f(282,1025));
+constexpr float TabEdges[]={500,744,1026,1450};
 constexpr double PageSeconds=5.0;
 constexpr int32 PageCount=3;
 // The title, hit boxes and label artwork share one 1920 x 1080 reference frame.
 struct FOpeningFrame {
  float Scale;
  FVector2f Offset;
- explicit FOpeningFrame(const FGeometry& G){
-  const FVector2f Size(G.GetLocalSize());
+ explicit FOpeningFrame(const FGeometry& G):FOpeningFrame(FVector2f(G.GetLocalSize())){}
+ explicit FOpeningFrame(FVector2f Size){
   Scale=FMath::Max(.0001f,FMath::Min(Size.X/1920.f,Size.Y/1080.f));
   Offset=(Size-FVector2f(1920,1080)*Scale)*.5f;
  }
- int32 Hit(const FGeometry& G,const FPointerEvent& E)const{
-  const FVector2f Pt=(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition()))-Offset)/Scale;
+ int32 Hit(const FGeometry& G,const FPointerEvent& E,bool About)const{
+  return Hit(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition())),About);
+ }
+ int32 Hit(FVector2f Local,bool About)const{
+  const FVector2f Pt=(Local-Offset)/Scale;
+  if(About){
+   if(FVTBackButton::Hit(Pt,BackBounds))return BackIndex;
+   if(Pt.Y>=208&&Pt.Y<285)
+    for(int32 i=0;i<3;i++)if(Pt.X>=TabEdges[i]&&Pt.X<TabEdges[i+1])return i;
+   return INDEX_NONE;
+  }
   if(FMath::Abs(Pt.X-330)>136)return INDEX_NONE;
   if(FMath::Abs(Pt.Y-531)<32)return 0;
   if(FMath::Abs(Pt.Y-598)<32)return 1;
@@ -78,18 +92,98 @@ void UVTMainMenu::Shutdown(){
  Screen.SetResourceObject(nullptr);
  Labels.SetResourceObject(nullptr);
  Slides.Reset();
+ AboutArt.Reset();
+ BackButton.Reset();
 }
 void UVTMainMenu::Select(int32 Index){
  if(!Choices.IsValidIndex(Index))return;
  Selection=Index;
  Labels.SetResourceObject(Choices[Index]);
 }
+bool UVTMainMenu::LoadAbout(){
+ if(AboutArt.Num())return true;
+ const TCHAR* Names[]={TEXT("About1"),TEXT("About2"),TEXT("About3"),TEXT("AboutBackground")};
+ for(const TCHAR* Name:Names){
+  const FString Path=FString::Printf(TEXT("/Game/VT/UI/Opening/T_VT_%s.T_VT_%s"),Name,Name);
+  auto* Tex=LoadObject<UTexture2D>(nullptr,*Path);
+  if(!Tex){
+   UE_LOG(LogTemp,Error,TEXT("VT About missing %s"),*Path);
+   AboutArt.Reset();
+   return false;
+  }
+  auto& Brush=AboutArt.AddDefaulted_GetRef();
+  Brush.DrawAs=ESlateBrushDrawType::Image;
+  Brush.SetResourceObject(Tex);
+ }
+ if(!BackButton.Load()){AboutArt.Reset();return false;}
+ return true;
+}
 void UVTMainMenu::ConfirmChoice(int32 Index){
- if(Page!=0||Index!=0)return;
- OnNewGameRequested.Broadcast();
+ if(Page||bAboutOpen||TransitionStart>=0)return;
+ if(Index==0){OnNewGameRequested.Broadcast();return;}
+ if(Index!=1||!LoadAbout())return;
+ Select(1);
+ TargetAbout=true;
+ TransitionStart=FPlatformTime::Seconds();
+}
+void UVTMainMenu::BackToMenu(){
+ if(!bAboutOpen||TransitionStart>=0)return;
+ TargetAbout=false;
+ TransitionStart=FPlatformTime::Seconds();
+}
+void UVTMainMenu::UpdateMenuFade(double Now){
+ if(TransitionStart<0)return;
+ const float Age=float(Now-TransitionStart);
+ if(Age<FadeOut){Fade=FMath::SmoothStep(0.f,FadeOut,Age);return;}
+ if(bAboutOpen!=TargetAbout){
+  bAboutOpen=TargetAbout;
+  AboutTab=PreviousTab=0;
+  bBackFocused=false;
+  Hovered=INDEX_NONE;
+  if(Movie){if(bAboutOpen)Movie->Pause();else Movie->Play();}
+  UE_LOG(LogTemp,Display,TEXT("VT About: %s"),bAboutOpen?TEXT("open"):TEXT("closed"));
+ }
+ Fade=1.f-FMath::SmoothStep(FadeOut,FadeOut+FadeIn,Age);
+ if(Age>=FadeOut+FadeIn)TransitionStart=-1;
+}
+void UVTMainMenu::SelectAboutTab(int32 Index){
+ if(!bAboutOpen||TransitionStart>=0||Index<0||Index>=3||Index==AboutTab)return;
+ PreviousTab=AboutTab;
+ AboutTab=Index;
+ TabChanged=FPlatformTime::Seconds();
+ UE_LOG(LogTemp,Display,TEXT("VT About: tab %d"),Index+1);
+}
+void UVTMainMenu::UpdateHover(int32 Index){
+ if(!bAboutOpen){Select(Index);return;}
+ bBackFocused=false;
+ Hovered=Index;
+}
+void UVTMainMenu::Activate(int32 Index){
+ if(Page||TransitionStart>=0||Index==INDEX_NONE)return;
+ UpdateHover(Index);
+ if(!bAboutOpen)ConfirmChoice(Index);
+ else if(Index==BackIndex)BackToMenu();
+ else SelectAboutTab(Index);
+}
+// PIE may route a press to the viewport rather than the focused Slate child.
+// Both paths use the same frame and idempotent actions.
+void UVTMainMenu::PollPointer(APlayerController* PC){
+ int32 W=0,H=0;
+ PC->GetViewportSize(W,H);
+ FVector2f Pt;
+ if(W<=0||H<=0||!PC->GetMousePosition(Pt.X,Pt.Y))return;
+ auto* Controller=Cast<AVTWorkshopController>(PC);
+ bool Press=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Controller&&Controller->Pressed(EKeys::LeftMouseButton));
+ if(Pt==PreviousPointer&&!Press)return;
+ PreviousPointer=Pt;
+ const int32 Index=FOpeningFrame(FVector2f(W,H)).Hit(Pt,bAboutOpen);
+ UpdateHover(Index);
+ if(Press)Activate(Index);
 }
 void UVTMainMenu::StartIntro(){
- if(Page!=0)return;
+ if(Page||bAboutOpen||TransitionStart>=0)return;
+ AboutArt.Reset();
+ BackButton.Reset();
  StartedAt=FPlatformTime::Seconds();
  ShowPage(1);
  StopVideo();
@@ -99,8 +193,28 @@ void UVTMainMenu::ShowPage(int32 Index){
  Screen.SetResourceObject(Slides[Page-1]);
  UE_LOG(LogTemp,Display,TEXT("VT opening: page %d at %.3f"),Page,FPlatformTime::Seconds()-StartedAt);
 }
+void UVTMainMenu::HandleAboutKey(const FKey& Key){
+ if(Key==EKeys::Down||Key==EKeys::S||Key==EKeys::Up||Key==EKeys::W){
+  Hovered=INDEX_NONE;
+  bBackFocused=Key==EKeys::Down||Key==EKeys::S;
+  UE_LOG(LogTemp,Display,TEXT("VT About: focus %s, tab %d"),bBackFocused?TEXT("Back"):TEXT("tabs"),AboutTab+1);
+ }else if(Key==EKeys::BackSpace||Key==EKeys::Escape){
+  BackToMenu();
+ }else if(Key==EKeys::Enter||Key==EKeys::SpaceBar){
+  if(bBackFocused)BackToMenu();
+ }else if(!bBackFocused){
+  Hovered=INDEX_NONE;
+  if(Key==EKeys::Left||Key==EKeys::A)SelectAboutTab((AboutTab+2)%3);
+  else if(Key==EKeys::Right||Key==EKeys::D)SelectAboutTab((AboutTab+1)%3);
+ }
+}
 FReply UVTMainMenu::NativeOnKeyDown(const FGeometry& G,const FKeyEvent& E){
  const FKey Key=E.GetKey();
+ if(TransitionStart>=0)return FReply::Handled();
+ if(bAboutOpen){
+  if(!E.IsRepeat())HandleAboutKey(Key);
+  return FReply::Handled();
+ }
  if(Key==EKeys::Up||Key==EKeys::Down||Key==EKeys::W||Key==EKeys::S){
   if(!Page&&!E.IsRepeat())Select(1-Selection);
   return FReply::Handled();
@@ -112,15 +226,17 @@ FReply UVTMainMenu::NativeOnKeyDown(const FGeometry& G,const FKeyEvent& E){
  return Super::NativeOnKeyDown(G,E);
 }
 FReply UVTMainMenu::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E){
- if(!Page&&!E.GetCursorDelta().IsNearlyZero())Select(FOpeningFrame(G).Hit(G,E));
+ if(!Page&&TransitionStart<0&&!E.GetCursorDelta().IsNearlyZero())UpdateHover(FOpeningFrame(G).Hit(G,E,bAboutOpen));
  return FReply::Handled();
 }
+void UVTMainMenu::NativeOnMouseLeave(const FPointerEvent& E){
+ Hovered=INDEX_NONE;
+ Super::NativeOnMouseLeave(E);
+}
 FReply UVTMainMenu::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E){
- if(!Page&&E.GetEffectingButton()==EKeys::LeftMouseButton){
-  const int32 Index=FOpeningFrame(G).Hit(G,E);
-  Select(Index);
-  if(Index!=INDEX_NONE)UE_LOG(LogTemp,Display,TEXT("VT menu pointer: %d"),Index);
-  ConfirmChoice(Index);
+ if(!Page&&TransitionStart<0&&E.GetEffectingButton()==EKeys::LeftMouseButton){
+  const int32 Index=FOpeningFrame(G).Hit(G,E,bAboutOpen);
+  Activate(Index);
  }
  return FReply::Handled();
 }
@@ -142,6 +258,19 @@ bool UVTMainMenu::Advance(){
 #endif
  const double Now=FPlatformTime::Seconds();
  if(Page==0){
+  UpdateMenuFade(Now);
+  if(TransitionStart>=0)return false;
+  if(auto* Owner=GetOwningPlayer())PollPointer(Owner);
+  if(Page||TransitionStart>=0)return false;
+  if(bAboutOpen){
+   if(auto* PC=GetOwningPlayer()){
+    for(const FKey& Key:{EKeys::Down,EKeys::S,EKeys::Up,EKeys::W,EKeys::Left,EKeys::A,
+                         EKeys::Right,EKeys::D,EKeys::BackSpace,EKeys::Enter,EKeys::SpaceBar}){
+     if(PC->WasInputKeyJustPressed(Key))HandleAboutKey(Key);
+    }
+   }
+   return false;
+  }
   if(Movie&&Movie->IsPlaying()&&Frames->GetSurfaceWidth()>8&&Movie->GetTime().GetTotalSeconds()>.03){
    if(VideoStartedAt==0){VideoStartedAt=Now;Movie->SetLooping(true);}
    Title->SetScalarParameterValue(TEXT("Playing"),FMath::Clamp(float((Now-VideoStartedAt)*3),0.f,1.f));
@@ -163,7 +292,7 @@ bool UVTMainMenu::Advance(){
  if(Page!=Index)ShowPage(Index);
  const float T=float(Age-(Page-1)*PageSeconds);
  Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),FMath::Min(2.f,T));
- Fade=1.f-FMath::SmoothStep(0.f,.26f,T)+FMath::SmoothStep(4.72f,5.f,T);
+ Fade=1.f-FMath::SmoothStep(0.f,FadeIn,T)+FMath::SmoothStep(5.f-FadeOut,5.f,T);
  return false;
 }
 int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlateRect& C,FSlateWindowElementList& List,int32 Layer,const FWidgetStyle& Style,bool Enabled)const{
@@ -171,12 +300,32 @@ int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const F
  const FOpeningFrame Frame(G);
  const auto* White=FCoreStyle::Get().GetBrush("WhiteBrush");
  FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor::Black);
- auto Box=[&](const FSlateBrush& Brush,float X,float Y,float W,float H){
+ auto Box=[&](const FSlateBrush& Brush,float X,float Y,float W,float H,float Alpha=1.f){
   const auto Geo=G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(Frame.Scale,Frame.Offset+FVector2f(X,Y)*Frame.Scale));
-  FSlateDrawElement::MakeBox(List,++Layer,Geo,&Brush,ESlateDrawEffect::None,FLinearColor::White);
+  FSlateDrawElement::MakeBox(List,++Layer,Geo,&Brush,ESlateDrawEffect::None,FLinearColor(1,1,1,Alpha));
  };
- Box(Screen,0,0,1920,1080);
- if(!Page)Box(Labels,74,468,512,192);
+ if(!Page&&bAboutOpen){
+  // Use the typeset plates at their original coordinates. Replace the baked
+  // button with clean wood before drawing either transparent button state.
+  auto Region=[&](int32 Id,float X,float Y,float W,float H,float Alpha=1.f){
+   FSlateBrush Part=AboutArt[Id];
+   Part.SetUVRegion(FBox2f(FVector2f(X/1920,Y/1080),FVector2f((X+W)/1920,(Y+H)/1080)));
+   Box(Part,X,Y,W,H,Alpha);
+  };
+  const float Mix=FMath::SmoothStep(0.f,.14f,float(FPlatformTime::Seconds()-TabChanged));
+  if(Mix<1)Box(AboutArt[PreviousTab],0,0,1920,1080);
+  Box(AboutArt[AboutTab],0,0,1920,1080,Mix);
+  if(Hovered>=0&&Hovered<3&&Hovered!=AboutTab){
+   const float X=TabEdges[Hovered];
+   Region(Hovered,X,208,TabEdges[Hovered+1]-X,77);
+  }
+  Region(3,44,931,254,116);
+  Box(BackButton.Brush(Hovered==BackIndex,bBackFocused),BackBounds.Min.X,BackBounds.Min.Y,
+      BackBounds.GetSize().X,BackBounds.GetSize().Y);
+ }else{
+  Box(Screen,0,0,1920,1080);
+  if(!Page)Box(Labels,74,468,512,192);
+ }
  if(Fade>0)FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(0,0,0,Fade));
  return Layer;
 }

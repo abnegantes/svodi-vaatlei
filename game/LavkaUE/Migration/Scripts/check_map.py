@@ -22,7 +22,11 @@ for key,name in [('title_material','M_VT_KromkaMenu'),('ink_material','M_VT_InkR
  if menu.get_editor_property(key).get_name()!=name:raise RuntimeError(key)
 for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['Text01','Text02','Text03']),('choices',['Menu0','Menu1'])]:
  if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
-if not E.load_asset('/Game/VT/UI/Opening/T_VT_Title'):raise RuntimeError('Title')
+for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
+                      ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered'])]:
+ for name in names:
+  path=f'/Game/VT/UI/{folder}/T_VT_{name}'
+  if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)
 movie=file.parents[2]/'Movies/VT/Kromka-Wind.mp4'
 if not movie.is_file() or movie.stat().st_size<1024:raise RuntimeError(str(movie))
 actors=u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
