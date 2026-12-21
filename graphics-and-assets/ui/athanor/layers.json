@@ -1,0 +1,322 @@
+{
+  "frame": [
+    1920,
+    1080
+  ],
+  "portrait": {
+    "center": [
+      82,
+      78
+    ],
+    "radius": 42,
+    "sources": {
+      "Tomas": "characters/waist-up/Tomas.png",
+      "Biruta": "characters/waist-up/Biruta.png",
+      "Lloys": "characters/waist-up/Lloys.png",
+      "Vaclav": "characters/waist-up/Vaclav.png",
+      "Kaspar": "characters/waist-up/Kaspar.png",
+      "Ruta": "characters/waist-up/Ruta.png",
+      "Miklash": "characters/waist-up/Miklash.png"
+    }
+  },
+  "grace": "ui/grace-eye/with-text/GraceEye_{00..15}.png",
+  "reagents": [
+    {
+      "id": "Sal",
+      "name": "Соль",
+      "unlockDay": 1,
+      "mask": 2,
+      "reagent": "Reagent_Sal",
+      "tag": "Tag_Sal",
+      "tagCenter": [
+        1298,
+        252
+      ],
+      "homeCenter": [
+        1508,
+        252
+      ]
+    },
+    {
+      "id": "S",
+      "name": "Сера",
+      "unlockDay": 1,
+      "mask": 16,
+      "reagent": "Reagent_S",
+      "tag": "Tag_S",
+      "tagCenter": [
+        1298,
+        390
+      ],
+      "homeCenter": [
+        1508,
+        390
+      ]
+    },
+    {
+      "id": "Orp",
+      "name": "Аурипигмент",
+      "unlockDay": 1,
+      "mask": 4,
+      "reagent": "Reagent_Orp",
+      "tag": "Tag_Orp",
+      "tagCenter": [
+        1298,
+        528
+      ],
+      "homeCenter": [
+        1508,
+        528
+      ]
+    },
+    {
+      "id": "Hg",
+      "name": "Ртуть",
+      "unlockDay": 2,
+      "mask": 8,
+      "reagent": "Reagent_Hg",
+      "tag": "Tag_Hg",
+      "tagCenter": [
+        1298,
+        666
+      ],
+      "homeCenter": [
+        1508,
+        666
+      ]
+    },
+    {
+      "id": "Sb",
+      "name": "Сурьма",
+      "unlockDay": 3,
+      "mask": 1,
+      "reagent": "Reagent_Sb",
+      "tag": "Tag_Sb",
+      "tagCenter": [
+        1298,
+        804
+      ],
+      "homeCenter": [
+        1508,
+        804
+      ]
+    }
+  ],
+  "wheel": {
+    "center": [
+      719.5,
+      428
+    ],
+    "cupOrbit": 204,
+    "cupDiameter": 138,
+    "coreDiameter": 173
+  },
+  "storageCenters": [
+    [
+      145,
+      354
+    ],
+    [
+      145,
+      519
+    ],
+    [
+      145,
+      684
+    ]
+  ],
+  "assets": {
+    "Desk": {
+      "path": "ui/athanor/Desk.png",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "sha256": "a8d8bb894e090ccd9e633e9bb42f4e6641f0fa1ab14507d54abb8de2ce19512e"
+    },
+    "Tag_Hg": {
+      "path": "ui/athanor/Tag_Hg.png",
+      "pixels": [
+        256,
+        112
+      ],
+      "sha256": "95467c00bb07b992f7cc7a8f1189863217408a5f16a362473f323d1e9895ff30"
+    },
+    "Tag_Orp": {
+      "path": "ui/athanor/Tag_Orp.png",
+      "pixels": [
+        256,
+        112
+      ],
+      "sha256": "49742539601790d80e8fc64bdf301c35f72cc7ceb3eb1b3f3e3e08be29dae697"
+    },
+    "Tag_S": {
+      "path": "ui/athanor/Tag_S.png",
+      "pixels": [
+        256,
+        112
+      ],
+      "sha256": "f24be4ba53e34cd45f8cbeea8a3e1255c4959f3f7b5dc04fe3cf08ff2651b22e"
+    },
+    "Tag_Sal": {
+      "path": "ui/athanor/Tag_Sal.png",
+      "pixels": [
+        256,
+        112
+      ],
+      "sha256": "0e7e51c954c18c40fbdf3b213553bd1c78e95759582d1fa2c021fca494e72bf4"
+    },
+    "Tag_Sb": {
+      "path": "ui/athanor/Tag_Sb.png",
+      "pixels": [
+        256,
+        112
+      ],
+      "sha256": "1bee280c90547711f3d8071e40c246e47a12e6b76919a68548e52fdbf84d8d7c"
+    },
+    "Wheel": {
+      "path": "ui/athanor/Wheel.png",
+      "pixels": [
+        1554,
+        1554
+      ],
+      "sha256": "9d9b994d1ca02aa70cef27926cbcc960c2a5354bd67261e6f414499a6dc41fa3"
+    },
+    "Lid": {
+      "path": "ui/athanor/Lid.png",
+      "pixels": [
+        312,
+        312
+      ],
+      "sha256": "d20ce26992eabb2595f1daf7f36fae091a34e6a546a71348b5096b8555a474e8"
+    },
+    "BowlEmpty": {
+      "path": "ui/athanor/BowlEmpty.png",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "sha256": "c4900040365b756a093a29d32d06ccac4cc7fea2889ab6f28e45d198518e0617"
+    },
+    "BowlFull": {
+      "path": "ui/athanor/BowlFull.png",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "sha256": "9c2ab7773c8224e6b98386a75ab2e3dce57abdb86560482aeaeff61b25246dd3"
+    },
+    "HeatIdle": {
+      "path": "ui/athanor/HeatIdle.png",
+      "pixels": [
+        2343,
+        1153
+      ],
+      "sha256": "3f9d7aec7b4993d9f445e11bdb5ace741854ecafebdf4abf560d7d935562aaa7"
+    },
+    "HeatI": {
+      "path": "ui/athanor/HeatI.png",
+      "pixels": [
+        2343,
+        1153
+      ],
+      "sha256": "85a3542733c66cf24b4883ee60132ce3a22148c4b8aec253572d0e1cf04ba051"
+    },
+    "HeatII": {
+      "path": "ui/athanor/HeatII.png",
+      "pixels": [
+        2343,
+        1153
+      ],
+      "sha256": "9bd02b78d0ca178309380cc6130dfd6965f29d6a52a052f5997e0cff1f4f883d"
+    },
+    "HeatIII": {
+      "path": "ui/athanor/HeatIII.png",
+      "pixels": [
+        2343,
+        1153
+      ],
+      "sha256": "16f787188aa798ef2349f83bd71041c77fa560e8cedc96dceb811dac9d975d0d"
+    },
+    "CompoundI": {
+      "path": "ui/athanor/CompoundI.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "a11877d4a4e98286a9191a1b4e9d4905c71dfdd785b03d9cb7a0b91016c095b8"
+    },
+    "CompoundII": {
+      "path": "ui/athanor/CompoundII.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "337df6b6f01c473fd8aa205cc7b5bd197bbc5afc03484e1c1969cc842bc65ef3"
+    },
+    "CompoundIII": {
+      "path": "ui/athanor/CompoundIII.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "ebc345502490d3acc4126ccbd6743be65d8e592a3dd5979324199d30999eb4ed"
+    },
+    "Reagent_Sal": {
+      "path": "ui/athanor/Reagent_Sal.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "0db6dd15624361a94b8f314504f3ef0aa0ab1c7aa0a212cd5fc30da5894cb6f1"
+    },
+    "Reagent_S": {
+      "path": "ui/athanor/Reagent_S.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "66db3c7458aa1c854584e012c041eb75dde1362822144554ef0e337a536e2313"
+    },
+    "Reagent_Orp": {
+      "path": "ui/athanor/Reagent_Orp.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "89dd2e0ddb5b1af23efd98985704035f86f49b8536e2e429fbb9b373882824d6"
+    },
+    "Reagent_Hg": {
+      "path": "ui/athanor/Reagent_Hg.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "17f0b785e605a77c6d84ac40d4f02ff672ee17179a368fca8e21cec2abc36f47"
+    },
+    "Reagent_Sb": {
+      "path": "ui/athanor/Reagent_Sb.png",
+      "pixels": [
+        512,
+        512
+      ],
+      "sha256": "b53a46b564eaa2680f2eb13b04a31ea35ecacd6d5da987ac2161633af161d99a"
+    },
+    "TreatmentNormal": {
+      "path": "ui/buttons/T_UI_Treatment_Copper_RU_Normal.png",
+      "pixels": [
+        1176,
+        288
+      ],
+      "sha256": "1a8daa67fd1f7849f36fd5ea08901bcfc549993c2e34ae3f0a8157147485c1e4"
+    },
+    "TreatmentPressed": {
+      "path": "ui/buttons/T_UI_Treatment_Copper_RU_Pressed.png",
+      "pixels": [
+        1176,
+        288
+      ],
+      "sha256": "cc2e24e589ff1753cf635b1c9cd123df18abee2e33bb3f2878c8b4a22bb39829"
+    }
+  }
+}

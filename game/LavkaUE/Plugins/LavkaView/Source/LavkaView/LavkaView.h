@@ -18,6 +18,11 @@ public:
  void CloseEnding();
  void TickEnding(APlayerController* PC,float Dt);
  UFUNCTION(BlueprintCallable,Category="VT|Ending") bool ActivateEnding();
+ void PrepareAthanor();
+ UPROPERTY(Transient) FSlateBrush AthanorDesk;
+ UPROPERTY(Transient) FSlateBrush AthanorWheel;
+ UPROPERTY(Transient) FSlateBrush AthanorHeat;
+ int32 PaintAthanor(const FGeometry& G,FSlateWindowElementList& List,int32 Layer,const class ALavkaEye* Eye)const;
  int32 PaintEnding(const FGeometry& G,FSlateWindowElementList& List,int32 Layer)const;
  UPROPERTY(Transient) FSlateBrush EndingArt;
  UPROPERTY(Transient) FSlateBrush EndingInk;
@@ -111,6 +116,9 @@ public:
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionDay() const { return Visits().Day; }
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionSlot() const { return Visits().Slot; }
  UFUNCTION(BlueprintPure,Category="VT") int32 KnockCount() const { return Visits().Knocks; }
+ UFUNCTION(BlueprintPure,Category="VT") bool InAthanor()const{return Visits().InAthanor();}
+ void AthanorTick(AVTWorkshopController* PC);
+ int32 AthanorHover=INDEX_NONE;
  UFUNCTION(BlueprintPure,Category="VT") bool InDialogue() const { return Visits().Phase==FVTVisitQueue::EPhase::Talking; }
  UFUNCTION(BlueprintPure,Category="VT") FString InteractionText() const { return Prompt; }
  bool ShowArrivalNotice() const { return Visits().Remind()&&DoorHover!=EDoor::Entry&&DoorHover!=EDoor::Hatch; }
@@ -122,6 +130,7 @@ public:
   return RunSession?RunSession->Visits():Preview;
  }
  UPROPERTY(Transient) FSlateBrush VisitorBrush;
+ UPROPERTY(Transient) FSlateBrush AthanorPortrait;
  float Curtain=0,DayNotice=0;
  int32 Reply=0;
  float ReplyPulse=0;
@@ -142,9 +151,14 @@ private:
  void UpdateDoors();
  void CloseHatch();
  void Knock();
+ void OpenAthanor();
+ void CloseAthanor(bool ToWorkshop);
+ void AthanorPointer(FVector2D P,bool Press,bool Release);
+ int32 AthanorDown=INDEX_NONE;
  void ReplyAt(int32 Index);
  void SetConversation(bool Talking);
  bool GuestAt(FVector2D Pixel)const;
+ void CacheAthanorPortrait(const FColor* Pixels,int32 W,int32 H);
  void CacheGuestMask(class UTexture2D* Texture);
  TBitArray<> GuestMask;
  bool GuestDown=false;

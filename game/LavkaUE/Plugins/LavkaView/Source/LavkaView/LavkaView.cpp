@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTAthanorFrame.h"
 #include "VTMainMenu.h"
 #include "VTDialogueLayout.h"
 #include "Materials/MaterialInterface.h"
@@ -84,6 +85,9 @@ void UVTWorkshopRoot::RefreshGrace(int32 Value){
 bool UVTWorkshopRoot::InitializeRoot(TSubclassOf<UVTMainMenu> MenuClass){
  if(auto* Session=GetGameInstance()->GetSubsystem<UVTRunSession>())
   Session->OnGraceChanged.RemoveDynamic(this,&UVTWorkshopRoot::RefreshGrace);
+ AthanorDesk.SetResourceObject(nullptr);
+ AthanorWheel.SetResourceObject(nullptr);
+ AthanorHeat.SetResourceObject(nullptr);
  GraceBrush.SetResourceObject(nullptr);
  PreviousGrace.SetResourceObject(nullptr);
  GraceStart=-10.;
@@ -231,7 +235,8 @@ void AVTWorkshopController::PlayerTick(float Dt){
   return;
  }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
-  if(!bUiBlocksWorldInput&&!Eye->ReceptionTick(this,Dt))Eye->ProcessControls(this,Dt);
+  if(Eye->InAthanor())Eye->AthanorTick(this);
+  else if(!bUiBlocksWorldInput&&!Eye->ReceptionTick(this,Dt))Eye->ProcessControls(this,Dt);
   else Eye->CancelPointer();
  }
  Starts.Reset();Ends.Reset();
@@ -286,13 +291,18 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
  int X,Y;Owner->GetViewportSize(X,Y);
  if(X<32||Y<32)return Layer;
  FWorkshopPaint Painter{G,&List,Layer,Owner,float(X),float(Y),float(G.GetLocalSize().X/X)};
- Painter.Draw(Eye);
- Painter.DrawReception(Eye);
+ if(Eye->InAthanor())Painter.Layer=PaintAthanor(G,List,Painter.Layer,Eye);
+ else{
+  Painter.Draw(Eye);
+  Painter.DrawReception(Eye);
+ }
  // Keep the eye on screen during inspection and when a visitor is waiting.
  if(!Eye->InDialogue()&&GraceBrush.GetResourceObject()){
-  const float Size=GraceSize(X,Y);
+  const FAthanorFrame Table(X,Y);
+  const float Size=Eye->InAthanor()?310.f*Table.Scale:GraceSize(X,Y);
   const float Scale=Painter.Scale;
-  const FVector2f Center(X-Size*136.f/256.f,Size*121.f/256.f);
+  const FVector2f Center=Eye->InAthanor()?Table.Origin+FVector2f(1757,152)*Table.Scale:
+   FVector2f(X-Size*136.f/256.f,Size*121.f/256.f);
   auto Draw=[&](const FSlateBrush& Brush,FVector2f Pos,float Width,FLinearColor Tint){
    if(Tint.A<=0||!Brush.GetResourceObject())return;
    const FVector2f Extent(Width,Width);
@@ -462,6 +472,7 @@ void ALavkaEye::BeginPlay(){
  }
 }
 void ALavkaEye::SelectView(int32 Index){
+ if(InAthanor())return;
  if(Index!=0||IsInspecting())return;
  Low=false;
  Look=Station.Rotator();
@@ -489,6 +500,7 @@ void ALavkaEye::CalcCamera(float DeltaTime,FMinimalViewInfo& Out){
  Out.PerspectiveNearClipPlane=2.f;
 }
 void ALavkaEye::TurnView(float Horizontal,float Vertical){
+ if(InAthanor())return;
  Look.Yaw=FRotator::NormalizeAxis(Look.Yaw+Horizontal);
  Look.Pitch=FMath::Clamp(Look.Pitch+Vertical,-84.797753,84.797753);
  SetActorRotation(Look);
@@ -498,6 +510,7 @@ void ALavkaEye::Navigate(float Forward,float Right,float Seconds){
  // Retained for old Blueprint references. The workshop has one fixed station.
 }
 void ALavkaEye::ToggleCrouch(){
+ if(InAthanor())return;
  if(IsInspecting()||InDialogue()||Change!=EChange::None)return;
  Low=!Low;
  FVector Position=Station.GetLocation();
@@ -545,6 +558,7 @@ void ALavkaEye::SetupActions(){
  }
 }
 void ALavkaEye::ResetItems(){
+ if(InAthanor())return;
  Highlight(nullptr);
  CloseInspection();
  auto Restore=[](AActor* A,const FTransform& Rest){
@@ -584,6 +598,7 @@ AActor* ALavkaEye::PickAt(FVector2D Pixel){
  return A;
 }
 void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
+ if(InAthanor()){AthanorPointer(P,Pressed,Released);return;}
  if(Change!=EChange::None)return;
  if(InDialogue()){
   int32 W=0,H=0;
@@ -712,6 +727,7 @@ void ALavkaEye::Tick(float Dt){
  if(!Cast<AVTWorkshopController>(PC))ProcessControls(PC,Dt);
 }
 void ALavkaEye::ProcessControls(APlayerController* PC,float Dt){
+ if(InAthanor())return;
  DoorHover=EDoor::None;
  FWorkshopInput Input(PC);
  if(Input.Press(EKeys::R)){ResetItems();return;}
@@ -733,7 +749,7 @@ void ALavkaEye::ProcessControls(APlayerController* PC,float Dt){
 void ALavkaHUD::DrawHUD(){
  Super::DrawHUD();
  auto* Eye=Cast<ALavkaEye>(GetOwningPawn());
- if(!Canvas||!Eye)return;
+ if(!Canvas||!Eye||Eye->InAthanor())return;
  FWorkshopPaint Painter{FGeometry(),nullptr,0,PlayerOwner,float(Canvas->SizeX),float(Canvas->SizeY),1.f,this};
  Painter.Draw(Eye);
  Painter.DrawReception(Eye);

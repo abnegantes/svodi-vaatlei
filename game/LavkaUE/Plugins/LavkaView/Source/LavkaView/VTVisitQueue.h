@@ -19,7 +19,7 @@ struct FVTVisitQueue {
    {"T3","Tomas","Томаш","Страж Кромки"},
    {"L3","Lloys","Ллойс","Управитель Дома Росстани"}}
  };
- enum class EPhase {Waiting,Door,Talking,AtCounter,Free,Finished};
+ enum class EPhase {Waiting,Door,Talking,Athanor,AtCounter,Free,Finished};
  int Day=1, Slot=0, Knocks=0;
  double Seconds=0;
  EPhase Phase=EPhase::Waiting;
@@ -29,7 +29,16 @@ struct FVTVisitQueue {
  bool AtDoor()const{return Phase==EPhase::Door;}
  bool Remind()const{return AtDoor()&&Knocks==3;}
  bool AtCounter()const{return Phase==EPhase::AtCounter;}
- bool CanRest()const{return Phase!=EPhase::Talking&&!AtCounter()&&Phase!=EPhase::Finished;}
+ bool InAthanor()const{return Phase==EPhase::Athanor;}
+ bool CanRest()const{return Phase==EPhase::Waiting||AtDoor()||Phase==EPhase::Free;}
+ bool OpenAthanor(){
+  if(Phase!=EPhase::Talking||!Current())return false;
+  Phase=EPhase::Athanor;return true;
+ }
+ bool CloseAthanor(bool ToWorkshop){
+  if(!InAthanor())return false;
+  Phase=ToWorkshop?EPhase::AtCounter:EPhase::Talking;return true;
+ }
  bool StepAway(){
   if(Phase!=EPhase::Talking)return false;
   Phase=EPhase::AtCounter;return true;

@@ -13,7 +13,7 @@ void UVTRunSession::CreateNewRun(){
 }
 
 bool UVTRunSession::CanGround()const{
- return !IsDreaming()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
+ return !IsDreaming()&&!Queue.InAthanor()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
   &&Queue.Phase!=FVTVisitQueue::EPhase::Finished;
 }
 

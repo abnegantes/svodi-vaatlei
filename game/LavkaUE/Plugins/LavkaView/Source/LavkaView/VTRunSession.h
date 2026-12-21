@@ -27,6 +27,8 @@ public:
  const FVTVisitQueue& Visits()const{return Queue;}
  bool AdvanceReception(double Seconds){return !IsDreaming()&&Queue.Advance(Seconds);}
  bool TryInviteVisitor(){return !IsDreaming()&&Queue.Admit();}
+ bool OpenAthanor(){return !IsDreaming()&&Queue.OpenAthanor();}
+ bool CloseAthanor(bool ToWorkshop){return Queue.CloseAthanor(ToWorkshop);}
  bool TryEndVisit(){return !IsDreaming()&&Queue.Goodbye();}
  bool SetTalking(bool Talking){return Talking?Queue.Resume():Queue.StepAway();}
  bool TryRest();

@@ -37,7 +37,7 @@ void ALavkaEye::StopReception(){
  CloseHatch();
  if(RestGlow)UpdateDoors();
  GuestMask.Empty();
- VisitorBrush.SetResourceObject(nullptr);
+ VisitorBrush.SetResourceObject(nullptr);AthanorPortrait.SetResourceObject(nullptr);
  if(WindowMaterial)WindowMaterial->ClearParameterValues();
  for(TActorIterator<AAmbientSound> It(GetWorld());It;++It)
   if(It->ActorHasTag("LV_Knock"))It->GetAudioComponent()->Stop();
@@ -155,7 +155,7 @@ void ALavkaEye::CommitChange(){
   UE_LOG(LogTemp,Display,TEXT("VT released, day %d slot %d"),Visits().Day,Visits().Slot);
  }
  if(!InDialogue()){
-  GuestMask.Empty();VisitorBrush.SetResourceObject(nullptr);
+  GuestMask.Empty();VisitorBrush.SetResourceObject(nullptr);AthanorPortrait.SetResourceObject(nullptr);
   if(WindowMaterial)WindowMaterial->ClearParameterValues();
  }
 }
@@ -216,6 +216,7 @@ bool ALavkaEye::ReceptionTick(APlayerController* PC,float Dt){
 }
 void ALavkaEye::ReplyAt(int32 Index){
  if(Index==FVTDialogueLayout::BackIndex)SetConversation(false);
+ else if(Index==1)OpenAthanor();
  else if(Index==3)BeginChange(EChange::Leave);
  else ReplyPulse=.22f;
 }
@@ -224,12 +225,14 @@ void ALavkaEye::ReplyAt(int32 Index){
 // margin can still reach a shelf. Only the current visitor needs a mask.
 void ALavkaEye::CacheGuestMask(UTexture2D* Texture){
  GuestMask.Empty();
+ AthanorPortrait.SetResourceObject(nullptr);
  auto* Data=Texture->GetPlatformData();
  if(!Data||Data->Mips.Num()==0||Data->PixelFormat!=PF_B8G8R8A8)return;
  auto& Mip=Data->Mips[0];
  if(Mip.BulkData.GetBulkDataSize()<int64(Mip.SizeX)*Mip.SizeY*4)return;
  const auto* Pixels=static_cast<const FColor*>(Mip.BulkData.LockReadOnly());
  if(Pixels){
+  CacheAthanorPortrait(Pixels,Mip.SizeX,Mip.SizeY);
   GuestMask.Init(false,150*180);
   for(int Y=0;Y<180;++Y)for(int X=0;X<150;++X){
    int I=((Y*2+1)*Mip.SizeY/360)*Mip.SizeX+(X*2+1)*Mip.SizeX/300;
