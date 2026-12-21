@@ -7,9 +7,23 @@ void UVTRunSession::CreateNewRun(){
  Ending=EVTEnding::None;
  CuredPatients=0;
  Queue=FVTVisitQueue{};
+ Table=FVTAthanorState{};
  Remaining=1;
  Vision=EVTVision::Intro;
  SetGrace(0);
+}
+
+bool UVTRunSession::TryInviteVisitor(){
+ const auto* Visit=Queue.Current();
+ if(IsDreaming()||!Visit||!Queue.Admit())return false;
+ Table.VisitId=FName(UTF8_TO_TCHAR(Visit->Id));
+ return true;
+}
+
+bool UVTRunSession::TryEndVisit(){
+ if(IsDreaming()||!Queue.Goodbye())return false;
+ Table.EndVisit();
+ return true;
 }
 
 bool UVTRunSession::CanGround()const{

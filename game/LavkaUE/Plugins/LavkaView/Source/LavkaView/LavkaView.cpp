@@ -86,8 +86,15 @@ bool UVTWorkshopRoot::InitializeRoot(TSubclassOf<UVTMainMenu> MenuClass){
  if(auto* Session=GetGameInstance()->GetSubsystem<UVTRunSession>())
   Session->OnGraceChanged.RemoveDynamic(this,&UVTWorkshopRoot::RefreshGrace);
  AthanorDesk.SetResourceObject(nullptr);
+ AthanorLid.SetResourceObject(nullptr);
+ BowlEmpty.SetResourceObject(nullptr);
+ BowlFull.SetResourceObject(nullptr);
  AthanorWheel.SetResourceObject(nullptr);
  AthanorHeat.SetResourceObject(nullptr);
+ AthanorPressed.Reset();
+ AthanorCompounds.Reset();
+ AthanorVessels.Reset();
+ AthanorTags.Reset();
  GraceBrush.SetResourceObject(nullptr);
  PreviousGrace.SetResourceObject(nullptr);
  GraceStart=-10.;
@@ -132,6 +139,7 @@ void UVTWorkshopRoot::CloseOpening(){
 void AVTWorkshopController::BeginPlay(){
  Super::BeginPlay();
  if(!IsLocalController())return;
+ WatchAthanorEscape();
  SetShowMouseCursor(true);
  SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
  auto* Sub=ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
@@ -174,6 +182,8 @@ void AVTWorkshopController::BeginPlay(){
  UE_LOG(LogTemp,Display,TEXT("VT_Workshop: %d actions, root %s"),Bound.Num(),*GetNameSafe(RootWidget));
 }
 void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
+ if(AthanorEscape&&FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(AthanorEscape);
+ AthanorEscape.Reset();
  if(InputMapping&&GetLocalPlayer())
   if(auto* Sub=ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
    Sub->RemoveMappingContext(InputMapping);
@@ -235,7 +245,7 @@ void AVTWorkshopController::PlayerTick(float Dt){
   return;
  }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
-  if(Eye->InAthanor())Eye->AthanorTick(this);
+  if(Eye->InAthanor())Eye->AthanorTick(this,Dt);
   else if(!bUiBlocksWorldInput&&!Eye->ReceptionTick(this,Dt))Eye->ProcessControls(this,Dt);
   else Eye->CancelPointer();
  }

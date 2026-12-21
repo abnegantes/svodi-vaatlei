@@ -22,9 +22,12 @@ for key,name in [('title_material','M_VT_KromkaMenu'),('ink_material','M_VT_InkR
  if menu.get_editor_property(key).get_name()!=name:raise RuntimeError(key)
 for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['Text01','Text02','Text03']),('choices',['Menu0','Menu1'])]:
  if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
+layers=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'Migration/Scripts/athanor_layers.txt'
+athanor=layers.read_text(encoding='utf-8').split()
+if len(set(athanor))!=22 or len(athanor)!=22:raise RuntimeError('Invalid Athanor layer list')
 for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
                       ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
-                      ('Athanor',['Athanor_Desk','Athanor_Wheel','Athanor_HeatIdle']),
+                      ('Athanor',['Athanor_'+key for key in athanor]),
                       ('Endings',['Ending_NoAnswer','Ending_IncompleteSequence','Ending_FirstChapter','Ending_Detachment'])]:
  for name in names:
   path=f'/Game/VT/UI/{folder}/T_VT_{name}'

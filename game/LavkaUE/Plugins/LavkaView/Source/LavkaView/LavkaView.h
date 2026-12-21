@@ -7,6 +7,8 @@
 #include "Blueprint/UserWidget.h"
 #include "VTRunSession.h"
 #include "VTBackButton.h"
+#include "VTAthanorDrag.h"
+#include "VTAthanorMotion.h"
 #include "LavkaView.generated.h"
 UCLASS()
 class UVTWorkshopRoot : public UUserWidget {
@@ -18,10 +20,17 @@ public:
  void CloseEnding();
  void TickEnding(APlayerController* PC,float Dt);
  UFUNCTION(BlueprintCallable,Category="VT|Ending") bool ActivateEnding();
- void PrepareAthanor();
+ void PrepareAthanor(const UVTRunSession& Session);
+ UPROPERTY(Transient) TArray<FSlateBrush> AthanorVessels;
+ UPROPERTY(Transient) TArray<FSlateBrush> AthanorTags;
  UPROPERTY(Transient) FSlateBrush AthanorDesk;
  UPROPERTY(Transient) FSlateBrush AthanorWheel;
  UPROPERTY(Transient) FSlateBrush AthanorHeat;
+ UPROPERTY(Transient) TArray<FSlateBrush> AthanorPressed;
+ UPROPERTY(Transient) TArray<FSlateBrush> AthanorCompounds;
+ UPROPERTY(Transient) FSlateBrush AthanorLid;
+ UPROPERTY(Transient) FSlateBrush BowlEmpty;
+ UPROPERTY(Transient) FSlateBrush BowlFull;
  int32 PaintAthanor(const FGeometry& G,FSlateWindowElementList& List,int32 Layer,const class ALavkaEye* Eye)const;
  int32 PaintEnding(const FGeometry& G,FSlateWindowElementList& List,int32 Layer)const;
  UPROPERTY(Transient) FSlateBrush EndingArt;
@@ -67,6 +76,9 @@ public:
  void ReturnToTitle();
  UFUNCTION(BlueprintCallable,Category="VT|Vision") bool WakeUp();
  virtual void BeginPlay() override;
+ void WatchAthanorEscape();
+ TSharedPtr<class IInputProcessor> AthanorEscape;
+ virtual void FlushPressedKeys() override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void PlayerTick(float DeltaSeconds) override;
  UFUNCTION(BlueprintCallable,Category="VT") void ResetItems();
@@ -117,7 +129,40 @@ public:
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionSlot() const { return Visits().Slot; }
  UFUNCTION(BlueprintPure,Category="VT") int32 KnockCount() const { return Visits().Knocks; }
  UFUNCTION(BlueprintPure,Category="VT") bool InAthanor()const{return Visits().InAthanor();}
- void AthanorTick(AVTWorkshopController* PC);
+ const UVTRunSession* AthanorSession()const{return RunSession.Get();}
+ void AthanorTick(AVTWorkshopController* PC,float Dt);
+ FVTAthanorMotion Motion;
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") bool AthanorAnimating()const{return InAthanor()&&Motion.Busy();}
+ FVTAthanorDrag AthanorDrag;
+ bool BowlHovered=false;
+ double BowlHoverStart=0.;
+ float BowlAlpha()const{
+  return BowlHovered?FMath::Clamp(float((FPlatformTime::Seconds()-BowlHoverStart)/.14),0.f,1.f):0.f;
+ }
+ FVTFlaskInput FlaskInput;
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 FlaskRecipe(int32 Slot)const{
+  return RunSession&&Slot>=0&&Slot<=FVTAthanorState::LastRackSlot?RunSession->Athanor().Flasks[Slot].Recipe.MixtureMask():0;
+ }
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") bool ConfirmingDiscard()const{return FlaskInput.Asking;}
+ UFUNCTION(BlueprintCallable,Category="VT|Athanor") void AthanorContext(FVector2D Pixel){
+  if(InAthanor())AthanorPointer(Pixel,false,false,true);
+ }
+ int32 LatchedCup=INDEX_NONE,HoverCup=INDEX_NONE;
+ float LidOpen[5]{};
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 ReagentCupIndex(int32 Row)const{
+  if(RunSession&&Row>=0&&Row<5)
+   for(int32 I=0;I<5;++I)if(RunSession->Athanor().Draft.Cups[I]==VTReagentRows[Row].Reagent)return I;
+  return INDEX_NONE;
+ }
+ void CancelAthanorInput(){BowlHovered=false;AthanorDrag.Cancel();FlaskInput.Reset();HoverCup=LatchedCup=INDEX_NONE;AthanorHover=AthanorDown=INDEX_NONE;}
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 SaltCupIndex()const{
+  return ReagentCupIndex(0);
+ }
+ static constexpr int32 FirstHeatButton=2;
+ int32 HeldHeatIndex()const{return AthanorHover==AthanorDown?AthanorHover-FirstHeatButton:INDEX_NONE;}
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 FlaskHeat(int32 Slot)const{
+  return RunSession&&Slot>=0&&Slot<=FVTAthanorState::LastRackSlot?RunSession->Athanor().Flasks[Slot].Heat:0;
+ }
  int32 AthanorHover=INDEX_NONE;
  UFUNCTION(BlueprintPure,Category="VT") bool InDialogue() const { return Visits().Phase==FVTVisitQueue::EPhase::Talking; }
  UFUNCTION(BlueprintPure,Category="VT") FString InteractionText() const { return Prompt; }
@@ -153,7 +198,7 @@ private:
  void Knock();
  void OpenAthanor();
  void CloseAthanor(bool ToWorkshop);
- void AthanorPointer(FVector2D P,bool Press,bool Release);
+ void AthanorPointer(FVector2D P,bool Press,bool Release,bool Right=false);
  int32 AthanorDown=INDEX_NONE;
  void ReplyAt(int32 Index);
  void SetConversation(bool Talking);

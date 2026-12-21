@@ -3,6 +3,8 @@
 
 struct FAthanorFrame {
  // Local coordinates in the 1920 x 1080 prototype. Transparent margins are part of each image.
+ static FVector2f RackCenter(int32 I){return {1508.f,252.f+138.f*I};}
+ static FVector2f TagCenter(int32 I){return {1298.f,RackCenter(I).Y};}
  static FVector2f Core(){return {719.5f,428.f};}
  static FVector2f WheelCenter(){return {Core().X,Core().Y+7.f};}
  static constexpr float WheelSize=670.f*1554.f/1254.f;
@@ -12,6 +14,13 @@ struct FAthanorFrame {
  static FSocket Cup(int32 I){
   const float A=I*(2.f*PI/5.f);
   return {{Core().X+204.f*FMath::Sin(A),Core().Y-204.f*FMath::Cos(A)},138.f};
+ }
+ // The 280 px sprite extends past the lower right edge of the design frame.
+ static FSocket Bowl(){return {{1804.f,1052.f},280.f};}
+ static bool OverBowl(FVector2f Local){
+  const auto B=Bowl();
+  return Local.X<1920.f&&Local.Y<1080.f&&
+   (Local-B.Center+FVector2f(0,B.Diameter*.03f)).SizeSquared()<FMath::Square(B.Diameter*.45f);
  }
  static FSocket Output(){return {Core(),173.f};}
  static FSocket Storage(int32 I){return {{145.f,354.f+165.f*I},142.f};}

@@ -27,6 +27,5 @@ Content/Developers/
 /Content/VT/UI/Visions/T_VT_Vision_*.uasset
 /Content/VT/UI/Endings/T_VT_Ending_*.uasset
 /Content/VT/UI/Buttons/T_VT_Continue_Copper_RU_*.uasset
-/Content/VT/UI/Athanor/T_VT_Athanor_Desk.uasset
-/Content/VT/UI/Athanor/T_VT_Athanor_Wheel.uasset
-/Content/VT/UI/Athanor/T_VT_Athanor_HeatIdle.uasset
+# Generated from graphics-and-assets/ui/athanor by prepare_athanor.py
+/Content/VT/UI/Athanor/T_VT_Athanor_*.uasset

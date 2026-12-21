@@ -27,6 +27,7 @@ def load(folder,name,png):
     if not assets.save_loaded_asset(tex,False):
         raise RuntimeError(path)
 
-for key in ("Desk","Wheel","HeatIdle"):
-    load("/Game/VT/UI/Athanor","T_VT_Athanor_"+key,ui/"athanor"/(key+".png"))
+layers = project / "Migration/Scripts/athanor_layers.txt"
+for key in layers.read_text(encoding="utf-8").split():
+    load("/Game/VT/UI/Athanor", "T_VT_Athanor_" + key, ui / "athanor" / (key + ".png"))
 u.log("VT_ATHANOR_READY")
