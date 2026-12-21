@@ -23,10 +23,16 @@ for key,name in [('title_material','M_VT_KromkaMenu'),('ink_material','M_VT_InkR
 for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['Text01','Text02','Text03']),('choices',['Menu0','Menu1'])]:
  if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
 for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
-                      ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered'])]:
+                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered'])]:
  for name in names:
   path=f'/Game/VT/UI/{folder}/T_VT_{name}'
   if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)
+for name in ['Tomas','Biruta','Lloys','Vaclav','Kaspar','Ruta','Miklash']:
+ path=f'/Game/VT/Art/Characters/{name}/T_VT_{name}'
+ if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)
+for name in ['M_VT_DoorGlow','M_VT_PropGlow','M_VT_VisitorWindow']:
+ path='/Game/VT/Art/Characters/'+name
+ if not isinstance(E.load_asset(path),u.Material):raise RuntimeError(path)
 movie=file.parents[2]/'Movies/VT/Kromka-Wind.mp4'
 if not movie.is_file() or movie.stat().st_size<1024:raise RuntimeError(str(movie))
 actors=u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
@@ -37,4 +43,20 @@ if labels['VT_WorkshopGrade'].get_editor_property('priority')!=20:raise RuntimeE
 for name in ['Window_Soft','Window_Slant','Pendant_Key_Left','Pendant_Key_Right']:
  light=labels['VT_'+name].get_component_by_class(u.LightComponent)
  if not light.get_editor_property('cast_shadows') or light.get_editor_property('intensity')<=0:raise RuntimeError(name)
+for font in ['FF_VT_CormorantGaramond_SemiBold.ttf','FF_VT_PTSerif_Regular.ttf']:
+ path=file.parents[1]/'UI/Fonts'/font
+ if not path.is_file() or path.stat().st_size==0:raise RuntimeError(str(path))
+if not isinstance(E.load_asset('/Game/VT/Audio/SFX/SW_VT_Knock'),u.SoundWave):raise RuntimeError('Knock')
+registry=u.AssetRegistryHelpers.get_asset_registry()
+registry.scan_paths_synchronous(['/Game/VT'],True)
+options=u.AssetRegistryDependencyOptions(include_hard_package_references=True,include_soft_package_references=True)
+packages={str(x.package_name) for x in registry.get_assets_by_path('/Game/VT',recursive=True)}
+missing=set()
+for package in packages:
+ for dep in registry.get_dependencies(package,options) or []:
+  name=str(dep)
+  if name.startswith('/Game/') and name not in packages:
+   missing.add((package,name))
+u.log('VT_GRAPH '+str(len(packages))+' packages '+str(len(missing))+' missing '+str(sorted(missing)[:6]))
+if missing:raise RuntimeError(str(sorted(missing)[:6]))
 u.log('LAVKA_VERIFIED '+world.get_path_name()+' '+u.SystemLibrary.get_engine_version())

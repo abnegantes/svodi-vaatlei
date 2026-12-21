@@ -1,0 +1,27 @@
+#include "VTVisitQueue.h"
+#include <cassert>
+#include <cstdio>
+int main(){
+ FVTVisitQueue q;
+ for(int d=1;d<=3;d++){
+  for(int n=0;n<3;n++){
+   printf("%d %s %s\n",q.Day,q.Current()->Id,q.Current()->Name);
+   assert(q.Day==d && !q.Admit() && !q.Advance(29.99) && q.Advance(.01));
+   assert(!q.Remind()&&!q.Advance(9.99)&&q.Advance(.01)&&!q.Remind());
+   assert(q.Advance(10)&&q.Remind()&&!q.Advance(600));
+   auto* guest=q.Current();
+   assert(q.Admit()&&!q.Rest()&&!q.Advance(100)&&!q.Admit());
+   for(int repeat=0;repeat<3;++repeat){
+    assert(q.StepAway()&&q.AtCounter()&&!q.Goodbye()&&!q.Admit());
+    assert(!q.Rest()&&!q.Advance(600)&&q.Current()==guest);
+    assert(q.Resume()&&!q.Resume()&&q.Current()==guest);
+   }
+   assert(q.Goodbye()&&!q.Goodbye());
+  }
+  assert(!q.Current()&&!q.Advance(3600)&&q.Day==d&&q.Rest());
+ }
+ assert(q.Day==3&&!q.Rest()&&!q.Current());
+ FVTVisitQueue early;
+ assert(early.Advance(30)&&early.Rest()&&early.Day==2&&!early.AtDoor());
+ assert(early.Advance(30)&&early.Admit()&&!early.Advance(10)&&early.Goodbye()&&!early.Advance(10));
+}

@@ -18,3 +18,9 @@ Content/Developers/
 /Content/VT/UI/Opening/T_VT_Title.uasset
 /Content/VT/UI/Opening/T_VT_About*.uasset
 /Content/VT/UI/Buttons/T_VT_Back_Copper_RU_*.uasset
+# Derived from graphics-and-assets/characters by prepare_visitors.py
+/Content/VT/Art/Characters/*/T_VT_*.uasset
+/Content/VT/Art/Characters/M_VT_DoorGlow.uasset
+/Content/VT/Art/Characters/M_VT_VisitorWindow.uasset
+/Content/VT/Art/Characters/M_VT_PropGlow.uasset
+/Content/VT/UI/Grace/T_VT_GraceEye_*.uasset

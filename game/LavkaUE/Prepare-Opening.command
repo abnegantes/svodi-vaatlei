@@ -12,3 +12,24 @@ for name in Opening/T_VT_{Title,Art01,Art02,Art03,Text01,Text02,Text03,AboutBack
   grep VT_OPENING_READY "$log"
   break
 done
+for name in Tomas Biruta Lloys Vaclav Kaspar Ruta Miklash M_VT_DoorGlow M_VT_PropGlow M_VT_VisitorWindow; do
+  asset="$name/T_VT_$name"
+  if [[ "$name" == M_VT_* ]]; then asset="$name"; fi
+  target="Content/VT/Art/Characters/$asset.uasset"
+  if [[ -s "$target" && ( "$name" != M_VT_* || "$target" -nt Migration/Scripts/prepare_visitors.py ) ]]; then continue; fi
+  editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
+  mkdir -p Saved/Logs
+  log="$PWD/Saved/Logs/VT_Visitors.log"
+  "$editor" "$PWD/LavkaUE.uproject" -run=pythonscript -script="$PWD/Migration/Scripts/prepare_visitors.py" -nullrhi -unattended -nosound -nop4 -NoSplash -NoAnalytics -NoLiveCoding -abslog="$log" -stdout -FullStdOutLogOutput
+  grep VT_VISITORS_READY "$log"
+  break
+done
+for value in 0{0..9} 1{0..5}; do
+  [[ -s "Content/VT/UI/Grace/T_VT_GraceEye_$value.uasset" ]] && continue
+  editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
+  mkdir -p Saved/Logs
+  log="$PWD/Saved/Logs/VT_Grace.log"
+  "$editor" "$PWD/LavkaUE.uproject" -run=pythonscript -script="$PWD/Migration/Scripts/prepare_grace.py" -nullrhi -unattended -nosound -nop4 -NoSplash -NoAnalytics -NoLiveCoding -abslog="$log" -stdout -FullStdOutLogOutput
+  grep VT_GRACE_READY "$log"
+  break
+done

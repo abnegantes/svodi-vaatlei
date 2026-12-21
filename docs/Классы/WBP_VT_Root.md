@@ -10,7 +10,7 @@ tags:
 
 # WBP_VT_Root
 
-**В рабочей лавке.** Создаётся один раз контроллером. InitializeRoot помещает WBP_VT_MainMenu в Overlay. HandleNewGameRequested передаёт запрос контроллеру. CloseOpening снимает подписку и освобождает меню. После вступления NativePaint рисует ракурсы, подсказку и осмотр. Области нажатий определяются FViewBar и FInspectLayout. Дочерние экраны визита и уведомления ещё не собраны. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
+**В рабочей лавке.** Создаётся один раз контроллером. InitializeRoot помещает WBP_VT_MainMenu в Overlay. HandleNewGameRequested передаёт запрос контроллеру. CloseOpening снимает подписку и освобождает меню. NativePaint рисует подсказки, осмотр, диалог и Око. Области нажатий определяют FVTDialogueLayout и FInspectLayout. OnGraceChanged вызывает RefreshGrace. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
 
 ## Контракт полного демо
 
