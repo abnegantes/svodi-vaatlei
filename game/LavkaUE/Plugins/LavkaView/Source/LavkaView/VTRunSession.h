@@ -4,9 +4,16 @@
 #include "VTVisitQueue.h"
 #include "VTEndingRules.h"
 #include "VTAthanorState.h"
+#include "VTOfferingTypes.h"
 #include "VTRunSession.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVTGraceChanged,int32,NewValue);
+
+struct FVTProbeCoupon {
+ FGuid CouponId;
+ int32 ValidDay;
+ bool bConsumed=false;
+};
 
 // GameInstance owns the run. The pawn reads the queue and requests transitions.
 UCLASS(BlueprintType)
@@ -22,6 +29,7 @@ public:
 #endif
  UFUNCTION(BlueprintPure,Category="VT|Vision") FString PendingVision()const;
  bool IsDreaming()const{return Vision!=EVTVision::None;}
+ UFUNCTION(BlueprintPure,Category="VT|Offerings") bool InOfferings()const{return Queue.Phase==FVTVisitQueue::EPhase::Offerings;}
  bool CanRest()const{return !IsDreaming()&&Queue.CanRest()&&Grace<MaxGrace;}
  bool TryCompleteIntro();
  bool TryCompleteNightmare();
@@ -30,6 +38,14 @@ public:
  bool TryInviteVisitor();
  const FVTAthanorState& Athanor()const{return Table;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 GetResidue()const{return Table.Residue;}
+ static constexpr int32 OfferingCost=2;
+ static constexpr int32 WordCount=11;
+ FVTOfferingResult CommitOffering(FName OfferId,const FVTOfferingRequest& Request,TFunctionRef<bool(int32)> PrepareWord);
+ UFUNCTION(BlueprintCallable,BlueprintPure=false,Category="VT|Offerings") FVTOfferingRequest BeginOffering()const;
+ UFUNCTION(BlueprintCallable,Category="VT|Offerings") FVTOfferingResult TryBuyOffering(FName OfferId,const FVTOfferingRequest& Request);
+ UFUNCTION(BlueprintPure,Category="VT|Offerings") bool HasWord(int32 WordIndex)const{return UnlockedWords.Contains(WordIndex);}
+ UFUNCTION(BlueprintPure,Category="VT|Offerings") int32 GetTomorrowProbeCount()const{return Queue.Day<3?CountProbes(Queue.Day+1):0;}
+ UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 GetFreeProbeCount()const{return CountProbes(Queue.Day);}
  bool IsReagentUnlocked(EVTReagent R)const{
   for(const auto& Row:VTReagentRows)if(Row.Reagent==R)return Queue.Day>=Row.UnlockDay;
   return false;
@@ -40,13 +56,9 @@ public:
  bool TrySetCup(int32 Index,EVTReagent R){
   return Queue.InAthanor()&&(R==EVTReagent::Empty||IsOnRack(R))&&Table.SetCup(Index,R);
  }
- bool CanIgnite(int32 Heat)const{return Queue.InAthanor()&&Table.CanRecordResult(Heat);}
- bool TryIgnite(int32 Heat){
-  if(!Queue.InAthanor()||!Table.RecordResult(Heat))return false;
-  // Broadcast only after the flask, residue and cups are consistent.
-  AddGrace(Heat);
-  return true;
- }
+ FGuid AvailableProbe()const;
+ bool CanIgnite(int32 Heat,FGuid Coupon={})const;
+ bool TryIgnite(int32 Heat,FGuid Coupon={});
 #if WITH_EDITOR
  // Storage fixtures, without gameplay costs.
  bool TryRecordCompound(int32 Heat){return Queue.InAthanor()&&Table.RecordResult(Heat);}
@@ -59,6 +71,8 @@ public:
  bool TryEndVisit();
  bool SetTalking(bool Talking){return Talking?Queue.Resume():Queue.StepAway();}
  bool TryRest();
+ bool BeginOfferingExit();
+ bool TryFinishOfferings();
  UFUNCTION(BlueprintPure,Category="VT|Grace") bool CanGround()const;
  UFUNCTION(BlueprintPure,Category="VT|Grace") int32 GroundUsesLeft()const{return Remaining;}
  UFUNCTION(BlueprintCallable,Category="VT|Grace") bool TryGround();
@@ -73,6 +87,17 @@ private:
  EVTVision Vision=EVTVision::None;
  FVTVisitQueue Queue;
  FVTAthanorState Table;
+ int32 CountProbes(int32 Day)const;
+ TArray<FVTProbeCoupon> Coupons;
+ TSet<int32> UnlockedWords;
+ FGuid OfferingRunId;
+ int32 OfferingRevision=0;
+ bool OfferingClosing=false;
+ TSet<FGuid> AcceptedOffers;
+#if WITH_EDITOR
+ friend bool VTCheckProbeCoupons();
+ friend bool VTCheckOfferings();
+#endif
  int32 Remaining=0;
  UPROPERTY(Transient) int32 Grace=0;
 };

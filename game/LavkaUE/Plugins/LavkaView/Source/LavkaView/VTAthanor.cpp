@@ -17,34 +17,34 @@
 
 static constexpr const TCHAR* VTHeatNames[]={TEXT("I"),TEXT("II"),TEXT("III")};
 
-void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
- auto LoadLayer=[](FSlateBrush& Brush,const TCHAR* Key){
+static void LoadTableLayer(FSlateBrush& Brush,const TCHAR* Key){
   if(Brush.GetResourceObject())return;
   const FString Path=FString::Printf(TEXT("/Game/VT/UI/Athanor/T_VT_Athanor_%s.T_VT_Athanor_%s"),Key,Key);
   auto* Texture=LoadObject<UTexture2D>(nullptr,*Path);
   if(!Texture)UE_LOG(LogTemp,Error,TEXT("Missing Athanor layer %s. Run Prepare-Opening.command"),Key);
   Brush.DrawAs=ESlateBrushDrawType::Image;
   Brush.SetResourceObject(Texture);
- };
- LoadLayer(AthanorLid,TEXT("Lid"));
- LoadLayer(AthanorDesk,TEXT("Desk"));
- LoadLayer(BowlEmpty,TEXT("BowlEmpty"));
- LoadLayer(BowlFull,TEXT("BowlFull"));
- LoadLayer(AthanorWheel,TEXT("Wheel"));
- LoadLayer(AthanorHeat,TEXT("HeatIdle"));
+}
+void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
+ LoadTableLayer(AthanorLid,TEXT("Lid"));
+ LoadTableLayer(AthanorDesk,TEXT("Desk"));
+ LoadTableLayer(BowlEmpty,TEXT("BowlEmpty"));
+ LoadTableLayer(BowlFull,TEXT("BowlFull"));
+ LoadTableLayer(AthanorWheel,TEXT("Wheel"));
+ LoadTableLayer(AthanorHeat,TEXT("HeatIdle"));
  AthanorPressed.SetNum(UE_ARRAY_COUNT(VTHeatNames));
  AthanorCompounds.SetNum(UE_ARRAY_COUNT(VTHeatNames));
  for(int32 I=0;I<AthanorPressed.Num();++I){
-  LoadLayer(AthanorPressed[I],*FString::Printf(TEXT("Heat%s"),VTHeatNames[I]));
-  LoadLayer(AthanorCompounds[I],*FString::Printf(TEXT("Compound%s"),VTHeatNames[I]));
+  LoadTableLayer(AthanorPressed[I],*FString::Printf(TEXT("Heat%s"),VTHeatNames[I]));
+  LoadTableLayer(AthanorCompounds[I],*FString::Printf(TEXT("Compound%s"),VTHeatNames[I]));
  }
  AthanorVessels.SetNum(UE_ARRAY_COUNT(VTReagentRows));
  AthanorTags.SetNum(UE_ARRAY_COUNT(VTReagentRows));
  for(int32 I=0;I<AthanorVessels.Num();++I){
   const auto& Row=VTReagentRows[I];
   if(!Session.IsReagentUnlocked(Row.Reagent))continue;
-  LoadLayer(AthanorVessels[I],*FString::Printf(TEXT("Reagent_%s"),Row.Key));
-  LoadLayer(AthanorTags[I],*FString::Printf(TEXT("Tag_%s"),Row.Key));
+  LoadTableLayer(AthanorVessels[I],*FString::Printf(TEXT("Reagent_%s"),Row.Key));
+  LoadTableLayer(AthanorTags[I],*FString::Printf(TEXT("Tag_%s"),Row.Key));
  }
 }
 
@@ -53,6 +53,7 @@ void ALavkaEye::OpenAthanor(){
  if(auto* PC=Cast<AVTWorkshopController>(GetController()))
   if(PC->RootWidget)PC->RootWidget->PrepareAthanor(*RunSession);
  Motion={};
+ SelectedProbe.Invalidate();
  CancelPointer();
  GuestDown=BackHovered=false;
  ReplyDown=INDEX_NONE;CancelAthanorInput();
@@ -64,6 +65,7 @@ void ALavkaEye::OpenAthanor(){
 void ALavkaEye::CloseAthanor(bool ToWorkshop){
  if(!RunSession||!RunSession->CloseAthanor(ToWorkshop))return;
  Motion={};
+ SelectedProbe.Invalidate();
  CancelAthanorInput();
  ReplyMouse=FVector2D(-1,-1);
  Reply=1;
@@ -82,6 +84,7 @@ void ALavkaEye::AthanorPointer(FVector2D P,bool Press,bool Release,bool Right){
  const bool OverBowl=Frame.OverBowl(Local)&&!AthanorDrag.Armed()&&!FlaskInput.Active();
  if(OverBowl&&!BowlHovered)BowlHoverStart=FPlatformTime::Seconds();
  BowlHovered=OverBowl;
+ ProbeHovered=false;
  HoverCup=INDEX_NONE;
  for(int32 I=0;I<5;++I)if(AthanorDrag.Contains(I,Local,.5f)){HoverCup=I;break;}
  if(HoverCup!=LatchedCup)LatchedCup=INDEX_NONE;
@@ -110,10 +113,14 @@ void ALavkaEye::AthanorPointer(FVector2D P,bool Press,bool Release,bool Right){
   return;
  }
  AthanorHover=Frame.Hit(P);
+ if(Frame.OverCoupon(Local)&&RunSession->GetFreeProbeCount()>0)AthanorHover=CouponButton;
  // Drag and discard modes consume input above, before any key can be armed.
  for(int32 I=0;I<3;++I){
   const auto Key=Frame.HeatKey(I);
-  if((Local-Key.Center).SizeSquared()<=FMath::Square(Key.Diameter*.5f)&&RunSession->CanIgnite(I+1)){
+  if((Local-Key.Center).SizeSquared()>FMath::Square(Key.Diameter*.5f))continue;
+  // Inspect the balance even when the recipe is not ready to ignite.
+  ProbeHovered=I==0;
+  if(RunSession->CanIgnite(I+1,I==0?SelectedProbe:FGuid())){
    AthanorHover=FirstHeatButton+I;
    break;
   }
@@ -121,9 +128,14 @@ void ALavkaEye::AthanorPointer(FVector2D P,bool Press,bool Release,bool Right){
  if(Press)AthanorDown=AthanorHover;
  if(Release){
   if(AthanorHover!=INDEX_NONE&&AthanorDown==AthanorHover){
-   if(AthanorHover>=FirstHeatButton){
-    if(RunSession->TryIgnite(AthanorHover-FirstHeatButton+1)){
-     if(InAthanor())Motion={AthanorHover-FirstHeatButton+1,0.f};
+   if(AthanorHover==CouponButton){
+    SelectedProbe=SelectedProbe.IsValid()?FGuid():RunSession->AvailableProbe();
+   }else if(AthanorHover>=FirstHeatButton){
+    const int32 Heat=AthanorHover-FirstHeatButton+1;
+    const FGuid Coupon=Heat==1?SelectedProbe:FGuid();
+    if(RunSession->TryIgnite(Heat,Coupon)){
+     SelectedProbe.Invalidate();
+     if(InAthanor())Motion={Heat,0.f,Coupon.IsValid()};
      CancelAthanorInput();
      for(float& Value:LidOpen)Value=0;
     }
@@ -178,6 +190,7 @@ public:
  virtual void Tick(float,FSlateApplication&,TSharedRef<ICursor>)override{}
  virtual bool HandleKeyDownEvent(FSlateApplication&,const FKeyEvent& Event)override{
   if(Event.GetKey()!=EKeys::Escape||!Owner.IsValid())return false;
+  if(Owner->RootWidget&&Owner->RootWidget->CancelOfferingDrag())return true;
   auto* Eye=Cast<ALavkaEye>(Owner->GetPawn());
   if(!Eye||!Eye->InAthanor()||(!Eye->AthanorDrag.Armed()&&!Eye->FlaskInput.Active()))return false;
   Eye->CancelAthanorInput();
@@ -219,7 +232,7 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
  if(AthanorDesk.GetResourceObject()){
   FSlateDrawElement::MakeBox(List,++Layer,Geo({960,540},{1920,1080}),&AthanorDesk,ESlateDrawEffect::None,FLinearColor::White);
   if(const auto* Session=Eye->AthanorSession()){
-   const bool PendingResidue=MotionState.OnWheel()&&MotionState.Heat==1;
+   const bool PendingResidue=MotionState.OnWheel()&&MotionState.Heat==1&&!MotionState.FreeProbe;
    const int32 Count=Session->GetResidue()-(PendingResidue?1:0);
    const auto& BowlBrush=Count>0?BowlFull:BowlEmpty;
    if(BowlBrush.GetResourceObject()){
@@ -358,6 +371,25 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
    }
    FSlateDrawElement::MakeBox(List,++Layer,Geo(Drag.Cursor+FVector2f(0,8),{141,141}),&AthanorVessels[Drag.Row],ESlateDrawEffect::None,FLinearColor(0,0,0,.62f));
    Vessel(Drag.Row,Drag.Cursor,137.f);
+  }
+  if(!MotionState.Busy()&&!Input.Active()&&!Drag.Armed()&&Session->GetFreeProbeCount()>0){
+   const auto Mid=Frame.CouponCenter();
+   const bool Active=Eye->SelectedProbe.IsValid(),Hot=Eye->AthanorHover==ALavkaEye::CouponButton;
+   static const FSlateRoundedBoxBrush Toggle(FLinearColor::White,9.f,FLinearColor(.62f,.31f,.10f),1.6f);
+   auto Tile=[&](FVector2f Pos,FVector2f Size,FLinearColor Color){
+    FSlateDrawElement::MakeBox(List,++Layer,Geo(Pos,Size),&Toggle,ESlateDrawEffect::None,Color);
+   };
+   Tile(Mid,Frame.CouponSize(),Hot?FLinearColor(.16f,.068f,.026f):FLinearColor(.028f,.014f,.012f));
+   Tile(Mid-FVector2f(150,0),{26,26},Active?Cream:FLinearColor(.012f,.008f,.006f));
+   Label(Mid+FVector2f(18,0),Active?TEXT("Огонь I бесплатно"):TEXT("Использовать купон"),21,Cream);
+  }
+  if(Eye->ProbeHovered){
+   const FString Text=FString::Printf(TEXT("Бесплатных малых проб: %d"),Session->GetFreeProbeCount());
+   const float Width=Measure->Measure(Text,FSlateFontInfo(Font,22)).X+54.f;
+   const FVector2f Mid=Frame.HeatKey(0).Center-FVector2f(0,122);
+   static const FSlateRoundedBoxBrush Hint(FLinearColor::White,9.f,FLinearColor(.49f,.25f,.095f),1.6f);
+   FSlateDrawElement::MakeBox(List,++Layer,Geo(Mid,{Width,70}),&Hint,ESlateDrawEffect::None,FLinearColor(.018f,.011f,.012f,.985f));
+   Label(Mid,Text,22,FLinearColor(1,.73f,.37f));
   }
   if(Input.Hover!=INDEX_NONE||Input.Asking){
    static const FSlateRoundedBoxBrush PanelBrush(FLinearColor(.018f,.011f,.012f,.985f),9.f,FLinearColor(.49f,.25f,.095f),1.6f);

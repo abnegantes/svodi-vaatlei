@@ -1,4 +1,4 @@
-"""Import only missing static Athanor layers."""
+"""Import only missing Athanor and evening UI layers."""
 from pathlib import Path
 import os
 import unreal as u
@@ -30,4 +30,8 @@ def load(folder,name,png):
 layers = project / "Migration/Scripts/athanor_layers.txt"
 for key in layers.read_text(encoding="utf-8").split():
     load("/Game/VT/UI/Athanor", "T_VT_Athanor_" + key, ui / "athanor" / (key + ".png"))
+for line in layers.with_name("offering_layers.txt").read_text(encoding="utf-8").splitlines():
+    target, source = line.split()
+    folder, name = target.split("/")
+    load("/Game/VT/UI/" + folder, name, ui / source)
 u.log("VT_ATHANOR_READY")

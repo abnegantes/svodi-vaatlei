@@ -141,10 +141,10 @@ void ALavkaEye::CommitChange(){
  BackHovered=false;CloseHatch();SelectView(0);Reply=0;ReplyDown=INDEX_NONE;ReplyPulse=0;
  if(Change==EChange::Rest){
   if(!RunSession->TryRest())return;
-  if(RunSession->IsDreaming()){
+  if(RunSession->InOfferings()){
    auto* PC=CastChecked<AVTWorkshopController>(GetController());
    PC->bUiBlocksWorldInput=true;
-   PC->RootWidget->ShowVision(RunSession->PendingVision());
+   PC->RootWidget->ShowOfferings(*RunSession);
   }
  }else if(Change==EChange::Invite){
   if(!RunSession->TryInviteVisitor())return;

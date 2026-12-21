@@ -24,6 +24,12 @@ struct FAthanorFrame {
  }
  static FSocket Output(){return {Core(),173.f};}
  static FSocket Storage(int32 I){return {{145.f,354.f+165.f*I},142.f};}
+ static FVector2f CouponCenter(){return {1180,958};}
+ static FVector2f CouponSize(){return {360,76};}
+ static bool OverCoupon(FVector2f P){
+  const auto D=P-CouponCenter();
+  return FMath::Abs(D.X)<=CouponSize().X*.5f&&FMath::Abs(D.Y)<=CouponSize().Y*.5f;
+ }
  static FSocket HeatKey(int32 I){return {{593.5f+125.f*I,958.f},112.f};}
  float Scale;
  FVector2f Origin;

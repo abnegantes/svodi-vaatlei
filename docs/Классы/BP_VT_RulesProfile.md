@@ -93,7 +93,7 @@ tags:
 
 ### BP_VT_RulesProfile.bNightmareAfterFinalDay
 
-`Boolean` — false; после подношений дня 3 сразу финал.
+`Boolean` — false; в день 3 отдых сразу открывает финал без подношений.
 
 ### BP_VT_RulesProfile.NightmareImageMax
 

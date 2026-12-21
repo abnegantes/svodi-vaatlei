@@ -39,9 +39,16 @@ int main(){
   }
   assert(!q.OpenAthanor());
   assert(!q.Current()&&!q.Advance(3600)&&q.Day==d&&q.Rest());
+  if(d<3){
+   assert(q.Phase==FVTVisitQueue::EPhase::Offerings&&!q.WakeNextDay()&&!q.Rest());
+   assert(q.FinishOfferings()&&!q.FinishOfferings()&&q.Day==d&&!q.Advance(3600));
+   assert(q.WakeNextDay()&&!q.WakeNextDay()&&q.Day==d+1);
+  }else assert(!q.FinishOfferings()&&!q.WakeNextDay());
  }
  assert(q.Day==3&&!q.Rest()&&!q.Current());
  FVTVisitQueue early;
- assert(early.Advance(30)&&early.Rest()&&early.Day==2&&!early.AtDoor());
+ assert(early.Advance(30)&&early.Rest()&&early.Day==1&&!early.AtDoor());
+ assert(!early.Admit()&&!early.Current()&&!early.Advance(30));
+ assert(early.FinishOfferings()&&early.WakeNextDay()&&early.Day==2);
  assert(early.Advance(30)&&early.Admit()&&!early.Advance(10)&&early.Goodbye()&&!early.Advance(10));
 }

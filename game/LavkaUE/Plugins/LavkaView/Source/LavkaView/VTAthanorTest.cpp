@@ -5,8 +5,30 @@
 #include "VTAthanorMotion.h"
 #include "HAL/IConsoleManager.h"
 
+bool VTCheckProbeCoupons(){
+ auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
+ S->CreateNewRun();
+ if(!S->TryCompleteIntro()||S->GetFreeProbeCount()!=0)return false;
+ S->Coupons={{FGuid::NewGuid(),2,false},{FGuid::NewGuid(),2,false},{FGuid::NewGuid(),2,true},{FGuid::NewGuid(),3,false}};
+ if(S->GetFreeProbeCount()!=0||!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare())return false;
+ if(S->GetFreeProbeCount()!=2||S->GetFreeProbeCount()!=2)return false;
+ const auto Id=S->AvailableProbe();
+ if(!Id.IsValid()||S->TryIgnite(1,Id)||!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor())return false;
+ if(S->TryIgnite(1,Id)||!S->TrySetCup(0,EVTReagent::S))return false;
+ if(S->TryIgnite(1,S->Coupons[3].CouponId)||S->TryIgnite(1,S->Coupons[2].CouponId)||
+    S->TryIgnite(2,Id)||S->TryIgnite(3,Id)||S->GetFreeProbeCount()!=2)return false;
+ if(!S->TryIgnite(1,Id)||S->GetGrace()!=0||S->GetResidue()!=0||!S->Athanor().Flasks[0].Filled())return false;
+ if(!S->TryStoreCompound(1)||!S->TrySetCup(0,EVTReagent::S)||S->TryIgnite(1,Id))return false;
+ if(!S->TryIgnite(1)||S->GetGrace()!=1||S->GetResidue()!=1||S->TryIgnite(1,S->AvailableProbe()))return false;
+ if(!S->CloseAthanor(false)||!S->TryEndVisit())return false;
+ if(S->GetFreeProbeCount()!=1||!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare())return false;
+ if(S->GetFreeProbeCount()!=1)return false;
+ S->CreateNewRun();
+ return S->Coupons.IsEmpty()&&S->GetFreeProbeCount()==0;
+}
 namespace {
 bool VTCheckAthanorStorage(){
+ if(!VTCheckProbeCoupons())return false;
  for(int32 Heat=1;Heat<=3;++Heat){
   FVTAthanorMotion M{Heat,0.f};
   if(!M.Busy()||M.Spin()!=0.f||M.Reveal()!=0.f)return false;
@@ -27,7 +49,7 @@ bool VTCheckAthanorStorage(){
   return S->AdvanceReception(30)&&S->TryInviteVisitor()&&T.VisitId==FName(Id)&&S->OpenAthanor();
  };
  auto Goodbye=[&](){return S->CloseAthanor(false)&&S->TryEndVisit();};
- auto Night=[&](){return S->TryRest()&&S->TryCompleteNightmare();};
+ auto Night=[&](){return S->TryRest()&&S->TryFinishOfferings()&&S->TryCompleteNightmare();};
  auto CheckDrag=[&](int32 Count){
   FVTAthanorDrag Drag;
   for(int32 Row=0;Row<5;++Row){

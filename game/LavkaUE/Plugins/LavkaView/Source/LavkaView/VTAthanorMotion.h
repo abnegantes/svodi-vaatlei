@@ -5,6 +5,7 @@
 struct FVTAthanorMotion {
  int32 Heat=0;
  float Elapsed=0;
+ bool FreeProbe=false;
  float Duration()const{return 1.72f*Heat;}
  float Tail()const{return FMath::Clamp((Elapsed-Duration())/.66f,0.f,1.f);}
  float Progress()const{return Heat?FMath::Min(Elapsed/Duration(),1.f):0.f;}

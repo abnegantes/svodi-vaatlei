@@ -41,6 +41,27 @@ public:
  float EndingHover=0;
  bool EndingDown=false;
  double EndingStart=0,InkStart=-1;
+ UFUNCTION(BlueprintCallable,Category="VT|Offerings") bool OfferingPointer(FVector2D Position,bool Press,bool Release);
+ bool BeginOfferingExit();
+ UFUNCTION(BlueprintCallable,Category="VT|Offerings") bool CancelOfferingDrag();
+ FVTOfferingRequest DragOffer;
+ UPROPERTY(Transient) FSlateBrush WordArt;
+ int32 ReadingWord=INDEX_NONE;
+ bool WordOutsideDown=false,AltarAsh=false;
+ double WordStart=0;
+ void OfferToAltar(UVTRunSession& Session,const FVTOfferingRequest& Request);
+ FVector2f OfferPos=FVector2f::ZeroVector;
+ FString OfferMessage;
+ double MessageUntil=0,ProbeStart=-10;
+ static constexpr double ProbeDuration=1.35;
+ bool IssuingProbe()const{return FPlatformTime::Seconds()-ProbeStart<ProbeDuration;}
+ void UpdateOfferings(APlayerController* PC);
+ void ShowOfferings(const UVTRunSession& Session);
+ int32 PaintOfferings(const FGeometry& G,FSlateWindowElementList& List,int32 Layer,const UVTRunSession& Session)const;
+ UPROPERTY(Transient) TArray<FSlateBrush> OfferingArt;
+ bool OfferingHover=false,OfferingDown=false,OfferingBowlHover=false;
+ float NextLight=0.f,BowlLight=0.f;
+ double OfferingStart=0,OfferingExitStart=-1;
  void ShowVision(const FString& Key);
  void CloseVision();
  bool UpdateVision(APlayerController* PC);
@@ -134,6 +155,9 @@ public:
  FVTAthanorMotion Motion;
  UFUNCTION(BlueprintPure,Category="VT|Athanor") bool AthanorAnimating()const{return InAthanor()&&Motion.Busy();}
  FVTAthanorDrag AthanorDrag;
+ bool ProbeHovered=false;
+ FGuid SelectedProbe;
+ static constexpr int32 CouponButton=-2;
  bool BowlHovered=false;
  double BowlHoverStart=0.;
  float BowlAlpha()const{
@@ -154,7 +178,7 @@ public:
    for(int32 I=0;I<5;++I)if(RunSession->Athanor().Draft.Cups[I]==VTReagentRows[Row].Reagent)return I;
   return INDEX_NONE;
  }
- void CancelAthanorInput(){BowlHovered=false;AthanorDrag.Cancel();FlaskInput.Reset();HoverCup=LatchedCup=INDEX_NONE;AthanorHover=AthanorDown=INDEX_NONE;}
+ void CancelAthanorInput(){ProbeHovered=BowlHovered=false;AthanorDrag.Cancel();FlaskInput.Reset();HoverCup=LatchedCup=INDEX_NONE;AthanorHover=AthanorDown=INDEX_NONE;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 SaltCupIndex()const{
   return ReagentCupIndex(0);
  }

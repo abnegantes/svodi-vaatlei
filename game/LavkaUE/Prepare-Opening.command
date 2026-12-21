@@ -54,8 +54,9 @@ for item in Endings/T_VT_Ending_{NoAnswer,IncompleteSequence,FirstChapter,Detach
 done
 layers="Migration/Scripts/athanor_layers.txt"
 [[ -s "$layers" ]] || { echo "Не найден список слоёв Атанора"; exit 1; }
-while IFS= read -r key || [[ -n "$key" ]]; do
-  item="Athanor/T_VT_Athanor_$key"
+offers="Migration/Scripts/offering_layers.txt"
+[[ -s "$offers" ]] || { echo "Не найден список слоёв Остатков"; exit 1; }
+while read -r item source; do
   [[ -s "Content/VT/UI/$item.uasset" ]] && continue
   editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
   mkdir -p Saved/Logs
@@ -63,4 +64,4 @@ while IFS= read -r key || [[ -n "$key" ]]; do
   "$editor" "$PWD/LavkaUE.uproject" -run=pythonscript -script="$PWD/Migration/Scripts/prepare_athanor.py" -nullrhi -unattended -nosound -nop4 -NoSplash -NoAnalytics -NoLiveCoding -abslog="$log" -stdout -FullStdOutLogOutput
   grep VT_ATHANOR_READY "$log"
   break
-done < "$layers"
+done < <(sed 's|^|Athanor/T_VT_Athanor_|' "$layers"; cat "$offers")

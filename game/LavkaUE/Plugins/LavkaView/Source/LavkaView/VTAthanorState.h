@@ -55,16 +55,17 @@ struct FVTAthanorState {
   Cup=R;
   return true;
  }
- bool CanRecordResult(int32 Heat)const{
+ bool CanRecordResult(int32 Heat,bool Free=false)const{
+  if(Free&&Heat!=1)return false;
   if(VisitId.IsNone()||Heat<1||Heat>3||!Draft.MixtureMask()||Flasks[Center].Filled())return false;
   bool HasSpace=false;
   for(int32 I=1;I<=LastRackSlot;++I)HasSpace|=!Flasks[I].Filled();
-  return HasSpace&&NextId!=0&&(Heat!=1||Residue<MAX_int32);
+  return HasSpace&&NextId!=0&&(Heat!=1||Free||Residue<MAX_int32);
  }
- bool RecordResult(int32 Heat){
-  if(!CanRecordResult(Heat))return false;
+ bool RecordResult(int32 Heat,bool Free=false){
+  if(!CanRecordResult(Heat,Free))return false;
   Flasks[Center]={Draft,static_cast<uint8>(Heat),NextId++};
-  if(Heat==1)++Residue;
+  if(Heat==1&&!Free)++Residue;
   Draft=FVTCupLayout{};
   return true;
  }

@@ -8,6 +8,12 @@ void UVTRunSession::CreateNewRun(){
  CuredPatients=0;
  Queue=FVTVisitQueue{};
  Table=FVTAthanorState{};
+ Coupons.Reset();
+ UnlockedWords.Reset();
+ AcceptedOffers.Reset();
+ OfferingRunId=FGuid::NewGuid();
+ OfferingRevision=0;
+ OfferingClosing=false;
  Remaining=1;
  Vision=EVTVision::Intro;
  SetGrace(0);
@@ -27,7 +33,7 @@ bool UVTRunSession::TryEndVisit(){
 }
 
 bool UVTRunSession::CanGround()const{
- return !IsDreaming()&&!Queue.InAthanor()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
+ return !InOfferings()&&!IsDreaming()&&!Queue.InAthanor()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
   &&Queue.Phase!=FVTVisitQueue::EPhase::Finished;
 }
 
@@ -51,14 +57,27 @@ FString UVTRunSession::PendingVision()const{
 }
 
 bool UVTRunSession::TryRest(){
- if(!CanRest())return false;
- if(Queue.Day==3){
-  if(!Queue.Rest())return false;
-  Ending=VTResolveEnding(CuredPatients,Grace);
-  return true;
- }
- Vision=FVTVisionRules::AtDusk(Grace);
- return IsDreaming();
+ if(!CanRest()||!Queue.Rest())return false;
+ ++OfferingRevision;
+ if(Queue.Phase==FVTVisitQueue::EPhase::Finished)Ending=VTResolveEnding(CuredPatients,Grace);
+ return true;
+}
+
+bool UVTRunSession::BeginOfferingExit(){
+ if(OfferingClosing||!InOfferings()||Ending!=EVTEnding::None||IsDreaming())return false;
+ OfferingClosing=true;
+ return true;
+}
+
+bool UVTRunSession::TryFinishOfferings(){
+ if(!InOfferings()||Ending!=EVTEnding::None||IsDreaming())return false;
+ const auto Tier=FVTVisionRules::AtDusk(Grace);
+ if(Tier==EVTVision::None||!Queue.FinishOfferings())return false;
+ OfferingClosing=false;
+ Coupons.RemoveAll([this](const FVTProbeCoupon& Coupon){return Coupon.ValidDay<=Queue.Day;});
+ ++OfferingRevision;
+ Vision=Tier;
+ return true;
 }
 
 bool UVTRunSession::TryCompleteIntro(){
@@ -68,7 +87,7 @@ bool UVTRunSession::TryCompleteIntro(){
 }
 
 bool UVTRunSession::TryCompleteNightmare(){
- if(!IsDreaming()||Vision==EVTVision::Intro||!Queue.Rest())return false;
+ if(!IsDreaming()||Vision==EVTVision::Intro||!Queue.WakeNextDay())return false;
  Vision=EVTVision::None;
  Remaining=2;
  AddGrace(-FVTVisionRules::SleepCost);
@@ -97,7 +116,7 @@ int32 UVTRunSession::AddGrace(int32 Delta){
 #if WITH_EDITOR
 // Preview selects a presentation without granting any treatment successes.
 void UVTRunSession::PreviewEnding(int32 Count){
- if(Count<0||Count>6||IsDreaming()||Ending!=EVTEnding::None)return;
+ if(Count<0||Count>6||InOfferings()||IsDreaming()||Ending!=EVTEnding::None)return;
  Ending=VTResolveEnding(Count,Grace);
  Queue.Phase=FVTVisitQueue::EPhase::Finished;
 }

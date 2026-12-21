@@ -197,6 +197,7 @@ void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
  Super::EndPlay(Reason);
 }
 void AVTWorkshopController::ResetItems(){
+ if(bUiBlocksWorldInput)return;
  if(auto* Eye=Cast<ALavkaEye>(GetPawn()))Eye->ResetItems();
 }
 void AVTWorkshopController::ReturnToTitle(){
@@ -237,6 +238,11 @@ void AVTWorkshopController::PlayerTick(float Dt){
    RootWidget->ShowEnding(Session->GetEnding());
   }else RootWidget->TickEnding(this,Dt);
   Starts.Reset();Ends.Reset();
+  return;
+ }
+ if(RootWidget&&Session&&Session->InOfferings()){
+  RootWidget->UpdateOfferings(this);
+  Down.Reset();Starts.Reset();Ends.Reset();
   return;
  }
  if(RootWidget&&Session&&Session->IsDreaming()){
@@ -297,7 +303,10 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
  if(auto* PC=Cast<AVTWorkshopController>(Owner))
   if(auto* Session=PC->GetRunSession();Session&&Session->GetEnding()!=EVTEnding::None)return Layer;
  if(auto* PC=Cast<AVTWorkshopController>(Owner))
-  if(auto* Session=PC->GetRunSession();Session&&Session->IsDreaming())return PaintVision(G,List,Layer);
+  if(auto* Session=PC->GetRunSession()){
+   if(Session->InOfferings())return PaintOfferings(G,List,Layer,*Session);
+   if(Session->IsDreaming())return PaintVision(G,List,Layer);
+  }
  int X,Y;Owner->GetViewportSize(X,Y);
  if(X<32||Y<32)return Layer;
  FWorkshopPaint Painter{G,&List,Layer,Owner,float(X),float(Y),float(G.GetLocalSize().X/X)};

@@ -19,12 +19,12 @@ struct FVTVisitQueue {
    {"T3","Tomas","Томаш","Страж Кромки"},
    {"L3","Lloys","Ллойс","Управитель Дома Росстани"}}
  };
- enum class EPhase {Waiting,Door,Talking,Athanor,AtCounter,Free,Finished};
+ enum class EPhase {Waiting,Door,Talking,Athanor,AtCounter,Free,Offerings,Nightmare,Finished};
  int Day=1, Slot=0, Knocks=0;
  double Seconds=0;
  EPhase Phase=EPhase::Waiting;
  const FVTVisit* Current()const{
-  return Slot<3&&Phase!=EPhase::Finished?&Visits[Day-1][Slot]:nullptr;
+  return Slot<3&&Phase!=EPhase::Finished&&Phase!=EPhase::Offerings&&Phase!=EPhase::Nightmare?&Visits[Day-1][Slot]:nullptr;
  }
  bool AtDoor()const{return Phase==EPhase::Door;}
  bool Remind()const{return AtDoor()&&Knocks==3;}
@@ -55,6 +55,16 @@ struct FVTVisitQueue {
  bool Rest(){
   if(!CanRest())return false;
   if(Day==3){Phase=EPhase::Finished;return true;}
+  Phase=EPhase::Offerings;
+  return true;
+ }
+ bool FinishOfferings(){
+  if(Phase!=EPhase::Offerings)return false;
+  Phase=EPhase::Nightmare;
+  return true;
+ }
+ bool WakeNextDay(){
+  if(Phase!=EPhase::Nightmare||Day>=3)return false;
   ++Day;Slot=0;WaitForNext();return true;
  }
  bool Advance(double Delta){

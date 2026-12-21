@@ -25,6 +25,10 @@ for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['T
 layers=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'Migration/Scripts/athanor_layers.txt'
 athanor=layers.read_text(encoding='utf-8').split()
 if len(set(athanor))!=22 or len(athanor)!=22:raise RuntimeError('Invalid Athanor layer list')
+for line in layers.with_name("offering_layers.txt").read_text(encoding="utf-8").splitlines():
+ target, source = line.split()
+ path='/Game/VT/UI/'+target
+ if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)
 for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
                       ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
                       ('Athanor',['Athanor_'+key for key in athanor]),

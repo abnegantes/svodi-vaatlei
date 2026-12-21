@@ -10,7 +10,7 @@ tags:
 
 # WBP_VT_Root
 
-**В рабочей лавке.** Создаётся один раз контроллером. InitializeRoot помещает WBP_VT_MainMenu в Overlay. HandleNewGameRequested передаёт запрос контроллеру. CloseOpening снимает подписку и освобождает меню. NativePaint рисует подсказки, осмотр, диалог и Око. При активном видении PaintVision занимает экран. ShowVision и CloseVision управляют карточкой и видеоплеером. ShowEnding, PaintEnding и CloseEnding обслуживают итоговый экран. Области нажатий определяют FVTDialogueLayout и FInspectLayout. OnGraceChanged вызывает RefreshGrace. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
+**В рабочей лавке.** Создаётся один раз контроллером. InitializeRoot помещает WBP_VT_MainMenu в Overlay. HandleNewGameRequested передаёт запрос контроллеру. CloseOpening снимает подписку и освобождает меню. NativePaint рисует подсказки, осмотр, диалог и Око. Вечерний экран реализован методами `ShowOfferings`, `UpdateOfferings` и `PaintOfferings` в `VTOfferings.cpp`. После завершения обмена экран занимает `PaintVision`. ShowVision и CloseVision управляют карточкой и видеоплеером. ShowEnding, PaintEnding и CloseEnding обслуживают итоговый экран. Области нажатий определяют FVTDialogueLayout и FInspectLayout. OnGraceChanged вызывает RefreshGrace. [[Разделы/16. Рабочая сборка лавки|Рабочая сборка лавки]].
 
 ## Контракт полного демо
 
