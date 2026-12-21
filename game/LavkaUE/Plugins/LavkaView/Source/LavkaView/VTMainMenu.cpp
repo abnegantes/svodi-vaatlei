@@ -1,4 +1,5 @@
 #include "VTMainMenu.h"
+#include "Framework/Application/SlateApplication.h"
 #include "LavkaView.h"
 #if WITH_EDITOR
 #include "HAL/IConsoleManager.h"
@@ -197,11 +198,11 @@ void UVTMainMenu::StartIntro(){
  StopVideo();
 }
 void UVTMainMenu::ShowPage(int32 Index){
- if(!Page)ContinueArt.Load(TEXT("Continue"));
+ if(!Page){ContinueArt.Load(TEXT("Continue"));ForceVolatile(true);}
  Page=Index;
  StartedAt=LastTickAt=FPlatformTime::Seconds();
  LeavingAt=-1;
- bContinueUnderPointer=false;
+ ContinuePointerHit.Reset();
  ContinueAlpha=ContinueHover=0;
  Fade=1;
  Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),0.f);
@@ -248,13 +249,13 @@ FReply UVTMainMenu::NativeOnKeyDown(const FGeometry& G,const FKeyEvent& E){
 FReply UVTMainMenu::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E){
  if(Page){
   const FVector2f Local(G.AbsoluteToLocal(E.GetScreenSpacePosition()));
-  bContinueUnderPointer=FOpeningFrame(G).OnContinue(Local,Page);
+  if(!E.GetCursorDelta().IsNearlyZero())ContinuePointerHit=FOpeningFrame(G).OnContinue(Local,Page);
  }else if(TransitionStart<0&&!E.GetCursorDelta().IsNearlyZero())UpdateHover(FOpeningFrame(G).Hit(G,E,bAboutOpen));
  return FReply::Handled();
 }
 void UVTMainMenu::NativeOnMouseLeave(const FPointerEvent& E){
  Hovered=INDEX_NONE;
- if(Page)bContinueUnderPointer=false;
+ if(Page)ContinuePointerHit=false;
  Super::NativeOnMouseLeave(E);
 }
 FReply UVTMainMenu::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E){
@@ -267,21 +268,25 @@ FReply UVTMainMenu::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEve
  return FReply::Handled();
 }
 bool UVTMainMenu::UpdateContinueHover(double Now){
- // Re-evaluate the viewport every frame. A stale Slate leave event must not
- // override a valid cursor position after a page change or focus transfer.
- bool Hover=bContinueUnderPointer;
- if(auto* PC=GetOwningPlayer()){
-  int32 W=0,H=0;
-  PC->GetViewportSize(W,H);
-  FVector2f Pt;
-  if(W>0&&H>0&&PC->GetMousePosition(Pt.X,Pt.Y)){
-   Hover=FOpeningFrame(FVector2f(W,H)).OnContinue(Pt,Page);
+ // Once Slate has routed movement to the widget, that event owns hover.
+ // Poll only for a stationary cursor when a new page first appears.
+ bool Hover=false;
+ if(ContinuePointerHit.IsSet()){
+  Hover=ContinuePointerHit.GetValue();
+ }else if(FSlateApplication::IsInitialized()){
+  const FGeometry& G=GetCachedGeometry();
+  if(G.GetLocalSize().X>0&&G.GetLocalSize().Y>0){
+   const FVector2f Local(G.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos()));
+   Hover=FOpeningFrame(G).OnContinue(Local,Page);
   }
  }
  const float Previous=ContinueHover;
- ContinueHover=FMath::FInterpConstantTo(Previous,Hover?1.f:0.f,float(Now-LastTickAt),6.f);
+ ContinueHover=FVTBackButton::BlendHover(Previous,Hover,float(Now-LastTickAt));
  LastTickAt=Now;
- if(ContinueHover!=Previous)InvalidateLayoutAndVolatility();
+#if WITH_EDITOR
+ if(Previous!=ContinueHover&&(ContinueHover==0.f||ContinueHover==1.f))
+  UE_LOG(LogTemp,Verbose,TEXT("VT intro %d Continue hover %.0f"),Page,ContinueHover);
+#endif
  return Hover;
 }
 bool UVTMainMenu::Advance(){
@@ -384,8 +389,8 @@ int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const F
   if(!Page)Box(Labels,74,468,512,192);
   else if(ContinueAlpha>0){
    const FVector2f Pos=ContinueCenters[Page-1]-ContinueSize*.5f;
-   if(ContinueHover<1.f)Box(ContinueArt.Brush(false,false),Pos.X,Pos.Y,ContinueSize.X,ContinueSize.Y,ContinueAlpha);
-   if(ContinueHover>0.f)Box(ContinueArt.Brush(true,false),Pos.X,Pos.Y,ContinueSize.X,ContinueSize.Y,ContinueAlpha*ContinueHover);
+   const auto ButtonGeo=G.ToPaintGeometry(ContinueSize,FSlateLayoutTransform(Frame.Scale,Frame.Offset+Pos*Frame.Scale));
+   ContinueArt.PaintContinue(List,Layer,ButtonGeo,ContinueAlpha,ContinueHover);
   }
  }
  if(Fade>0)FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(0,0,0,Fade));

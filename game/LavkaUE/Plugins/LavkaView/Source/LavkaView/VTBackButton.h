@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Styling/SlateBrush.h"
+#include "Rendering/DrawElements.h"
 #include "VTBackButton.generated.h"
 
 // Shared presentation. The host screen owns focus and the navigation action.
@@ -15,6 +16,17 @@ struct FVTBackButton
  const FSlateBrush& Brush(bool bHovered, bool bFocused) const
  {
   return (bHovered || bFocused) ? Highlight : Normal;
+ }
+ // The same layered copper button is used in the prologue and the epilogue.
+ static float BlendHover(float Value,bool Hover,float Dt)
+ {
+  return FMath::FInterpConstantTo(Value,Hover?1.f:0.f,Dt,6.f);
+ }
+ void PaintContinue(FSlateWindowElementList& List,int32& Layer,const FPaintGeometry& Geo,float Alpha,float Hover)const
+ {
+  FSlateDrawElement::MakeBox(List,++Layer,Geo,&Normal,ESlateDrawEffect::None,FLinearColor(1,1,1,Alpha));
+  if(Hover>0.f)
+   FSlateDrawElement::MakeBox(List,++Layer,Geo,&Highlight,ESlateDrawEffect::None,FLinearColor(1,1,1,Alpha*Hover));
  }
  static bool Hit(const FVector2f& Point, const FBox2f& Bounds)
  {

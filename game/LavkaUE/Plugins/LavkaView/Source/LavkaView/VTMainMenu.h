@@ -45,7 +45,7 @@ private:
  UPROPERTY(Transient) TArray<FSlateBrush> AboutArt;
  UPROPERTY(Transient) FVTBackButton BackButton;
  UPROPERTY(Transient) FVTBackButton ContinueArt;
- bool bContinueUnderPointer=false;
+ TOptional<bool> ContinuePointerHit;
  bool UpdateContinueHover(double Now);
  float ContinueAlpha=0,ContinueHover=0;
  double LeavingAt=-1,LastTickAt=0;

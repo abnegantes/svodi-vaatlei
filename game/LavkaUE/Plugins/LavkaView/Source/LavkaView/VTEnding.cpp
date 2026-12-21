@@ -135,7 +135,7 @@ void UVTWorkshopRoot::TickEnding(APlayerController* PC,float Dt){
  const bool Final=InkStart>=0;
  const bool Ready=Final?FPlatformTime::Seconds()-InkStart>=ReadyTime:FPlatformTime::Seconds()-EndingStart>=.3;
  const bool Hover=Ready&&PC->GetMousePosition(X,Y)&&FEndingFrame(W,H).Hit(X,Y,Final,CopyFor(ActiveEnding).Finish);
- EndingHover=FMath::FInterpConstantTo(EndingHover,Hover?1.f:0.f,Dt,6.f);
+ EndingHover=FVTBackButton::BlendHover(EndingHover,Hover,Dt);
  if(PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))EndingDown=Hover;
  const bool Click=PC->WasInputKeyJustReleased(EKeys::LeftMouseButton)&&Hover&&EndingDown;
  if(!PC->IsInputKeyDown(EKeys::LeftMouseButton))EndingDown=false;
@@ -188,8 +188,8 @@ int32 UVTWorkshopRoot::PaintEnding(const FGeometry& G,FSlateWindowElementList& L
   Text(Copy.Title,451,FSlateFontInfo(Font,74),Copy.TitleWidth,Title*.82f,FLinearColor::Black);
   Text(Copy.Title,447,FSlateFontInfo(Font,74),Copy.TitleWidth,Title,Paper);
   Ornament(529,0,185,Title);
-  Box(&ContinueArt.Brush(false,false),836,613,380,120,FLinearColor(1,1,1,Title));
-  Box(&ContinueArt.Brush(true,false),836,613,380,120,FLinearColor(1,1,1,Title*EndingHover));
+  const auto ButtonGeo=G.ToPaintGeometry(FVector2f(380,120),FSlateLayoutTransform(F.S,F.Offset+FVector2f(646,553)*F.S));
+  ContinueArt.PaintContinue(List,Layer,ButtonGeo,Title,EndingHover);
  }
  if(T>0){
   const float Progress=FMath::SmoothStep(.07f,InkTime,T);
