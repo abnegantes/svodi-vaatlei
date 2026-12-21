@@ -10,7 +10,7 @@ tags:
 
 # WBP_VT_MainMenu
 
-**В рабочей лавке.** Родитель VTMainMenu управляет видео, разделом «Об игре» и вступлением. ConfirmChoice(1) показывает раздел. SelectAboutTab меняет вкладку, BackToMenu возвращает к меню. HandleAboutKey обрабатывает клавиатуру. FVTBackButton выбирает оформление общей кнопки. Root хранит виджет в MainMenu и передаёт событие OnNewGameRequested контроллеру. Подключение GameInstance.StartNewGame запланировано вместе с Session.
+**В рабочей лавке.** Родитель VTMainMenu управляет видео, разделом «Об игре» и вступлением. ConfirmChoice(1) показывает раздел. SelectAboutTab меняет вкладку, BackToMenu возвращает к меню. HandleAboutKey обрабатывает клавиатуру. FVTBackButton выбирает оформление общей кнопки. Root хранит виджет в MainMenu и передаёт событие OnNewGameRequested контроллеру. Три сцены идут по шесть секунд. Длительностью и началом затемнения управляет PageSeconds в VTMainMenu.cpp. Через 18 секунд контроллер создаёт прохождение в UVTRunSession и показывает первое видение.
 
 ## Контракт полного демо
 

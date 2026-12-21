@@ -73,7 +73,7 @@ ALavkaEye::EDoor ALavkaEye::DoorAt(FVector2D Pixel)const{
   if(!Rear&&A&&A->ActorHasTag("LV_Shutter"))return EDoor::Hatch;
   if(!A||!A->ActorHasTag("LV_Ring"))return EDoor::None;
  }
- if(Rear)return EDoor::Rest;
+ if(Rear)return RunSession&&RunSession->CanRest()?EDoor::Rest:EDoor::None;
  if(FMath::Abs(Y)<15&&FMath::Abs(P.Z-161)<16)return EDoor::Hatch;
  return EDoor::Entry;
 }
@@ -127,8 +127,11 @@ void ALavkaEye::CommitChange(){
  BackHovered=false;CloseHatch();SelectView(0);Reply=0;ReplyDown=INDEX_NONE;ReplyPulse=0;
  if(Change==EChange::Rest){
   if(!RunSession->TryRest())return;
-  DayNotice=3;
-  UE_LOG(LogTemp,Display,TEXT("VT rested: day %d finished=%d"),Visits().Day,Visits().Phase==FVTVisitQueue::EPhase::Finished);
+  if(RunSession->IsDreaming()){
+   auto* PC=CastChecked<AVTWorkshopController>(GetController());
+   PC->bUiBlocksWorldInput=true;
+   PC->RootWidget->ShowVision(RunSession->PendingVision());
+  }
  }else if(Change==EChange::Invite){
   if(!RunSession->TryInviteVisitor())return;
   UE_LOG(LogTemp,Display,TEXT("VT admitted %s"),UTF8_TO_TCHAR(Visits().Current()->Id));

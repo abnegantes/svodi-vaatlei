@@ -4,7 +4,7 @@
 #include "HAL/IConsoleManager.h"
 // Inspect a single opening frame in PIE, without running the sequence.
 static TAutoConsoleVariable<float> GVTPreview(TEXT("vt.OpeningPreview"),-1.f,
- TEXT("Set before starting PIE: -1 normal, 0 menu, 1..3 scene, 4 workshop. Use the decimal part for a fraction of the five-second scene."));
+ TEXT("Set before starting PIE: -1 normal, 0 menu, 1..3 scene, 4 first vision. Use the decimal part for a fraction of the scene duration."));
 #endif
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
@@ -20,7 +20,7 @@ constexpr float FadeOut=.28f, FadeIn=.26f;
 constexpr int32 BackIndex=3;
 const FBox2f BackBounds(FVector2f(60,955),FVector2f(282,1025));
 constexpr float TabEdges[]={500,744,1026,1450};
-constexpr double PageSeconds=5.0;
+constexpr double PageSeconds=6.0;
 constexpr int32 PageCount=3;
 // The title, hit boxes and label artwork share one 1920 x 1080 reference frame.
 struct FOpeningFrame {
@@ -292,7 +292,7 @@ bool UVTMainMenu::Advance(){
  if(Page!=Index)ShowPage(Index);
  const float T=float(Age-(Page-1)*PageSeconds);
  Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),FMath::Min(2.f,T));
- Fade=1.f-FMath::SmoothStep(0.f,FadeIn,T)+FMath::SmoothStep(5.f-FadeOut,5.f,T);
+ Fade=1.f-FMath::SmoothStep(0.f,FadeIn,T)+FMath::SmoothStep(float(PageSeconds)-FadeOut,float(PageSeconds),T);
  return false;
 }
 int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlateRect& C,FSlateWindowElementList& List,int32 Layer,const FWidgetStyle& Style,bool Enabled)const{

@@ -14,6 +14,16 @@ class UVTWorkshopRoot : public UUserWidget {
 public:
  bool InitializeRoot(TSubclassOf<class UVTMainMenu> MenuClass);
  void CloseOpening();
+ void ShowVision(const FString& Key);
+ void CloseVision();
+ bool UpdateVision(APlayerController* PC);
+ int32 PaintVision(const FGeometry& G,FSlateWindowElementList& List,int32 Layer)const;
+ UPROPERTY(Transient) TObjectPtr<class UMediaPlayer> VisionMovie;
+ UPROPERTY(Transient) TObjectPtr<class UMediaTexture> VisionFrames;
+ UPROPERTY(Transient) FSlateBrush VisionBackground;
+ UPROPERTY(Transient) FSlateBrush VisionCard;
+ bool VisionHover=false,VisionDown=false;
+ double VisionStart=0;
  UFUNCTION() void RefreshGrace(int32 Value);
  UPROPERTY(Transient) FSlateBrush GraceBrush;
  UPROPERTY(Transient) FSlateBrush PreviousGrace;
@@ -37,6 +47,7 @@ public:
  UFUNCTION(BlueprintPure,Category="VT") UVTRunSession* GetRunSession() const;
  void RequestNewGame();
  void ReturnToTitle();
+ UFUNCTION(BlueprintCallable,Category="VT|Vision") bool WakeUp();
  virtual void BeginPlay() override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void PlayerTick(float DeltaSeconds) override;

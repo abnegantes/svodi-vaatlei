@@ -175,6 +175,7 @@ void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
    Sub->RemoveMappingContext(InputMapping);
  if(RootWidget){
   RootWidget->CloseOpening();
+  RootWidget->CloseVision();
   RootWidget->RemoveFromParent();
   RootWidget=nullptr;
  }
@@ -201,12 +202,17 @@ void AVTWorkshopController::PlayerTick(float Dt){
     Session->CreateNewRun();
     Session->OnGraceChanged.AddUniqueDynamic(RootWidget.Get(),&UVTWorkshopRoot::RefreshGrace);
     RootWidget->RefreshGrace(Session->GetGrace());
-    if(auto* Eye=Cast<ALavkaEye>(GetPawn()))Eye->BeginReception(Session);
+    RootWidget->ShowVision(Session->PendingVision());
    }
    SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
    Down.Reset();
-   bUiBlocksWorldInput=false;
+   bUiBlocksWorldInput=true;
   }
+  Starts.Reset();Ends.Reset();
+  return;
+ }
+ if(auto* Session=GetRunSession();RootWidget&&Session&&Session->IsDreaming()){
+  if(RootWidget->UpdateVision(this))WakeUp();
   Starts.Reset();Ends.Reset();
   return;
  }
@@ -258,6 +264,8 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
  auto* Owner=GetOwningPlayer();
  auto* Eye=Cast<ALavkaEye>(GetOwningPlayerPawn());
  if(MainMenu||!Eye||!Owner)return Layer;
+ if(auto* PC=Cast<AVTWorkshopController>(Owner))
+  if(auto* Session=PC->GetRunSession();Session&&Session->IsDreaming())return PaintVision(G,List,Layer);
  int X,Y;Owner->GetViewportSize(X,Y);
  if(X<32||Y<32)return Layer;
  FWorkshopPaint Painter{G,&List,Layer,Owner,float(X),float(Y),float(G.GetLocalSize().X/X)};

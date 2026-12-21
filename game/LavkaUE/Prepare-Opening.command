@@ -33,3 +33,13 @@ for value in 0{0..9} 1{0..5}; do
   grep VT_GRACE_READY "$log"
   break
 done
+[[ -s Content/Movies/VT/Vaatlah-Ribbons-Gentle.mp4 ]] || { echo "Не найден фон видений в Content/Movies/VT"; exit 1; }
+for card in Day01_Image Day0{2,3}_{Image,Principle,Operation}; do
+  [[ -s "Content/VT/UI/Visions/T_VT_Vision_$card.uasset" ]] && continue
+  editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
+  mkdir -p Saved/Logs
+  log="$PWD/Saved/Logs/VT_Visions.log"
+  "$editor" "$PWD/LavkaUE.uproject" -run=pythonscript -script="$PWD/Migration/Scripts/prepare_visions.py" -nullrhi -unattended -nosound -nop4 -NoSplash -NoAnalytics -NoLiveCoding -abslog="$log" -stdout -FullStdOutLogOutput
+  grep VT_VISIONS_READY "$log"
+  break
+done

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "VTVisitQueue.h"
+#include "VTVisionState.h"
 #include "VTRunSession.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVTGraceChanged,int32,NewValue);
@@ -11,12 +12,17 @@ UCLASS(BlueprintType)
 class UVTRunSession : public UGameInstanceSubsystem {
  GENERATED_BODY()
 public:
- static constexpr int32 MaxGrace=15;
+ static constexpr int32 MaxGrace=FVTVisionRules::MaxGrace;
  void CreateNewRun();
+ UFUNCTION(BlueprintPure,Category="VT|Vision") FString PendingVision()const;
+ bool IsDreaming()const{return Vision!=EVTVision::None;}
+ bool CanRest()const{return !IsDreaming()&&Queue.CanRest()&&Grace<MaxGrace;}
+ bool TryCompleteIntro();
+ bool TryCompleteNightmare();
  const FVTVisitQueue& Visits()const{return Queue;}
- bool AdvanceReception(double Seconds){return Queue.Advance(Seconds);}
- bool TryInviteVisitor(){return Queue.Admit();}
- bool TryEndVisit(){return Queue.Goodbye();}
+ bool AdvanceReception(double Seconds){return !IsDreaming()&&Queue.Advance(Seconds);}
+ bool TryInviteVisitor(){return !IsDreaming()&&Queue.Admit();}
+ bool TryEndVisit(){return !IsDreaming()&&Queue.Goodbye();}
  bool SetTalking(bool Talking){return Talking?Queue.Resume():Queue.StepAway();}
  bool TryRest();
  UFUNCTION(BlueprintPure,Category="VT|Grace") bool CanGround()const;
@@ -27,6 +33,7 @@ public:
  UFUNCTION(BlueprintCallable,Category="VT|Grace") int32 AddGrace(int32 Delta);
  UPROPERTY(BlueprintAssignable,Category="VT|Grace") FVTGraceChanged OnGraceChanged;
 private:
+ EVTVision Vision=EVTVision::None;
  FVTVisitQueue Queue;
  int32 Remaining=0;
  UPROPERTY(Transient) int32 Grace=0;

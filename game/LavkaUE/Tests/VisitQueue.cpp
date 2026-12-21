@@ -1,7 +1,14 @@
 #include "VTVisitQueue.h"
+#include "VTVisionState.h"
 #include <cassert>
 #include <cstdio>
 int main(){
+ for(int grace=0;grace<=15;++grace){
+  auto expected=grace<=3 ? EVTVision::Image : grace<=7 ? EVTVision::Principle :
+                grace<=14 ? EVTVision::Operation : EVTVision::None;
+  assert(FVTVisionRules::AtDusk(grace)==expected);
+ }
+ static_assert(FVTVisionRules::SleepCost==4);
  FVTVisitQueue q;
  for(int d=1;d<=3;d++){
   for(int n=0;n<3;n++){

@@ -6,11 +6,12 @@
 void UVTRunSession::CreateNewRun(){
  Queue=FVTVisitQueue{};
  Remaining=1;
+ Vision=EVTVision::Intro;
  SetGrace(0);
 }
 
 bool UVTRunSession::CanGround()const{
- return Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
+ return !IsDreaming()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
   &&Queue.Phase!=FVTVisitQueue::EPhase::Finished;
 }
 
@@ -21,12 +22,36 @@ bool UVTRunSession::TryGround(){
  return true;
 }
 
-bool UVTRunSession::TryRest(){
- if(!Queue.Rest())return false;
- if(Queue.Phase!=FVTVisitQueue::EPhase::Finished){
-  Remaining=2;
-  AddGrace(-4);
+FString UVTRunSession::PendingVision()const{
+ const TCHAR* Kind=nullptr;
+ switch(Vision){
+  case EVTVision::Intro:return TEXT("Day01_Image");
+  case EVTVision::Image:Kind=TEXT("Image");break;
+  case EVTVision::Principle:Kind=TEXT("Principle");break;
+  case EVTVision::Operation:Kind=TEXT("Operation");break;
+  default:return FString();
  }
+ return FString::Printf(TEXT("Day%02d_%s"),Queue.Day+1,Kind);
+}
+
+bool UVTRunSession::TryRest(){
+ if(!CanRest())return false;
+ if(Queue.Day==3)return Queue.Rest();
+ Vision=FVTVisionRules::AtDusk(Grace);
+ return IsDreaming();
+}
+
+bool UVTRunSession::TryCompleteIntro(){
+ if(Vision!=EVTVision::Intro)return false;
+ Vision=EVTVision::None;
+ return true;
+}
+
+bool UVTRunSession::TryCompleteNightmare(){
+ if(!IsDreaming()||Vision==EVTVision::Intro||!Queue.Rest())return false;
+ Vision=EVTVision::None;
+ Remaining=2;
+ AddGrace(-FVTVisionRules::SleepCost);
  return true;
 }
 

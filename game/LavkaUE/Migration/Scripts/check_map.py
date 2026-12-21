@@ -33,6 +33,12 @@ for name in ['Tomas','Biruta','Lloys','Vaclav','Kaspar','Ruta','Miklash']:
 for name in ['M_VT_DoorGlow','M_VT_PropGlow','M_VT_VisitorWindow']:
  path='/Game/VT/Art/Characters/'+name
  if not isinstance(E.load_asset(path),u.Material):raise RuntimeError(path)
+for day in range(1,4):
+ for kind in (("Image",) if day==1 else ("Image","Principle","Operation")):
+  path=f"/Game/VT/UI/Visions/T_VT_Vision_Day{day:02d}_{kind}"
+  if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)
+ribbons=file.parents[2]/'Movies/VT/Vaatlah-Ribbons-Gentle.mp4'
+if not ribbons.is_file() or ribbons.stat().st_size<1024:raise RuntimeError(str(ribbons))
 movie=file.parents[2]/'Movies/VT/Kromka-Wind.mp4'
 if not movie.is_file() or movie.stat().st_size<1024:raise RuntimeError(str(movie))
 actors=u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
