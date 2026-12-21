@@ -10,7 +10,7 @@ struct FVTBackButton
 {
  GENERATED_BODY()
 
- bool Load();
+ bool Load(const TCHAR* Action=TEXT("Back"));
  void Reset();
  const FSlateBrush& Brush(bool bHovered, bool bFocused) const
  {

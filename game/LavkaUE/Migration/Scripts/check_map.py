@@ -23,7 +23,8 @@ for key,name in [('title_material','M_VT_KromkaMenu'),('ink_material','M_VT_InkR
 for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['Text01','Text02','Text03']),('choices',['Menu0','Menu1'])]:
  if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
 for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
-                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered'])]:
+                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
+                      ('Endings',['Ending_NoAnswer','Ending_IncompleteSequence','Ending_FirstChapter','Ending_Detachment'])]:
  for name in names:
   path=f'/Game/VT/UI/{folder}/T_VT_{name}'
   if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)

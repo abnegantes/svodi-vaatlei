@@ -4,7 +4,7 @@
 #include "HAL/IConsoleManager.h"
 // Inspect a single opening frame in PIE, without running the sequence.
 static TAutoConsoleVariable<float> GVTPreview(TEXT("vt.OpeningPreview"),-1.f,
- TEXT("Set before starting PIE: -1 normal, 0 menu, 1..3 scene, 4 first vision. Use the decimal part for a fraction of the scene duration."));
+ TEXT("Set before starting PIE: -1 normal, 0 menu, 1..3 scene, 4 first vision. Use the decimal part for a fraction of a six-second preview window."));
 #endif
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
@@ -20,7 +20,10 @@ constexpr float FadeOut=.28f, FadeIn=.26f;
 constexpr int32 BackIndex=3;
 const FBox2f BackBounds(FVector2f(60,955),FVector2f(282,1025));
 constexpr float TabEdges[]={500,744,1026,1450};
-constexpr double PageSeconds=6.0;
+constexpr float InkComplete=2.f;
+const FVector2f ContinueCenters[]={{1600,834},{1600,916},{320,868}};
+const FVector2f ContinueSize(436,138);
+
 constexpr int32 PageCount=3;
 // The title, hit boxes and label artwork share one 1920 x 1080 reference frame.
 struct FOpeningFrame {
@@ -30,6 +33,10 @@ struct FOpeningFrame {
  explicit FOpeningFrame(FVector2f Size){
   Scale=FMath::Max(.0001f,FMath::Min(Size.X/1920.f,Size.Y/1080.f));
   Offset=(Size-FVector2f(1920,1080)*Scale)*.5f;
+ }
+ bool OnContinue(FVector2f Local,int32 Page)const{
+  const FVector2f Delta=(Local-Offset)/Scale-ContinueCenters[Page-1];
+  return FMath::Abs(Delta.X)<168 && FMath::Abs(Delta.Y)<45;
  }
  int32 Hit(const FGeometry& G,const FPointerEvent& E,bool About)const{
   return Hit(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition())),About);
@@ -89,6 +96,7 @@ void UVTMainMenu::StopVideo(){
 }
 void UVTMainMenu::Shutdown(){
  StopVideo();
+ ContinueArt.Reset();
  Screen.SetResourceObject(nullptr);
  Labels.SetResourceObject(nullptr);
  Slides.Reset();
@@ -189,9 +197,16 @@ void UVTMainMenu::StartIntro(){
  StopVideo();
 }
 void UVTMainMenu::ShowPage(int32 Index){
+ if(!Page)ContinueArt.Load(TEXT("Continue"));
  Page=Index;
+ StartedAt=LastTickAt=FPlatformTime::Seconds();
+ LeavingAt=-1;
+ bContinueUnderPointer=false;
+ ContinueAlpha=ContinueHover=0;
+ Fade=1;
+ Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),0.f);
  Screen.SetResourceObject(Slides[Page-1]);
- UE_LOG(LogTemp,Display,TEXT("VT opening: page %d at %.3f"),Page,FPlatformTime::Seconds()-StartedAt);
+ UE_LOG(LogTemp,Display,TEXT("VT opening: page %d"),Page);
 }
 void UVTMainMenu::HandleAboutKey(const FKey& Key){
  if(Key==EKeys::Down||Key==EKeys::S||Key==EKeys::Up||Key==EKeys::W){
@@ -208,6 +223,11 @@ void UVTMainMenu::HandleAboutKey(const FKey& Key){
   else if(Key==EKeys::Right||Key==EKeys::D)SelectAboutTab((AboutTab+1)%3);
  }
 }
+bool UVTMainMenu::ContinueIntro(){
+ if(!Page||ContinueAlpha<=0||LeavingAt>=0)return false;
+ LeavingAt=FPlatformTime::Seconds();
+ return true;
+}
 FReply UVTMainMenu::NativeOnKeyDown(const FGeometry& G,const FKeyEvent& E){
  const FKey Key=E.GetKey();
  if(TransitionStart>=0)return FReply::Handled();
@@ -220,25 +240,49 @@ FReply UVTMainMenu::NativeOnKeyDown(const FGeometry& G,const FKeyEvent& E){
   return FReply::Handled();
  }
  if(Key==EKeys::Enter||Key==EKeys::SpaceBar){
-  if(!Page&&!E.IsRepeat())ConfirmChoice(Selection);
+  if(!E.IsRepeat()){if(Page)ContinueIntro();else ConfirmChoice(Selection);}
   return FReply::Handled();
  }
  return Super::NativeOnKeyDown(G,E);
 }
 FReply UVTMainMenu::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E){
- if(!Page&&TransitionStart<0&&!E.GetCursorDelta().IsNearlyZero())UpdateHover(FOpeningFrame(G).Hit(G,E,bAboutOpen));
+ if(Page){
+  const FVector2f Local(G.AbsoluteToLocal(E.GetScreenSpacePosition()));
+  bContinueUnderPointer=FOpeningFrame(G).OnContinue(Local,Page);
+ }else if(TransitionStart<0&&!E.GetCursorDelta().IsNearlyZero())UpdateHover(FOpeningFrame(G).Hit(G,E,bAboutOpen));
  return FReply::Handled();
 }
 void UVTMainMenu::NativeOnMouseLeave(const FPointerEvent& E){
  Hovered=INDEX_NONE;
+ if(Page)bContinueUnderPointer=false;
  Super::NativeOnMouseLeave(E);
 }
 FReply UVTMainMenu::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E){
- if(!Page&&TransitionStart<0&&E.GetEffectingButton()==EKeys::LeftMouseButton){
+ if(Page&&E.GetEffectingButton()==EKeys::LeftMouseButton){
+  if(FOpeningFrame(G).OnContinue(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition())),Page))ContinueIntro();
+ }else if(!Page&&TransitionStart<0&&E.GetEffectingButton()==EKeys::LeftMouseButton){
   const int32 Index=FOpeningFrame(G).Hit(G,E,bAboutOpen);
   Activate(Index);
  }
  return FReply::Handled();
+}
+bool UVTMainMenu::UpdateContinueHover(double Now){
+ // Re-evaluate the viewport every frame. A stale Slate leave event must not
+ // override a valid cursor position after a page change or focus transfer.
+ bool Hover=bContinueUnderPointer;
+ if(auto* PC=GetOwningPlayer()){
+  int32 W=0,H=0;
+  PC->GetViewportSize(W,H);
+  FVector2f Pt;
+  if(W>0&&H>0&&PC->GetMousePosition(Pt.X,Pt.Y)){
+   Hover=FOpeningFrame(FVector2f(W,H)).OnContinue(Pt,Page);
+  }
+ }
+ const float Previous=ContinueHover;
+ ContinueHover=FMath::FInterpConstantTo(Previous,Hover?1.f:0.f,float(Now-LastTickAt),6.f);
+ LastTickAt=Now;
+ if(ContinueHover!=Previous)InvalidateLayoutAndVolatility();
+ return Hover;
 }
 bool UVTMainMenu::Advance(){
 #if WITH_EDITOR
@@ -250,7 +294,11 @@ bool UVTMainMenu::Advance(){
    if(Page==0){StartedAt=FPlatformTime::Seconds();StopVideo();}
    ShowPage(Target);
   }
-  Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),(Preview-Target)*PageSeconds);
+  const float Sample=(Preview-Target)*6.f;
+  Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),Sample);
+  ContinueAlpha=FMath::SmoothStep(InkComplete,InkComplete+.24f,Sample);
+  LeavingAt=-1;
+  UpdateContinueHover(FPlatformTime::Seconds());
   Fade=0;
   return false;
  }
@@ -282,17 +330,26 @@ bool UVTMainMenu::Advance(){
   }
   return false;
  }
- // Use one clock to avoid accumulating frame rounding at scene boundaries.
- const double Age=Now-StartedAt;
- if(Age>=PageSeconds*PageCount){
-  UE_LOG(LogTemp,Display,TEXT("VT opening: workshop at %.3f"),Age);
-  return true;
+ const float T=float(Now-StartedAt);
+ Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),FMath::Min(InkComplete,T));
+ if(LeavingAt>=0){
+  Fade=FMath::SmoothStep(0.f,FadeOut,float(Now-LeavingAt));
+  if(Fade>=1){
+   if(Page==PageCount)return true;
+   ShowPage(Page+1);
+  }
+  return false;
  }
- const int32 Index=1+int32(Age/PageSeconds);
- if(Page!=Index)ShowPage(Index);
- const float T=float(Age-(Page-1)*PageSeconds);
- Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),FMath::Min(2.f,T));
- Fade=1.f-FMath::SmoothStep(0.f,FadeIn,T)+FMath::SmoothStep(float(PageSeconds)-FadeOut,float(PageSeconds),T);
+ Fade=1.f-FMath::SmoothStep(0.f,FadeIn,T);
+ const bool Hover=UpdateContinueHover(Now);
+ // Only accept input after the control has already been shown for a frame.
+ if(ContinueAlpha>0){
+  if(auto* PC=GetOwningPlayer()){
+   if((Hover&&PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))||
+      PC->WasInputKeyJustPressed(EKeys::Enter)||PC->WasInputKeyJustPressed(EKeys::SpaceBar))ContinueIntro();
+  }
+ }
+ ContinueAlpha=FMath::SmoothStep(InkComplete,InkComplete+.24f,T);
  return false;
 }
 int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlateRect& C,FSlateWindowElementList& List,int32 Layer,const FWidgetStyle& Style,bool Enabled)const{
@@ -325,6 +382,11 @@ int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const F
  }else{
   Box(Screen,0,0,1920,1080);
   if(!Page)Box(Labels,74,468,512,192);
+  else if(ContinueAlpha>0){
+   const FVector2f Pos=ContinueCenters[Page-1]-ContinueSize*.5f;
+   if(ContinueHover<1.f)Box(ContinueArt.Brush(false,false),Pos.X,Pos.Y,ContinueSize.X,ContinueSize.Y,ContinueAlpha);
+   if(ContinueHover>0.f)Box(ContinueArt.Brush(true,false),Pos.X,Pos.Y,ContinueSize.X,ContinueSize.Y,ContinueAlpha*ContinueHover);
+  }
  }
  if(Fade>0)FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(0,0,0,Fade));
  return Layer;

@@ -14,6 +14,19 @@ class UVTWorkshopRoot : public UUserWidget {
 public:
  bool InitializeRoot(TSubclassOf<class UVTMainMenu> MenuClass);
  void CloseOpening();
+ void ShowEnding(EVTEnding Result);
+ void CloseEnding();
+ void TickEnding(APlayerController* PC,float Dt);
+ UFUNCTION(BlueprintCallable,Category="VT|Ending") bool ActivateEnding();
+ int32 PaintEnding(const FGeometry& G,FSlateWindowElementList& List,int32 Layer)const;
+ UPROPERTY(Transient) FSlateBrush EndingArt;
+ UPROPERTY(Transient) FSlateBrush EndingInk;
+ UPROPERTY(Transient) FSlateBrush EndingVignette;
+ UPROPERTY(Transient) FVTBackButton ContinueArt;
+ EVTEnding ActiveEnding=EVTEnding::None;
+ float EndingHover=0;
+ bool EndingDown=false;
+ double EndingStart=0,InkStart=-1;
  void ShowVision(const FString& Key);
  void CloseVision();
  bool UpdateVision(APlayerController* PC);
@@ -93,6 +106,7 @@ public:
  UFUNCTION(BlueprintCallable,Category="Lavka") void CloseInspection();
  UFUNCTION(BlueprintCallable,Category="Lavka") void ResetItems();
  void BeginReception(UVTRunSession* Session);
+ void StopReception();
  bool ReceptionTick(APlayerController* PC,float Dt);
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionDay() const { return Visits().Day; }
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionSlot() const { return Visits().Slot; }

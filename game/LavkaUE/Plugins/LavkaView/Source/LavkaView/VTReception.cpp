@@ -29,6 +29,20 @@ UStaticMeshComponent* Plane(ALavkaEye* Owner,FVector Location,double Width,doubl
 }
 }
 
+void ALavkaEye::StopReception(){
+ bReception=false;
+ Change=EChange::None;Curtain=DayNotice=0;
+ CancelPointer();
+ if(IsInspecting())CloseInspection();
+ CloseHatch();
+ if(RestGlow)UpdateDoors();
+ GuestMask.Empty();
+ VisitorBrush.SetResourceObject(nullptr);
+ if(WindowMaterial)WindowMaterial->ClearParameterValues();
+ for(TActorIterator<AAmbientSound> It(GetWorld());It;++It)
+  if(It->ActorHasTag("LV_Knock"))It->GetAudioComponent()->Stop();
+}
+
 void ALavkaEye::BeginReception(UVTRunSession* Session){
  ResetItems();SelectView(0);
  RunSession=Session;
@@ -159,7 +173,7 @@ bool ALavkaEye::ReceptionTick(APlayerController* PC,float Dt){
    if(Visits().Phase==FVTVisitQueue::EPhase::Finished){
     bReception=false;Change=EChange::None;Curtain=DayNotice=0;
     UpdateDoors();
-    CastChecked<AVTWorkshopController>(PC)->ReturnToTitle();
+    // The controller presents the result on its next tick.
     return true;
    }
   }

@@ -4,6 +4,8 @@
 #include "HAL/IConsoleManager.h"
 
 void UVTRunSession::CreateNewRun(){
+ Ending=EVTEnding::None;
+ CuredPatients=0;
  Queue=FVTVisitQueue{};
  Remaining=1;
  Vision=EVTVision::Intro;
@@ -36,7 +38,11 @@ FString UVTRunSession::PendingVision()const{
 
 bool UVTRunSession::TryRest(){
  if(!CanRest())return false;
- if(Queue.Day==3)return Queue.Rest();
+ if(Queue.Day==3){
+  if(!Queue.Rest())return false;
+  Ending=VTResolveEnding(CuredPatients,Grace);
+  return true;
+ }
  Vision=FVTVisionRules::AtDusk(Grace);
  return IsDreaming();
 }
@@ -56,9 +62,15 @@ bool UVTRunSession::TryCompleteNightmare(){
 }
 
 int32 UVTRunSession::SetGrace(int32 Value){
+ if(Ending!=EVTEnding::None)return Grace;
  const int32 Next=FMath::Clamp(Value,0,MaxGrace);
  if(Next!=Grace){
   Grace=Next;
+  if(Grace==MaxGrace){
+   Ending=VTResolveEnding(CuredPatients,Grace);
+   Vision=EVTVision::None;
+   Queue.Phase=FVTVisitQueue::EPhase::Finished;
+  }
   OnGraceChanged.Broadcast(Grace);
  }
  return Grace;
@@ -69,6 +81,20 @@ int32 UVTRunSession::AddGrace(int32 Delta){
 }
 
 #if WITH_EDITOR
+// Preview selects a presentation without granting any treatment successes.
+void UVTRunSession::PreviewEnding(int32 Count){
+ if(Count<0||Count>6||IsDreaming()||Ending!=EVTEnding::None)return;
+ Ending=VTResolveEnding(Count,Grace);
+ Queue.Phase=FVTVisitQueue::EPhase::Finished;
+}
+static FAutoConsoleCommandWithWorldAndArgs EndingPreview(
+ TEXT("vt.EndingPreview"),TEXT("Play only: preview the ending for 0..6 cures in the workshop."),
+ FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World){
+  if(!World||!World->IsGameWorld()||!World->GetGameInstance())return;
+  auto* Session=World->GetGameInstance()->GetSubsystem<UVTRunSession>();
+  int32 Count=0;
+  if(Session&&Args.Num()==1&&LexTryParseString(Count,*Args[0]))Session->PreviewEnding(Count);
+ }));
 static FAutoConsoleCommandWithWorldAndArgs GracePreview(
  TEXT("vt.Grace"),TEXT("Play only. vt.Grace [0..15] reads or sets Grace."),
  FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World){

@@ -1,5 +1,5 @@
 #include "VTVisitQueue.h"
-#include "VTVisionState.h"
+#include "VTEndingRules.h"
 #include <cassert>
 #include <cstdio>
 int main(){
@@ -9,6 +9,11 @@ int main(){
   assert(FVTVisionRules::AtDusk(grace)==expected);
  }
  static_assert(FVTVisionRules::SleepCost==4);
+ for(int cures=0;cures<=6;++cures){
+  for(int grace=0;grace<15;++grace)
+   assert(VTResolveEnding(cures,grace)==(cures<=2?EVTEnding::NoAnswer:cures<=5?EVTEnding::IncompleteSequence:EVTEnding::FirstChapter));
+  assert(VTResolveEnding(cures,15)==EVTEnding::Detachment);
+ }
  FVTVisitQueue q;
  for(int d=1;d<=3;d++){
   for(int n=0;n<3;n++){

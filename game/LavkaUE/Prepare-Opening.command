@@ -43,3 +43,12 @@ for card in Day01_Image Day0{2,3}_{Image,Principle,Operation}; do
   grep VT_VISIONS_READY "$log"
   break
 done
+for item in Endings/T_VT_Ending_{NoAnswer,IncompleteSequence,FirstChapter,Detachment} Buttons/T_VT_Continue_Copper_RU_{Normal,Hovered}; do
+  [[ -s "Content/VT/UI/$item.uasset" ]] && continue
+  editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
+  mkdir -p Saved/Logs
+  log="$PWD/Saved/Logs/VT_Endings.log"
+  "$editor" "$PWD/LavkaUE.uproject" -run=pythonscript -script="$PWD/Migration/Scripts/prepare_endings.py" -nullrhi -unattended -nosound -nop4 -NoSplash -NoAnalytics -NoLiveCoding -abslog="$log" -stdout -FullStdOutLogOutput
+  grep VT_ENDINGS_READY "$log"
+  break
+done
