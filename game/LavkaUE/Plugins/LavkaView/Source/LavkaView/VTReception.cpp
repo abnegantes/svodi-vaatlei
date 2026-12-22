@@ -138,6 +138,7 @@ void ALavkaEye::UpdateDoors(){
 }
 
 void ALavkaEye::CommitChange(){
+ DialogueLine=INDEX_NONE;
  BackHovered=false;CloseHatch();SelectView(0);Reply=0;ReplyDown=INDEX_NONE;ReplyPulse=0;
  if(Change==EChange::Rest){
   if(!RunSession->TryRest())return;
@@ -192,10 +193,11 @@ bool ALavkaEye::ReceptionTick(APlayerController* PC,float Dt){
  if(!InDialogue())return false;
  ReplyPulse=FMath::Max(0.f,ReplyPulse-Dt);
  int32 W=0,H=0;PC->GetViewportSize(W,H);
+ const FVTDialogueLayout Layout(W,H,IsGuestDialogue());
  FVector2D P;
  if(PC->GetMousePosition(P.X,P.Y)){
   if(!P.Equals(ReplyMouse,.1)){
-   const int32 Row=FVTDialogueLayout(W,H).Hit(P);
+   const int32 Row=Layout.Hit(P);
    BackHovered=Row==FVTDialogueLayout::BackIndex;
    if(Row!=INDEX_NONE)Reply=Row;
    else if(Reply==FVTDialogueLayout::BackIndex)Reply=0;
@@ -209,16 +211,21 @@ bool ALavkaEye::ReceptionTick(APlayerController* PC,float Dt){
  if(!InDialogue())return true;
  auto Key=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
  if(Key(EKeys::BackSpace)){SetConversation(false);return true;}
- if(Key(EKeys::Down)||Key(EKeys::S))Reply=(Reply+1)%5;
- if(Key(EKeys::Up)||Key(EKeys::W))Reply=(Reply+4)%5;
+ if(Key(EKeys::Down)||Key(EKeys::S))Reply=Layout.Step(Reply,1);
+ if(Key(EKeys::Up)||Key(EKeys::W))Reply=Layout.Step(Reply,-1);
  if(Key(EKeys::Enter)||Key(EKeys::SpaceBar))ReplyAt(Reply);
  return true;
 }
 void ALavkaEye::ReplyAt(int32 Index){
- if(Index==FVTDialogueLayout::BackIndex)SetConversation(false);
- else if(Index==1)OpenAthanor();
- else if(Index==3)BeginChange(EChange::Leave);
- else ReplyPulse=.22f;
+ if(!InDialogue())return;
+ if(Index==FVTDialogueLayout::BackIndex){SetConversation(false);return;}
+ if(Index==1){OpenAthanor();return;}
+ if(Index==3&&(DialogueLine==3||!*RunSession->CurrentDialogue()->Farewell)){
+  BeginChange(EChange::Leave);
+  return;
+ }
+ DialogueLine=Index;
+ ReplyPulse=.22f;
 }
 
 // Use the alpha of the resident UI texture so a click through the transparent
@@ -295,6 +302,7 @@ bool ALavkaEye::GuestAt(FVector2D Pixel)const{
 void ALavkaEye::SetConversation(bool Talking){
  const bool Changed=RunSession&&RunSession->SetTalking(Talking);
  if(!Changed)return;
+ DialogueLine=INDEX_NONE;
  CancelPointer();GuestDown=false;BackHovered=false;ReplyDown=INDEX_NONE;ReplyPulse=0;Reply=0;
  if(Talking)SelectView(0);
  UpdateDoors();

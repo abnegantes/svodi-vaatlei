@@ -124,3 +124,114 @@ struct FVTFlaskInput {
   return true;
  }
 };
+
+// The rack moves with the board. Slot zero belongs to the Athanor alone.
+inline int32 TreatmentRackHit(const FVTAthanorState& Table,FVector2f Local){
+ const int32 Slot=FVTFlaskInput::Hit(Local-FVector2f(FVTTablePan::Width,0),.5f,1);
+ return Slot!=INDEX_NONE&&Table.Flasks[Slot].Filled()?Slot:INDEX_NONE;
+}
+
+// A placement reserves a rack identity for the current screen. Only a later
+// experiment may consume it. Positions are in the 1920 x 1080 table frame.
+struct FVTTreatmentPlacement {
+ enum class ETarget : uint8 { None, Condition, Mizva };
+ int32 Slot=INDEX_NONE;
+ uint64 Id=0;
+ ETarget Target=ETarget::None,Down=ETarget::None;
+ int32 Destination=INDEX_NONE;
+ bool bPrompt=false;
+ void ResetDirection(){Destination=INDEX_NONE;bPrompt=false;}
+ void CancelStep(){
+  if(Destination!=INDEX_NONE||bPrompt)ResetDirection();
+  else *this={};
+ }
+ bool NeedsDirection(const FVTAthanorState& Table,const FVTInspectionRow* Row)const{
+  return Target==ETarget::Condition&&Row&&Row->bMercuryNeedsDestination&&Matches(Table)&&
+   (Table.Flasks[Slot].Recipe.MixtureMask()&static_cast<uint8>(EVTReagent::Hg));
+ }
+ FVector2f Cursor{0,0};
+ bool Active()const{return Id!=0;}
+ bool Placed()const{return Target!=ETarget::None;}
+ bool Matches(const FVTAthanorState& Table)const{
+  return Slot>=1&&Slot<=FVTAthanorState::LastRackSlot&&Id&&Table.Flasks[Slot].Id==Id;
+ }
+ static FAthanorFrame::FSocket Socket(ETarget T){
+  const bool M=T==ETarget::Mizva;
+  return {(M?FVector2f(401,698):FVector2f(1096,227))*(4.f/3.f),(M?86.f:58.f)*(4.f/3.f)};
+ }
+ ETarget Hit(bool Found)const{
+  for(auto T:{ETarget::Mizva,ETarget::Condition}){
+   if(T==ETarget::Condition&&!Found)continue;
+   const auto S=Socket(T);
+   if((Cursor-S.Center).SizeSquared()<=FMath::Square(S.Diameter*.5f))return T;
+  }
+  return ETarget::None;
+ }
+ void CancelGesture(){Down=ETarget::None;}
+ void Validate(const FVTAthanorState& Table){
+  if(Active()&&!Matches(Table))*this={};
+ }
+ // Keep the original reservation until a valid drop or confirmed discard.
+ bool Pointer(UVTRunSession& Session,FVTFlaskInput& Input,bool Found,FVector2f Local,bool Press,bool Release,bool Right){
+  const auto& Table=Session.Athanor();
+  Validate(Table);
+  if(Input.Asking){
+   Input.Pointer(Session,Local,Press,Release,false);
+   Validate(Table);
+   return true;
+  }
+  Cursor=Local;
+  const auto Hot=Hit(Found);
+  const FVector2f Board=Local-FVector2f(FVTTablePan::Width,0);
+  const int32 Rack=TreatmentRackHit(Table,Local);
+  const bool FromWell=Placed()&&Hot==Target;
+  Input.Hover=INDEX_NONE;
+  if(!Input.Active()){
+   if(Rack!=INDEX_NONE&&!(Placed()&&Rack==Slot))Input.Hover=Rack;
+   const int32 Source=FromWell?Slot:Input.Hover;
+   if(Source!=INDEX_NONE&&(Press||Right)){
+    Down=ETarget::None;
+    Input.Reset();
+    Input.Source=Source;
+    Input.Id=Table.Flasks[Source].Id;
+    Input.Start=Local;
+    if(Right){Input.Asking=true;return true;}
+   }
+  }
+  if(Input.Active()){
+   const int32 Source=Input.Source;
+   if(Table.Flasks[Source].Id!=Input.Id){Input.Reset();return true;}
+   const bool Lifted=Placed()&&Slot==Source;
+   Input.Cursor=Local;
+   Input.Moving|=(Local-Input.Start).SizeSquared()>=25.f;
+   Input.Target=Input.Hit(Board,.56f,1);
+   if(!Release)return true;
+   if(!Input.Moving||(!Lifted&&Rack==Source)){
+    if(!Lifted&&Rack==Source){
+     const bool Deselect=Slot==Source&&!Input.Moving;
+     *this={};
+     if(!Deselect){Slot=Source;Id=Input.Id;}
+    }
+   }else if(Hot!=ETarget::None){
+    ResetDirection();Slot=Source;Id=Input.Id;Target=Hot;
+   }else if(Input.Target!=INDEX_NONE){
+    if(Input.Target==Source||Session.TryMoveCompound(Source,Input.Target,Input.Id)){
+     if(Slot==Source)*this={};
+    }
+   }else if(Local.X>=0&&Local.X<1920&&Local.Y>=0&&Local.Y<1080){
+    Input.Moving=false;
+    Input.Asking=true;
+    return true;
+   }
+   Input.Reset();
+   return true;
+  }
+  if(Press&&Active())Down=Hot;
+  if(Down==ETarget::None)return false;
+  if(Release){
+   if(Hot==Down&&Hot!=Target){ResetDirection();Target=Hot;}
+   Down=ETarget::None;
+  }
+  return true;
+ }
+};

@@ -1,9 +1,44 @@
 #include "VTRunSession.h"
+#include "VTVisitFixture.h"
 #if WITH_EDITOR
 #include "Engine/GameInstance.h"
 #include "HAL/IConsoleManager.h"
 
 #include "VTTreatmentDecor.h"
+#include "VTDialogueLayout.h"
+
+static bool VTCheckLloysFirstDay(){
+ auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
+ S->CreateNewRun();
+ if(!S->TryCompleteIntro())return false;
+ for(int32 I=0;I<2;++I){
+  if(!S->AdvanceReception(30)||!S->TryInviteVisitor())return false;
+  const auto* V=S->Visits().Current();
+  if(!V||!*V->Greeting||!*V->Request||!*V->News||!*V->Farewell||!*V->CuredFarewell||
+     V->LineFor(3,true)==V->LineFor(3,false)||!S->TryEndVisit())return false;
+ }
+ if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->IsGuestDialogue())return false;
+ const auto* G=S->CurrentTreatment();
+ const auto* V=S->Visits().Current();
+ if(!G||G->VisitId!=TEXT("L1")||G->IsPatient()||!V||!*V->Greeting||!*V->Request||!*V->News||
+    !*V->Farewell||V->LineFor(3,true)!=V->Farewell||S->OpenAthanor()||S->CanOpenTreatment()||
+    S->OpenTreatment()||!S->InspectionView().Rows.IsEmpty())return false;
+ for(const int32 W:{1074,1600}){
+  const FVTDialogueLayout L(W,900,true);
+  if(L.Rows!=3||L.Step(0,1)!=2||L.Step(2,-1)!=0||L.Step(3,1)!=L.BackIndex)return false;
+  for(int32 I=0;I<3;++I)
+   if(L.Hit({L.X+10,L.Y+(I+.5f)*L.RowHeight})!=(I==0?0:I+1))return false;
+ }
+ return S->SetTalking(false)&&S->SetTalking(true)&&S->IsGuestDialogue()&&S->TryEndVisit()&&
+  G->Status==EVTVisitStatus::Completed&&!G->bCountedAsSuccess&&S->GetCuredPatients()==0&&
+  S->Visits().Phase==FVTVisitQueue::EPhase::Free&&S->CanRest();
+}
+static FAutoConsoleCommand VTLloysTest(TEXT("vt.TestLloys"),TEXT("First day guest, menu and end of reception"),
+ FConsoleCommandDelegate::CreateLambda([](){
+  if(VTCheckLloysFirstDay()){UE_LOG(LogTemp,Display,TEXT("VT_LLOYS_OK"));}
+  else {UE_LOG(LogTemp,Error,TEXT("VT_LLOYS_FAILED"));}
+ }));
+
 static bool VTCheckInspectionResults(){
  using Phase=FVTVisitQueue::EPhase;
  auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
@@ -25,6 +60,7 @@ static bool VTCheckInspectionResults(){
  };
  int32 Sockets=0,Checks=0;
  for(int32 Day=0;Day<3;++Day){
+  if(Day==2&&!FVTVisitFixture::Lloys(S,true))return false;
   for(int32 Slot=0;Slot<2;++Slot){
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
    UI.Refresh(*S);
@@ -57,7 +93,7 @@ static bool VTCheckInspectionResults(){
       S->GetGrace()!=Grace||!S->CurrentTreatment()->Experiments.IsEmpty())return false;
    if(!S->CloseTreatment(Phase::Talking)||!S->TryEndVisit())return false;
   }
-  if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit())return false;
+  if(Day<2&&(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit()))return false;
   if(Day<2&&(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare()))return false;
  }
  return Checks==120&&Sockets==8;
@@ -78,6 +114,7 @@ static bool VTCheckSpiritSelection(){
  auto Click=[&](FVector2f P){return UI.Select(*S,Hit(P));};
  const FName Order[]={TEXT("Sleep"),TEXT("Memory"),TEXT("Attachment"),TEXT("Emotions")};
  for(int32 Day=0;Day<3;++Day){
+  if(Day==2&&!FVTVisitFixture::Lloys(S,true))return false;
   for(int32 Slot=0;Slot<2;++Slot){
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
    UI.Refresh(*S);
@@ -113,7 +150,7 @@ static bool VTCheckSpiritSelection(){
       UI.View.Mizva!=Mizva||S->GetGrace()!=Grace||!S->CurrentTreatment()->Experiments.IsEmpty())return false;
    if(!S->CloseTreatment(Phase::Talking)||!S->TryEndVisit())return false;
   }
-  if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit())return false;
+  if(Day<2&&(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit()))return false;
   if(Day<2&&(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare()))return false;
  }
  return true;
@@ -135,6 +172,7 @@ static bool VTCheckPerceptionSelection(){
  const TCHAR* Labels[]={TEXT("Усиление"),TEXT(""),TEXT("Смещение"),TEXT(""),TEXT(""),TEXT("Смешение")};
  const FName Targets[]={TEXT("Hearing"),NAME_None,TEXT("Internal"),NAME_None,NAME_None,TEXT("Vision")};
  for(int32 Day=0;Day<3;++Day){
+  if(Day==2&&!FVTVisitFixture::Lloys(S,true))return false;
   for(int32 Slot=0;Slot<2;++Slot){
    const int32 Case=Day*2+Slot;
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
@@ -172,7 +210,7 @@ static bool VTCheckPerceptionSelection(){
       UI.View.Mizva!=Mizva||S->GetGrace()!=Grace||!S->CurrentTreatment()->Experiments.IsEmpty())return false;
    if(!S->CloseTreatment(Phase::Talking)||!S->TryEndVisit())return false;
   }
-  if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit())return false;
+  if(Day<2&&(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit()))return false;
   if(Day<2&&(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare()))return false;
  }
  return true;
@@ -194,6 +232,7 @@ static bool VTCheckBodySelection(){
  const TCHAR* Expected[]={TEXT(""),TEXT("Уплотнение"),TEXT(""),TEXT("Повреждение"),TEXT("Замена ткани"),TEXT("Смещение")};
  const int32 Target[]={-1,6,-1,1,0,3};
  for(int32 Day=0;Day<3;++Day){
+  if(Day==2&&!FVTVisitFixture::Lloys(S,true))return false;
   for(int32 Slot=0;Slot<2;++Slot){
    const int32 Case=Day*2+Slot;
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
@@ -219,7 +258,7 @@ static bool VTCheckBodySelection(){
       UI.View.Count(EVTDomain::Spirit)||UI.View.Mizva!=Mizva||S->GetGrace()!=Grace||!S->CurrentTreatment()->Experiments.IsEmpty())return false;
    if(!S->CloseTreatment(Phase::Talking)||!S->TryEndVisit())return false;
   }
-  if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit())return false;
+  if(Day<2&&(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->TryEndVisit()))return false;
   if(Day<2&&(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare()))return false;
  }
  return true;
@@ -240,7 +279,7 @@ bool VTCheckVisitPersistence(){
  for(int32 Day=1;Day<3;++Day){
   if(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare())return false;
  }
- if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||S->OpenTreatment()||!S->OpenAthanor())return false;
+ if(!FVTVisitFixture::Lloys(S,true)||!S->AdvanceReception(30)||!S->TryInviteVisitor()||S->OpenTreatment()||!S->OpenAthanor())return false;
  auto* Visit=S->Treatments.Find(TEXT("M3"));
  if(!Visit||Visit->Conditions.Num()!=2)return false;
  // Prepare a rack flask, a central flask and a draft in three different locations.
@@ -349,7 +388,7 @@ bool VTCheckTreatmentState(){
  S->CreateNewRun();
  if(S->CurrentTreatment()||S->TryInviteVisitor()||!S->TryCompleteIntro())return false;
  FVTInspectionRequest Previous;
- constexpr int32 Expected[][3]={{4,4,INDEX_NONE},{3,4,INDEX_NONE},{2,2,INDEX_NONE}};
+ constexpr int32 Expected[][3]={{4,4,INDEX_NONE},{3,4,INDEX_NONE},{INDEX_NONE,2,2}};
  for(int32 Day=0;Day<3;++Day){
   for(int32 Slot=0;Slot<3;++Slot){
    if(!S->AdvanceReception(30)||S->CurrentTreatment()||!S->TryInviteVisitor())return false;
@@ -357,15 +396,19 @@ bool VTCheckTreatmentState(){
    const int32 Mizva=Expected[Day][Slot];
    if(!State||State->VisitId!=S->Athanor().VisitId||State->Status!=EVTVisitStatus::Active||
       State->Mizva!=Mizva||State->IsPatient()!=(Mizva!=INDEX_NONE)||
-      State->Conditions.Num()!=(Slot==2?0:Day==2?2:1)||!State->Experiments.IsEmpty()||
+      State->Conditions.Num()!=(Mizva==INDEX_NONE?0:Day==2?2:1)||!State->Experiments.IsEmpty()||
       !State->InspectedParameterIds.IsEmpty()||State->bCountedAsSuccess)return false;
    if(!VTCheckInspection(S,Previous))return false;
    const FName Id=State->VisitId;
-   if(S->TryInviteVisitor()||!S->OpenAthanor()||(Slot==2&&S->OpenTreatment())||S->TryEndVisit()||!S->CloseAthanor(true)||
-      S->CurrentTreatment()!=State||!S->SetTalking(true)||S->CurrentTreatment()!=State)return false;
-   if(!S->TryEndVisit()||S->CurrentTreatment()||S->TryEndVisit()||S->GetCuredPatients()!=0)return false;
+   if(S->TryInviteVisitor()||S->IsGuestDialogue()!=(Mizva==INDEX_NONE))return false;
+   if(Mizva==INDEX_NONE){
+    if(S->OpenAthanor()||S->OpenTreatment()||!S->SetTalking(false))return false;
+   }else if(!S->OpenAthanor()||S->TryEndVisit()||!S->CloseAthanor(true))return false;
+   if(S->CurrentTreatment()!=State||!S->SetTalking(true)||S->CurrentTreatment()!=State)return false;
+   if(Id==TEXT("T1"))FVTVisitFixture::ResolveTomas(S);
+   if(!S->TryEndVisit()||S->CurrentTreatment()||S->TryEndVisit()||S->GetCuredPatients()!=1)return false;
    const auto* Past=S->TreatmentFor(Id);
-   if(!Past||Past->Status!=(Slot==2?EVTVisitStatus::Completed:EVTVisitStatus::Released))return false;
+   if(!Past||Past->bCountedAsSuccess!=(Id==TEXT("T1"))||Past->Status!=((Mizva==INDEX_NONE||Id==TEXT("T1"))?EVTVisitStatus::Completed:EVTVisitStatus::Released))return false;
   }
   if(Day<2&&(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare()))return false;
  }

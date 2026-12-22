@@ -115,7 +115,7 @@ bool FVTInspectionSelection::Select(UVTRunSession& Session,int32 Action){
 }
 
 void FVTTreatmentDecor::PaintFigure(const FGeometry& G,FSlateWindowElementList& Out,int32& Z,
- const TArray<FSlateBrush>& Brushes,FVector2f Origin,float FrameScale,const FVTInspectionSelection& Selection,int32 Hovered){
+ const TArray<FSlateBrush>& Brushes,FVector2f Origin,float FrameScale,const FVTInspectionSelection& Selection,int32 Hovered,int32 Destination){
  const int32 Selected=Selection.Selected();
  const float Scale=FrameScale*FigureScale;
  if(Brushes.Num()!=UE_ARRAY_COUNT(FigureLayers)||Origin.X+836.f*Scale<=0)return;
@@ -128,6 +128,25 @@ void FVTTreatmentDecor::PaintFigure(const FGeometry& G,FSlateWindowElementList& 
  // Keep connectors behind the markers, including paired ears and hands.
  const auto Canvas=G.ToPaintGeometry(FVector2f(1440,810),FSlateLayoutTransform(Scale,Origin));
  const FVTTreatmentDecor Wires{Out,Canvas,++Z};
+ if(VTParameters().IsValidIndex(Selected)&&VTParameters().IsValidIndex(Destination)){
+  auto AnchorAt=[](int32 I){
+   return VTTreatmentAnchors().FindByPredicate([I](const FVTTreatmentAnchor& A){return A.ParameterId==VTParameters()[I].Id;});
+  };
+  const auto* Start=AnchorAt(Selected);
+  const auto* End=AnchorAt(Destination);
+  if(Start&&End){
+   const auto Bend=(Start->Primary+End->Primary)*.5f-FVector2f(94,0);
+   TArray<FVector2f> Path;
+   for(int32 I=0;I<=32;++I){
+    const float T=I/32.f,U=1.f-T;
+    Path.Add(Start->Primary*(U*U)+Bend*(2*U*T)+End->Primary*(T*T));
+   }
+   const auto Tint=FLinearColor::FromSRGBColor(FColor(142,211,198));
+   const FVector2f Dir=(Path[23]-Path[21]).GetSafeNormal(),Right(-Dir.Y,Dir.X);
+   for(float Sign:{-1.f,1.f})Wires.Line(Path[22],Path[22]-Dir*9.f+Right*(Sign*5.f),Tint,2.f);
+   FSlateDrawElement::MakeDashedLines(Out,++Z,Canvas,MoveTemp(Path),ESlateDrawEffect::None,Tint,2.f,5.f);
+  }
+ }
  const int32 SocketLayer=++Z;
  const FVTTreatmentDecor Decor{Out,Canvas,++Z};
  for(const auto& P:VTParameters()){
@@ -135,7 +154,8 @@ void FVTTreatmentDecor::PaintFigure(const FGeometry& G,FSlateWindowElementList& 
   const auto* Anchor=VTTreatmentAnchors().FindByPredicate([&](const FVTTreatmentAnchor& A){return A.ParameterId==P.Id;});
   if(!Anchor)continue;
   const float Side=Anchor->Plate.X>Anchor->Primary.X?1.f:-1.f;
-  const bool Active=VTParameters().IsValidIndex(Selected)&&VTParameters()[Selected].Id==P.Id;
+  const bool Source=VTParameters().IsValidIndex(Selected)&&VTParameters()[Selected].Id==P.Id;
+  const bool Active=Source||(VTParameters().IsValidIndex(Destination)&&VTParameters()[Destination].Id==P.Id);
   const bool Hot=VTParameters().IsValidIndex(Hovered)&&VTParameters()[Hovered].Id==P.Id;
   const auto WireColor=Active?FColor(142,211,198):Hot?FColor(255,214,137):FColor(166,127,85);
   const bool Spirit=P.Area==EVTDomain::Spirit;
@@ -149,7 +169,7 @@ void FVTTreatmentDecor::PaintFigure(const FGeometry& G,FSlateWindowElementList& 
   };
   DrawSocket(Anchor->Primary);
   if(Anchor->IsPair())DrawSocket(Anchor->Secondary);
-  Decor.Indicator(*Anchor,Active,false,false);
+  Decor.Indicator(*Anchor,Active,Source&&Destination!=INDEX_NONE,false);
  }
 }
 
@@ -245,6 +265,44 @@ void LoadMizvaPanel(FSlateBrush& Brush,int32 Level){
 }
 }
 
+FString FVTExperimentRecord::TargetLabel()const{
+ auto Label=[](FName Id)->FString{
+  for(const auto& P:VTParameters())if(P.Id==Id)return FString(P.Label);
+  return TEXT("Мизва");
+ };
+ if(bRestoredOwn)return TEXT("Свои ощущения возвращены");
+ if(DestinationParameterId.IsNone())return Label(SourceParameterId);
+ const FString Route=Label(SourceParameterId)+TEXT(" → ")+Label(DestinationParameterId);
+ if(Forecast.IsSet())return Route;
+ if(ParameterAfter!=DestinationParameterId)return FString(TEXT("Попытка · "))+Route;
+ return Route;
+}
+
+FString FVTExperimentRecord::OutcomeLabel()const{
+ if(Forecast.IsSet()){
+  if(Forecast.GetValue()==EVTForecast::Better)return TEXT("Лучше");
+  if(Forecast.GetValue()==EVTForecast::Worse)return TEXT("Хуже");
+  return TEXT("Никак");
+ }
+ if(MizvaAfter==0)return TEXT("Пациент погиб");
+ if(ResultId==TEXT("MizvaBlocked"))return TEXT("Мизва блокирует состав");
+ if(ResultId==TEXT("Success"))return ConditionId.IsNone()?TEXT("Мизва в норме"):TEXT("Нарушение устранено");
+ if(ResultId==TEXT("Worse"))return TEXT("Ухудшение");
+ if(ResultId==TEXT("InsufficientDepth"))return TEXT("Недостаточная глубина");
+ if(ResultId==TEXT("NoEffect")&&!DestinationParameterId.IsNone()&&ParameterAfter==DestinationParameterId)
+  return TEXT("Перенос без улучшения");
+ if(ResultId==TEXT("NoEffect"))return TEXT("Без изменений");
+ if(ResultId==TEXT("Partial"))return ConditionId.IsNone()&&MizvaBefore>=3&&MizvaBefore<=4?TEXT("В пределах нормы"):TEXT("Частичное улучшение");
+ return TEXT("Состав применён");
+}
+
+FString FVTExperimentRecord::MizvaLabel()const{
+ if(Forecast.IsSet())return TEXT("Состояние не изменилось");
+ FString Line=FString::Printf(TEXT("Мизва %d → %d"),MizvaBefore,MizvaAfter);
+ if(GraceBefore!=GraceAfter)Line+=FString::Printf(TEXT(" · Благодать %d → %d"),GraceBefore,GraceAfter);
+ return Line;
+}
+
 void UVTWorkshopRoot::PrepareTreatmentPanels(int32 Level){
  LoadOverviewArt(TreatmentPanels);
  LoadMizvaPanel(TreatmentMizva,Level);
@@ -306,6 +364,9 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
  const int32 Hovered=FVTInspectionSelection::Index(Eye.AthanorHover);
  const auto* Exam=Eye.Inspection.Result();
  const bool Found=Eye.Inspection.ShowsSocket();
+ const bool Ready=Eye.Placement.Placed()&&Eye.Placement.Matches(Session->Athanor())&&!Eye.FlaskInput.Active();
+ const bool Routing=Ready&&Eye.Placement.NeedsDirection(Session->Athanor(),Exam);
+ const int32 Dest=Routing?Eye.Placement.Destination:INDEX_NONE;
  const auto Aqua=FLinearColor::FromSRGBColor(FColor(142,211,198));
  int32 Totals[3]={};
  for(const auto& P:VTParameters()){
@@ -326,7 +387,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   const auto& P=VTParameters()[I];
   if(P.Area!=Area)continue;
   const float Y=164+48.f*Row++;
-  const bool Active=I==Selected;
+  const bool Active=I==Selected||I==Dest;
   Art(Active?TEXT("ParameterSelected"):TEXT("ParameterNormal"),240,Y,208,44);
   if(View.Rows.IsValidIndex(I)&&View.Rows[I].bInspected){
    static const FSlateRoundedBoxBrush Dot(FLinearColor::White,3.f);
@@ -355,11 +416,38 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
    Label(Second,993,264,130,16,Pen,Ink);
   }else Label(Exam->StateLabel,993,253,130,16,Pen,Ink);
   static const FSlateRoundedBoxBrush Well(FLinearColor(.012f,.008f,.006f),29.f,FLinearColor(.68f,.36f,.1f),2.f);
-  Box(Well,1067,198,58,58);
-  Label(TEXT("+"),1096,227,35,22,Serif,Gold);
+  Box(Well,1067,198,58,58,Well.TintColor.GetSpecifiedColor());
+  if(Eye.Placement.Target!=FVTTreatmentPlacement::ETarget::Condition)Label(TEXT("+"),1096,227,35,22,Serif,Gold);
  }else Label(Exam?TEXT("Без нарушений"):TEXT("Выберите участок"),1027,253,196,16,Pen,Ink);
- if(TreatmentRecord.GetResourceObject())Box(TreatmentRecord,904,309,246,236);
- Label(TEXT("РЕЗУЛЬТАТ ЛЕЧЕНИЯ"),1023,341,190,10,Serif,Gold);
+ const float Pulse=FMath::Square(FMath::Sin(PI*Eye.FeedbackPulse));
+ if(Pulse>.001f){
+  static const FSlateRoundedBoxBrush Glow(FLinearColor::White,16.f);
+  for(int32 I=1;I<=8;++I){
+   const float D=I*1.65f;
+   Box(Glow,904-D,309-D,246+2*D,236+2*D,FLinearColor(.8f,.30f,.065f,.025f*Pulse));
+  }
+ }
+ if(TreatmentRecord.GetResourceObject())Box(TreatmentRecord,904,309,246,236,FLinearColor(1+.36f*Pulse,1+.15f*Pulse,1,1));
+ FString ResultHeading=TEXT("РЕЗУЛЬТАТ ЛЕЧЕНИЯ"),Message=TEXT("Опыта ещё не было");
+ FString Detail=TEXT("Здесь появится реакция"),ResultNote=TEXT("на пробу или состав.");
+ if(Routing){
+  ResultHeading=TEXT("ПЕРЕНОС РТУТЬЮ");
+  Message=Eye.Placement.bPrompt?TEXT("Нужна вторая точка"):TEXT("Выберите цель");
+  Detail=TEXT("В той же области");
+  ResultNote=TEXT("На фигуре или в списке");
+  if(VTParameters().IsValidIndex(Dest)){
+   Message=FString(Param)+TEXT(" → ")+VTParameters()[Dest].Label;
+   Detail=TEXT("Направление выбрано");
+   ResultNote=TEXT("Esc — отменить выбор");
+  }
+ }else if(!State->Experiments.IsEmpty()){
+  const auto& Last=State->Experiments.Last();
+  if(Last.Forecast.IsSet())ResultHeading=TEXT("МАЛАЯ ПРОБА");
+  Message=Last.OutcomeLabel();
+  Detail=Last.TargetLabel();
+  ResultNote=Last.ResultId==TEXT("Applied")?FString(TEXT("Колба израсходована")):Last.MizvaLabel();
+ }
+ Label(ResultHeading,1023,341,190,10,Serif,Gold);
  for(float Angle:{0.f,PI*.25f,PI*.5f,PI*.75f}){
   const float R=Angle==0||Angle==PI*.5f?12.f:6.f;
   const FVector2f Center(1027,386),Axis=FVector2f(FMath::Cos(Angle),FMath::Sin(Angle))*R;
@@ -367,13 +455,14 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   const TArray<FLinearColor> Colors={Gold.CopyWithNewOpacity(0),Gold,Gold.CopyWithNewOpacity(0)};
   FSlateDrawElement::MakeLines(List,++Layer,Canvas,Points,Colors,ESlateDrawEffect::None,FLinearColor::White,true,1.5f);
  }
- Label(TEXT("Опыта ещё не было"),1027,421,210,17,Title,Cream);
+ Label(Message,1027,421,210,17,Title,Cream);
  Box(White,954,448,64,1,Gold);Box(White,1036,448,64,1,Gold);
  const auto Diamond=G.ToPaintGeometry(FVector2f(6,6),FSlateLayoutTransform(Scale,Origin+FVector2f(1024,445)*Scale));
  FSlateDrawElement::MakeRotatedBox(List,++Layer,Diamond,&White,ESlateDrawEffect::None,UE_PI*.25f,TOptional<FVector2f>(),FSlateDrawElement::RelativeToElement,Gold);
- Label(TEXT("Здесь появится реакция"),1027,468,210,12,Serif,Cream);
- Label(TEXT("на пробу или состав."),1027,488,210,12,Serif,Cream);
+ Label(Detail,1027,468,210,12,Serif,Cream);
+ Label(ResultNote,1027,488,210,12,Serif,Cream);
  Art(TEXT("Observations"),904,558,246,56);
+ if(Eye.AthanorHover==FVTTreatmentHelp::Journal)Box(White,978,601,142,1,Brown);
  Symbol(3,943,586,52);
  Box(White,967,573,1,26,Brown);
  Label(FString::Printf(TEXT("Наблюдения · %d"),State->Experiments.Num()),1049,586,155,16,Pen,Ink);
@@ -407,11 +496,11 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   if(Split!=INDEX_NONE)Label(Note.Mid(Split+1),863,724,526,15,Pen,Ink,Fit);
  }
  Label(TEXT("ЗАКЛЮЧЕНИЕ"),529,711,105,9,Serif,Brown);
- Art(TEXT("Apply"),553,587,246,51,.68f);
- Label(TEXT("Применить"),676,612.5f,216,21,Title,FLinearColor::FromSRGBColor(FColor(194,182,162,174)));
- if(Eye.AthanorHover==FVTTreatmentHelp::ApplyHint&&!Eye.TreatmentHelp.Open&&!Eye.TablePan.Busy()){
+ Art(TEXT("Apply"),553,587,246,51,Ready?1.f:.68f);
+ Label(TEXT("Применить"),676,612.5f,216,21,Title,Ready?(Eye.AthanorHover==FVTTreatmentHelp::ApplyHint?Gold:Cream):FLinearColor::FromSRGBColor(FColor(194,182,162,174)));
+ if(!Ready&&Eye.AthanorHover==FVTTreatmentHelp::ApplyHint&&!Eye.TreatmentHelp.Open&&!Eye.TablePan.Busy()){
   Art(TEXT("PlateNormal"),530,543.5f,292,38);
-  Label(TEXT("Выберите колбу и гнездо"),676,562.5f,267,14,Title,Gold);
+  Label(State->Mizva==0?TEXT("Лечение невозможно"):Eye.Placement.Placed()?TEXT("Колба установлена"):Eye.Placement.Active()?TEXT("Выберите гнездо"):TEXT("Выберите колбу и гнездо"),676,562.5f,267,14,Title,Gold);
  }
 }
 

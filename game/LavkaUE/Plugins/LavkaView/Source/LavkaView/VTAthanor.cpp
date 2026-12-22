@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTVisitFixture.h"
 #include "VTAthanorEffects.h"
 #include "VTTreatmentDecor.h"
 #include "Layout/Clipping.h"
@@ -40,6 +41,7 @@ static void LoadTableNavigation(FSlateBrush& Desk,TArray<FSlateBrush>& Buttons){
  Load(Buttons[2],TEXT("Buttons"),TEXT("Athanor_Copper_RU_Normal"));
  Load(Buttons[3],TEXT("Buttons"),TEXT("Athanor_Copper_RU_Pressed"));
 }
+static const TCHAR* VTSubstanceNames[]={TEXT("Соль"),TEXT("Сера"),TEXT("Аурипигмент"),TEXT("Ртуть"),TEXT("Сурьма")};
 static void LoadTreatmentHelp(FSlateBrush& Button,FSlateBrush& Record){
  auto Load=[](FSlateBrush& Brush,const TCHAR* Key){
   if(Brush.GetResourceObject())return;
@@ -55,6 +57,7 @@ void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
  if(Session.CanOpenTreatment()){
   FVTTreatmentDecor::PrepareFigure(TreatmentFigure);
   LoadTreatmentHelp(TreatmentRulesButton,TreatmentRecord);
+  TreatmentContinue.Load(TEXT("Continue"));
   PrepareTreatmentPanels(Session.CurrentTreatment()->Mizva);
  }
  auto Shared=[](FSlateBrush& Brush,const TCHAR* Key){
@@ -92,7 +95,9 @@ void ALavkaEye::OpenAthanor(){
  if(!bReception||Change!=EChange::None||!RunSession||!RunSession->OpenAthanor())return;
  if(auto* PC=Cast<AVTWorkshopController>(GetController()))
   if(PC->RootWidget)PC->RootWidget->PrepareAthanor(*RunSession);
+ Placement={};
  TreatmentHelp={};
+ FeedbackPulse=0.f;
  TablePan={};
  Motion={};
  SelectedProbe.Invalidate();
@@ -113,17 +118,79 @@ static bool ApplyTableNavigation(UVTRunSession& Session,int32 Button){
 }
 void ALavkaEye::NavigateTable(int32 Button){
  if(TablePan.Busy()||!RunSession)return;
- if(InTreatment()&&TreatmentHelp.Consume(Button)){
+ const auto* Patient=InTreatment()?RunSession->CurrentTreatment():nullptr;
+ const bool ClosingFeedback=Button==FVTTreatmentHelp::Close&&TreatmentHelp.FeedbackId.IsValid()&&
+  Patient&&!Patient->Experiments.IsEmpty()&&Patient->Experiments.Last().RequestId==TreatmentHelp.FeedbackId;
+ if(InTreatment()&&TreatmentHelp.Consume(Button,Patient?Patient->Experiments.Num():0)){
+  if(Patient&&Patient->Status==EVTVisitStatus::Lost&&!Patient->Experiments.IsEmpty()){
+   if(ClosingFeedback){
+    Placement={};TablePan={};Motion={};FeedbackPulse=0;
+    SelectedProbe.Invalidate();
+    BeginChange(EChange::Leave);
+    CommitChange();
+    bSwitched=true;ChangeAge=.32f;Curtain=1.f;
+    UpdateDoors();
+   }else if(Button==FVTTreatmentHelp::Journal&&TreatmentHelp.FinalReaction){
+    TreatmentHelp={};
+    TreatmentHelp.Consume(FVTTreatmentHelp::Journal);
+   }else if(Button==FVTTreatmentHelp::Close){
+    TreatmentHelp.ShowFeedback(Patient->Experiments.Last().RequestId,true);
+   }
+  }else if(ClosingFeedback)FeedbackPulse=1.f;
   CancelAthanorInput();
   return;
  }
+ if(InTreatment()&&Button==FVTTreatmentHelp::ApplyHint){
+  if(!Placement.Placed()||!Placement.Matches(RunSession->Athanor())||FlaskInput.Active()||Inspection.View.Rows.IsEmpty())return;
+  FVTApplyRequest R;
+  R.RequestId=FGuid::NewGuid();
+  R.VisitToken=Inspection.View.Rows[0].Request.VisitToken;
+  R.Slot=Placement.Slot;
+  R.FlaskId=Placement.Id;
+  R.bMizva=Placement.Target==FVTTreatmentPlacement::ETarget::Mizva;
+  if(!R.bMizva){
+   if(!Inspection.ShowsSocket())return;
+   R.Source=Inspection.Result()->Request.ParameterId;
+   if(Placement.NeedsDirection(RunSession->Athanor(),Inspection.Result())){
+    if(!VTParameters().IsValidIndex(Placement.Destination)){Placement.bPrompt=true;return;}
+    R.Destination=VTParameters()[Placement.Destination].Id;
+   }
+  }
+  const int32 PreviousMizva=RunSession->CurrentTreatment()->Mizva;
+  if(RunSession->TryApplyCompound(R)){
+   const int32 Level=RunSession->CurrentTreatment()->Mizva;
+   if(Level!=PreviousMizva){
+    if(auto* PC=Cast<AVTWorkshopController>(GetController()))
+     if(PC->RootWidget)PC->RootWidget->PrepareTreatmentPanels(Level);
+   }
+   Placement={};
+   CancelAthanorInput();
+   Inspection.Refresh(*RunSession);
+   TreatmentHelp.ShowFeedback(R.RequestId,Level==0);
+  }
+  return;
+ }
  if(InTreatment()&&(FVTInspectionSelection::IsArea(Button)||FVTInspectionSelection::Index(Button)!=INDEX_NONE)){
-  Inspection.Select(*RunSession,Button);
+  const int32 Candidate=FVTInspectionSelection::Index(Button);
+  if(VTParameters().IsValidIndex(Candidate)&&Placement.NeedsDirection(RunSession->Athanor(),Inspection.Result())){
+   if(VTParameters()[Candidate].Area!=Inspection.Area)return;
+   if(Candidate==Inspection.Selected()||Candidate==Placement.Destination)Placement.ResetDirection();
+   else {Placement.Destination=Candidate;Placement.bPrompt=false;}
+   return;
+  }
+  const auto Area=Inspection.Area;
+  const int32 PreviousParameter=Inspection.Selected();
+  if(Inspection.Select(*RunSession,Button)&&(Area!=Inspection.Area||PreviousParameter!=Inspection.Selected())){
+   Placement.ResetDirection();
+   Placement.Target=FVTTreatmentPlacement::ETarget::None;
+  }
   return;
  }
  if(!ApplyTableNavigation(*RunSession,Button))return;
  if(InTreatment())Inspection.Refresh(*RunSession);
+ Placement={};
  TreatmentHelp={};
+ FeedbackPulse=0.f;
  if(AtTable()){
   TablePan.Elapsed=0;
   CancelAthanorInput();
@@ -140,6 +207,21 @@ void ALavkaEye::NavigateTable(int32 Button){
  UpdateDoors();
 }
 
+// Board coordinates for drawing. A flask has exactly one visible position.
+static FAthanorFrame::FSocket TreatmentFlaskPosition(const FVTTreatmentPlacement& Placement,const FVTFlaskInput& Input,int32 Slot){
+ const FVector2f Shift(FVTTablePan::Width,0);
+ if(Input.Moving&&Input.Source==Slot)return {Input.Cursor-Shift,112.f};
+ if(Placement.Slot==Slot){
+
+  if(Placement.Placed()){
+   auto Well=Placement.Socket(Placement.Target);
+   Well.Center-=Shift;
+   return Well;
+  }
+ }
+ return FVTFlaskInput::Socket(Slot);
+}
+
 void ALavkaEye::AthanorPointer(FVector2D P,bool Press,bool Release,bool Right){
  int32 W=0,H=0;
  if(auto* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(W,H);
@@ -154,6 +236,13 @@ void ALavkaEye::HandleTablePointer(FVector2D P,bool Press,bool Release,bool Righ
  const FVector2f Local=(FVector2f(P)-Frame.Origin)/Frame.Scale;
  if(InTreatment()||Motion.Busy()){
   HoverCup=INDEX_NONE;
+  FlaskInput.Hover=INDEX_NONE;
+  if(InTreatment()&&!TreatmentHelp.Open&&!Inspection.View.Rows.IsEmpty()){
+   if(Placement.Pointer(*RunSession,FlaskInput,Inspection.ShowsSocket(),Local,Press,Release,Right)){
+    AthanorHover=AthanorDown=FlaskInput.Hover=INDEX_NONE;
+    return;
+   }
+  }
   AthanorHover=InTreatment()?TreatmentHelp.Hit(Local):INDEX_NONE;
   if(InTreatment()&&!TreatmentHelp.Open&&TreatmentHelp.OverApply(Local))AthanorHover=FVTTreatmentHelp::ApplyHint;
   if(InTreatment()&&!TreatmentHelp.Open&&AthanorHover==INDEX_NONE)
@@ -234,18 +323,30 @@ void ALavkaEye::AthanorTick(AVTWorkshopController* PC,float Dt){
  auto Key=[PC](FKey K){return PC->Pressed(K)||PC->WasInputKeyJustPressed(K);};
  if(!FSlateApplication::Get().IsActive()){CancelAthanorInput();return;}
  if(InTreatment()){
-  TreatmentHelp.Hover=FMath::FInterpConstantTo(TreatmentHelp.Hover,AthanorHover==FVTTreatmentHelp::Show?1.f:0.f,Dt,5.f);
+  FeedbackPulse=FMath::Max(0.f,FeedbackPulse-Dt/.72f);
+  if(TreatmentHelp.FeedbackId.IsValid()){
+   TreatmentHelp.Hover=FVTBackButton::BlendHover(TreatmentHelp.Hover,AthanorHover==FVTTreatmentHelp::Close,Dt);
+   if(Key(EKeys::Enter)||Key(EKeys::SpaceBar)){
+    NavigateTable(AthanorHover==FVTTreatmentHelp::Journal?FVTTreatmentHelp::Journal:FVTTreatmentHelp::Close);
+    return;
+   }
+  }else TreatmentHelp.Hover=FMath::FInterpConstantTo(TreatmentHelp.Hover,AthanorHover==FVTTreatmentHelp::Show?1.f:0.f,Dt,5.f);
   if(TreatmentHelp.Open&&(Key(EKeys::Escape)||Key(EKeys::BackSpace))){
    NavigateTable(FVTTreatmentHelp::Close);
    return;
   }
-  if(AthanorHover==FVTTreatmentHelp::Show&&(Key(EKeys::Enter)||Key(EKeys::SpaceBar))){
-   NavigateTable(FVTTreatmentHelp::Show);
+  if(TreatmentHelp.ViewingJournal&&(Key(EKeys::Left)||Key(EKeys::Right))){
+   NavigateTable(Key(EKeys::Left)?FVTTreatmentHelp::Newer:FVTTreatmentHelp::Older);
+   return;
+  }
+  if((AthanorHover==FVTTreatmentHelp::Show||AthanorHover==FVTTreatmentHelp::Journal)&&(Key(EKeys::Enter)||Key(EKeys::SpaceBar))){
+   NavigateTable(AthanorHover);
    return;
   }
  }
  if(Key(EKeys::Escape)||Key(EKeys::BackSpace)){
   if(AthanorDrag.Armed()||FlaskInput.Active())CancelAthanorInput();
+  else if(InTreatment()&&Key(EKeys::Escape)&&Placement.Active())Placement.CancelStep();
   else NavigateTable(Key(EKeys::Escape)?(InTreatment()?FAthanorFrame::SwitchButton:1):0);
   return;
  }
@@ -253,7 +354,8 @@ void ALavkaEye::AthanorTick(AVTWorkshopController* PC,float Dt){
  if(FlaskInput.Asking){
   if(Key(EKeys::Tab)||Key(EKeys::Left)||Key(EKeys::Right))FlaskInput.Focus=1-FlaskInput.Focus;
   if(Key(EKeys::Enter)||Key(EKeys::SpaceBar)){
-   FlaskInput.Resolve(*RunSession,FlaskInput.Focus);return;
+   FlaskInput.Resolve(*RunSession,FlaskInput.Focus);
+   Placement.Validate(RunSession->Athanor());return;
   }
  }
  if(!PC->GetMousePosition(P.X,P.Y)){
@@ -263,7 +365,7 @@ void ALavkaEye::AthanorTick(AVTWorkshopController* PC,float Dt){
  }
  const bool Press=Key(EKeys::LeftMouseButton);
  const bool Release=PC->Released(EKeys::LeftMouseButton)||PC->WasInputKeyJustReleased(EKeys::LeftMouseButton);
- if((AthanorDrag.Armed()||(FlaskInput.Active()&&!FlaskInput.Asking))&&!Press&&!Release&&!PC->IsInputKeyDown(EKeys::LeftMouseButton)){
+ if((Placement.Down!=FVTTreatmentPlacement::ETarget::None||AthanorDrag.Armed()||(FlaskInput.Active()&&!FlaskInput.Asking))&&!Press&&!Release&&!PC->Held(EKeys::LeftMouseButton)&&!PC->IsInputKeyDown(EKeys::LeftMouseButton)){
   CancelAthanorInput();return;
  }
  AthanorPointer(P,Press,Release,Key(EKeys::RightMouseButton));
@@ -282,7 +384,11 @@ public:
   auto* Eye=Cast<ALavkaEye>(Owner->GetPawn());
   if(Eye&&Eye->TablePan.Busy())return true;
   if(Eye&&Eye->InTreatment()){
-   if(!Event.IsRepeat())Eye->NavigateTable(Eye->TreatmentHelp.Open?FVTTreatmentHelp::Close:FAthanorFrame::SwitchButton);
+   if(!Event.IsRepeat()){
+    if(Eye->FlaskInput.Active())Eye->CancelAthanorInput();
+    else if(!Eye->TreatmentHelp.Open&&Eye->Placement.Active())Eye->Placement.CancelStep();
+    else Eye->NavigateTable(Eye->TreatmentHelp.Open?FVTTreatmentHelp::Close:FAthanorFrame::SwitchButton);
+   }
    return true;
   }
   if(!Eye||!Eye->InAthanor()||(!Eye->AthanorDrag.Armed()&&!Eye->FlaskInput.Active()))return false;
@@ -351,7 +457,7 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
   FSlateDrawElement::MakeBox(List,++Layer,Geo({960-FVTTablePan::Width,540},{1920,1080}),&TreatmentDesk,ESlateDrawEffect::None,FLinearColor::White);
  if(TableOffset>0){
   const FVector2f TreatmentOrigin=Frame.Origin-FVector2f(FVTTablePan::Width*Frame.Scale,0);
-  FVTTreatmentDecor::PaintFigure(G,List,Layer,TreatmentFigure,TreatmentOrigin,Frame.Scale,Eye->Inspection,FVTInspectionSelection::Index(Eye->AthanorHover));
+  FVTTreatmentDecor::PaintFigure(G,List,Layer,TreatmentFigure,TreatmentOrigin,Frame.Scale,Eye->Inspection,FVTInspectionSelection::Index(Eye->AthanorHover),Eye->Placement.Destination);
   PaintTreatmentPanels(G,List,Layer,*Eye,TreatmentOrigin,Frame.Scale);
  }
  if(TableEdge.GetResourceObject()){
@@ -439,14 +545,117 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
    if(!AthanorCompounds.IsValidIndex(Index))return;
    FSlateDrawElement::MakeBox(List,++Layer,Geo(Pos,{Size,Size}),&AthanorCompounds[Index],ESlateDrawEffect::None,Tint);
   };
-  for(int32 I=0;I<=FVTAthanorState::LastRackSlot;++I){
+  static const FSlateRoundedBoxBrush PanelBrush(FLinearColor(.018f,.011f,.012f,.985f),9.f,FLinearColor(.49f,.25f,.095f),1.6f);
+  auto DrawDiscard=[&](){
+   if(!Input.Asking)return;
+   auto Box=[&](FVector2f Pos,FVector2f Size,const FSlateBrush& Brush){
+    FSlateDrawElement::MakeBox(List,++Layer,Geo(Pos,Size),&Brush,ESlateDrawEffect::None,Brush.TintColor.GetSpecifiedColor());
+   };
+    FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(.003f,.002f,.003f,.65f));
+    Box({960,540},{684,234},PanelBrush);
+    Label({960,485},TEXT("Вы хотите удалить готовый состав?"),26,Cream);
+    static const FSlateRoundedBoxBrush Normal(FLinearColor(.094f,.018f,.013f),37.f,FLinearColor(.46f,.23f,.08f),2.f);
+    static const FSlateRoundedBoxBrush Selected(FLinearColor(.22f,.053f,.023f),37.f,FLinearColor(1,.61f,.22f),3.f);
+    for(int32 I=0;I<2;++I){
+     const auto Pos=Input.Button(I);
+     Box(Pos,{74,74},(Input.Hot==INDEX_NONE?Input.Focus:Input.Hot)==I?Selected:Normal);
+     auto Mark=[&](TArray<FVector2f> Points){
+      FSlateDrawElement::MakeLines(List,++Layer,Geo(Pos,{36,36}),Points,ESlateDrawEffect::None,Cream,true,3.f);
+     };
+     if(I==0)Mark({{4,18},{13,27},{32,7}});
+     else{Mark({{7,7},{29,29}});Mark({{7,29},{29,7}});}
+    }
+  };
+  auto DrawFlaskHint=[&](bool OnRight){
+   if(Input.Hover==INDEX_NONE||Eye->TablePan.Busy()||Eye->TreatmentHelp.Open)return;
+   const auto& Flask=Table.Flasks[Input.Hover];
+   const auto Slot=Input.Socket(Input.Hover);
+   const uint8 Mask=Flask.Recipe.MixtureMask();
+   TArray<FString> Lines;
+   FString Line;
+   const FSlateFontInfo Face(Font,19);
+   for(int32 I=0;I<5;++I){
+    if(!(Mask&static_cast<uint8>(VTReagentRows[I].Reagent)))continue;
+    const FString Next=Line.IsEmpty()?FString(VTSubstanceNames[I]):Line+TEXT(" · ")+VTSubstanceNames[I];
+    if(Measure->Measure(Next,Face).X>336){Lines.Add(Line);Line=VTSubstanceNames[I];}
+    else Line=Next;
+   }
+   Lines.Add(Line);
+   const float Height=112.f+34.f*(Lines.Num()-1);
+   const FVector2f Mid=Slot.Center+FVector2f((Slot.Diameter*.5f+213.f)*(OnRight?-1.f:1.f),0);
+   FSlateDrawElement::MakeBox(List,++Layer,Geo(Mid,{392,Height}),&PanelBrush,ESlateDrawEffect::None,PanelBrush.TintColor.GetSpecifiedColor());
+   const auto Top=Mid-FVector2f(0,Height*.5f);
+   Label(Top+FVector2f(0,30),FString::Printf(TEXT("Состав · Огонь %s"),VTHeatNames[Flask.Heat-1]),20,FLinearColor(1,.57f,.23f));
+   FSlateDrawElement::MakeBox(List,++Layer,Geo(Top+FVector2f(0,55),{326,1}),White,ESlateDrawEffect::None,Copper);
+   for(int32 I=0;I<Lines.Num();++I)Label(Top+FVector2f(0,80+34*I),Lines[I],19,Cream);
+  };
+  auto Highlight=[&](FAthanorFrame::FSocket Socket,bool Hot){
+    TArray<FVector2f> Ring;
+    Ring.Reserve(65);
+    const float Radius=Socket.Diameter*.5f;
+    for(int32 J=0;J<=64;++J){
+     const float Angle=J*(2.f*PI/64.f);
+     Ring.Add(FVector2f(1+FMath::Cos(Angle),1+FMath::Sin(Angle))*Radius);
+    }
+    const auto Shape=Geo(Socket.Center,{Socket.Diameter,Socket.Diameter});
+    auto Stroke=[&](float Width,FLinearColor Tint){
+     FSlateDrawElement::MakeLines(List,++Layer,Shape,Ring,ESlateDrawEffect::None,Tint,true,Width);
+    };
+    Stroke(Hot?22.f:15.f,FLinearColor(1,.32f,.045f,Hot?.19f:.09f));
+    Stroke(Hot?10.f:7.f,FLinearColor(1,.44f,.09f,Hot?.42f:.21f));
+    Stroke(Hot?3.5f:2.f,Hot?FLinearColor(1,.85f,.47f):FLinearColor(1,.55f,.19f,.8f));
+  };
+  const bool AtTreatment=TableOffset>=FVTTablePan::Width;
+  const auto& Placement=Eye->Placement;
+  const bool HasPlacement=AtTreatment&&Placement.Matches(Table);
+  for(int32 I=AtTreatment?1:0;I<=FVTAthanorState::LastRackSlot;++I){
+   if(HasPlacement&&Placement.Slot==I)continue;
    if(!Table.Flasks[I].Filled()||(Input.Moving&&Input.Source==I))continue;
    const auto Slot=Input.Socket(I);
    const float Alpha=I==0?MotionState.Reveal():1.f;
    if(Alpha>0)DrawFlask(I,Slot.Center,Slot.Diameter*(.65f+.35f*Alpha),FLinearColor(1,1,1,Alpha));
   }
-  if(TableOffset>=FVTTablePan::Width){
+  if(AtTreatment){
+   if(HasPlacement){
+    using Target=FVTTreatmentPlacement::ETarget;
+    const FVector2f Shift(FVTTablePan::Width,0);
+    const bool Found=Eye->Inspection.ShowsSocket();
+    const auto Hot=Placement.Hit(Found);
+    // Stroke only. A tinted rounded box filled the sockets and obscured their contents.
+    auto Outline=[&](FAthanorFrame::FSocket S,bool Over){
+     S.Center-=Shift;
+     S.Diameter+=6.f;
+     Highlight(S,Over);
+    };
+    if(!Placement.Placed()&&!Input.Moving){
+     Highlight(Input.Socket(Placement.Slot),false);
+    }
+    for(auto T:{Target::Condition,Target::Mizva}){
+     if(T==Target::Condition&&!Found)continue;
+     if(!Input.Moving&&(!Placement.Placed()||Hot==T))Outline(Placement.Socket(T),Hot==T);
+    }
+    if(!Input.Moving||Input.Source!=Placement.Slot){
+     const auto Visible=TreatmentFlaskPosition(Placement,Input,Placement.Slot);
+     DrawFlask(Placement.Slot,Visible.Center,Visible.Diameter,FLinearColor::White);
+    }
+   }
+   if(Input.Moving){
+    for(int32 I=1;I<=FVTAthanorState::LastRackSlot;++I)
+     if(I==Input.Source||!Table.Flasks[I].Filled())Highlight(Input.Socket(I),Input.Target==I);
+    using Target=FVTTreatmentPlacement::ETarget;
+    const bool Found=Eye->Inspection.ShowsSocket();
+    for(auto T:{Target::Condition,Target::Mizva}){
+     if(T==Target::Condition&&!Found)continue;
+     auto Well=Placement.Socket(T);
+     Well.Center.X-=FVTTablePan::Width;
+     Highlight(Well,Placement.Hit(Found)==T);
+    }
+    const auto Ghost=TreatmentFlaskPosition(Placement,Input,Input.Source);
+    DrawFlask(Input.Source,Ghost.Center,Ghost.Diameter,FLinearColor::White);
+   }
+   DrawFlaskHint(true);
    DrawPortrait();
+   DrawDiscard();
    List.PopClip();
    return Layer;
   }
@@ -495,22 +704,6 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
     if(Row!=INDEX_NONE)Vessel(Row,Frame.Cup(I).Center*(1.f-Amount)+Frame.RackCenter(Row)*Amount,132.f-14.f*Amount);
    }
   }
-  auto Highlight=[&](FAthanorFrame::FSocket Socket,bool Hot){
-    TArray<FVector2f> Ring;
-    Ring.Reserve(65);
-    const float Radius=Socket.Diameter*.5f;
-    for(int32 J=0;J<=64;++J){
-     const float Angle=J*(2.f*PI/64.f);
-     Ring.Add(FVector2f(1+FMath::Cos(Angle),1+FMath::Sin(Angle))*Radius);
-    }
-    const auto Shape=Geo(Socket.Center,{Socket.Diameter,Socket.Diameter});
-    auto Stroke=[&](float Width,FLinearColor Tint){
-     FSlateDrawElement::MakeLines(List,++Layer,Shape,Ring,ESlateDrawEffect::None,Tint,true,Width);
-    };
-    Stroke(Hot?22.f:15.f,FLinearColor(1,.32f,.045f,Hot?.19f:.09f));
-    Stroke(Hot?10.f:7.f,FLinearColor(1,.44f,.09f,Hot?.42f:.21f));
-    Stroke(Hot?3.5f:2.f,Hot?FLinearColor(1,.85f,.47f):FLinearColor(1,.55f,.19f,.8f));
-  };
   if(Input.Moving){
    for(int32 I=1;I<=FVTAthanorState::LastRackSlot;++I)
     if(!Table.Flasks[I].Filled())Highlight(Input.Socket(I),Input.Target==I);
@@ -544,50 +737,13 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
    FSlateDrawElement::MakeBox(List,++Layer,Geo(Mid,{Width,70}),&Hint,ESlateDrawEffect::None,FLinearColor(.018f,.011f,.012f,.985f));
    Label(Mid,Text,22,FLinearColor(1,.73f,.37f));
   }
-  if(Input.Hover!=INDEX_NONE||Input.Asking){
-   static const FSlateRoundedBoxBrush PanelBrush(FLinearColor(.018f,.011f,.012f,.985f),9.f,FLinearColor(.49f,.25f,.095f),1.6f);
-   auto Box=[&](FVector2f Pos,FVector2f Size,const FSlateBrush& Brush){
-    FSlateDrawElement::MakeBox(List,++Layer,Geo(Pos,Size),&Brush,ESlateDrawEffect::None,Brush.TintColor.GetSpecifiedColor());
-   };
-   if(Input.Asking){
-    FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(.003f,.002f,.003f,.65f));
-    Box({960,540},{684,234},PanelBrush);
-    Label({960,485},TEXT("Вы хотите удалить готовый состав?"),26,Cream);
-    static const FSlateRoundedBoxBrush Normal(FLinearColor(.094f,.018f,.013f),37.f,FLinearColor(.46f,.23f,.08f),2.f);
-    static const FSlateRoundedBoxBrush Selected(FLinearColor(.22f,.053f,.023f),37.f,FLinearColor(1,.61f,.22f),3.f);
-    for(int32 I=0;I<2;++I){
-     const auto Pos=Input.Button(I);
-     Box(Pos,{74,74},(Input.Hot==INDEX_NONE?Input.Focus:Input.Hot)==I?Selected:Normal);
-     auto Mark=[&](TArray<FVector2f> Points){
-      FSlateDrawElement::MakeLines(List,++Layer,Geo(Pos,{36,36}),Points,ESlateDrawEffect::None,Cream,true,3.f);
-     };
-     if(I==0)Mark({{4,18},{13,27},{32,7}});
-     else{Mark({{7,7},{29,29}});Mark({{7,29},{29,7}});}
-    }
-   }else{
-    const auto& Flask=Table.Flasks[Input.Hover];
-    const auto Slot=Input.Socket(Input.Hover);
-    const TCHAR* Names[]={TEXT("Соль"),TEXT("Сера"),TEXT("Аурипигмент"),TEXT("Ртуть"),TEXT("Сурьма")};
-    const uint8 Mask=Flask.Recipe.MixtureMask();
-    TArray<FString> Lines;
-    FString Line;
-    const FSlateFontInfo Face(Font,19);
-    for(int32 I=0;I<5;++I){
-     if(!(Mask&static_cast<uint8>(VTReagentRows[I].Reagent)))continue;
-     const FString Next=Line.IsEmpty()?FString(Names[I]):Line+TEXT(" · ")+Names[I];
-     if(Measure->Measure(Next,Face).X>336){Lines.Add(Line);Line=Names[I];}
-     else Line=Next;
-    }
-    Lines.Add(Line);
-    const float Height=112.f+34.f*(Lines.Num()-1);
-    const FVector2f Mid=Slot.Center+FVector2f(Slot.Diameter*.5f+213.f,0);
-    Box(Mid,{392,Height},PanelBrush);
-    const auto Top=Mid-FVector2f(0,Height*.5f);
-    Label(Top+FVector2f(0,30),FString::Printf(TEXT("Состав · Огонь %s"),VTHeatNames[Flask.Heat-1]),20,FLinearColor(1,.57f,.23f));
-    FSlateDrawElement::MakeBox(List,++Layer,Geo(Top+FVector2f(0,55),{326,1}),White,ESlateDrawEffect::None,Copper);
-    for(int32 I=0;I<Lines.Num();++I)Label(Top+FVector2f(0,80+34*I),Lines[I],19,Cream);
-   }
+  if(Input.Asking){
+   DrawPortrait();
+   DrawDiscard();
+   List.PopClip();
+   return Layer;
   }
+  if(Input.Hover!=INDEX_NONE)DrawFlaskHint(false);
 
  }
  DrawPortrait();
@@ -616,7 +772,8 @@ void UVTWorkshopRoot::PaintTreatmentHelp(const FGeometry& G,FSlateWindowElementL
  };
  const FLinearColor Cream=FLinearColor::FromSRGBColor(FColor(248,230,200));
  const FLinearColor Copper=FLinearColor::FromSRGBColor(FColor(237,196,134));
- const float Alpha=.7f+.3f*Help.Hover,Light=1.f+.15f*Help.Hover;
+ const float RulesHover=Help.Open?0.f:Help.Hover;
+ const float Alpha=.7f+.3f*RulesHover,Light=1.f+.15f*RulesHover;
  if(TreatmentRulesButton.GetResourceObject())
   FSlateDrawElement::MakeBox(List,++Layer,Geo(Help.Center(),Help.Size()),&TreatmentRulesButton,ESlateDrawEffect::None,FLinearColor(Light,Light,Light,Alpha));
  Text({398.67f,76},TEXT("?"),24,Copper.CopyWithNewOpacity(Alpha),30);
@@ -626,22 +783,101 @@ void UVTWorkshopRoot::PaintTreatmentHelp(const FGeometry& G,FSlateWindowElementL
  const auto Panel=Geo({960,540},{1050,1008});
  FSlateDrawElement::MakeBox(List,++Layer,Panel,TreatmentRecord.GetResourceObject()?&TreatmentRecord:White,ESlateDrawEffect::None,
   TreatmentRecord.GetResourceObject()?FLinearColor::White:FLinearColor(.01f,.015f,.02f));
- Text({960,106},TEXT("П А М Я Т К А   А Л Х И М И К А"),15,Copper,500);
- Text({960,154},TEXT("Правила лечения"),36,Cream,650);
+ auto IngredientsFor=[](const FVTExperimentRecord& Entry){
+  const uint8 Mask=Entry.Mixture.Recipe.MixtureMask();
+  TArray<FString> Ingredients;
+  for(int32 J=0;J<UE_ARRAY_COUNT(VTReagentRows);++J)
+   if(Mask&static_cast<uint8>(VTReagentRows[J].Reagent))Ingredients.Emplace(VTSubstanceNames[J]);
+  return FString::Join(Ingredients,TEXT(" + "));
+ };
+ auto Reaction=[&](const FString& Str,float Y,int32 Pt,float Width){
+  TArray<FString> Words,Lines;
+  Str.ParseIntoArrayWS(Words);
+  const FSlateFontInfo Face(Body,Pt);
+  FString Line;
+  for(const FString& Word:Words){
+   const FString Next=Line.IsEmpty()?Word:Line+TEXT(" ")+Word;
+   if(!Line.IsEmpty()&&Measure->Measure(Next,Face).X>Width){Lines.Add(Line);Line=Word;}
+   else Line=Next;
+  }
+  if(!Line.IsEmpty())Lines.Add(Line);
+  const float Step=Pt*1.72f;
+  for(int32 I=0;I<Lines.Num();++I)Text({960,Y+(I-(Lines.Num()-1)*.5f)*Step},*Lines[I],Pt,Cream,Width,true);
+ };
+ if(Help.FeedbackId.IsValid()){
+  const auto* Session=Eye.AthanorSession();
+  const auto* Patient=Session?Session->CurrentTreatment():nullptr;
+  const auto* Visit=Session?Session->Visits().Current():nullptr;
+  if(!Visit||!Patient||Patient->Experiments.IsEmpty())return;
+  const auto& Entry=Patient->Experiments.Last();
+  if(Entry.RequestId!=Help.FeedbackId)return;
+  const bool Probe=Entry.Forecast.IsSet();
+  const auto& Mix=Entry.Mixture;
+  Text({960,151},Probe?TEXT("МАЛАЯ ПРОБА"):TEXT("РЕЗУЛЬТАТ ЛЕЧЕНИЯ"),18,Copper,630,true);
+  Text({960,224},*FString::Printf(TEXT("%s   ·   %s"),UTF8_TO_TCHAR(Visit->Name),*Entry.TargetLabel()),34,Cream,775);
+  Text({960,292},*FString::Printf(TEXT("%s    ·    Огонь %s"),*IngredientsFor(Entry),VTHeatNames[Mix.Heat-1]),21,Copper,810,true);
+  for(float Y:{351.f,610.f})FSlateDrawElement::MakeBox(List,++Layer,Geo({960,Y},{800,1}),White,ESlateDrawEffect::None,Copper.CopyWithNewOpacity(.55f));
+  Text({960,Probe?476.f:410.f},*Entry.OutcomeLabel(),Probe?48:36,Cream,810);
+  if(!Probe)Reaction(Entry.Reaction,518,21,795);
+  const int32 Delta=Entry.MizvaAfter-Entry.MizvaBefore;
+  const FString ChangeText=Delta?FString::Printf(TEXT("Мизва %d → %d  (%+d)   ·   %s"),Entry.MizvaBefore,Entry.MizvaAfter,Delta,
+    Delta>0?TEXT("повысилась"):TEXT("снизилась")):FString::Printf(TEXT("Мизва %d   ·   без изменений"),Entry.MizvaAfter);
+  Text({960,668},*ChangeText,23,Cream,810,true);
+  Text({960,732},*FString::Printf(TEXT("Применение    ·    Благодать %+d    ·    Остатки 0"),Entry.GraceAfter-Entry.GraceBefore),18,Copper,800,true);
+  if(Probe)Text({960,776},Mix.bFreeProbe?TEXT("Нагрев по купону    ·    Благодать 0    ·    Остатки 0"):TEXT("Нагрев    ·    Благодать +1    ·    Остатки +1"),16,Cream,790,true);
+  if(Help.FinalReaction)
+   Text(Help.Review(),TEXT("Наблюдения"),23,Eye.AthanorHover==Help.Journal?Cream:Copper,270);
+  TreatmentContinue.PaintContinue(List,Layer,Geo(Help.Proceed(),Help.ProceedSize()),1.f,Help.Hover);
+  return;
+ }
+ Text({960,106},Help.ViewingJournal?TEXT("Ж У Р Н А Л   А Л Х И М И К А"):TEXT("П А М Я Т К А   А Л Х И М И К А"),15,Copper,500);
+ Text({960,154},Help.ViewingJournal?TEXT("Наблюдения"):TEXT("Правила лечения"),36,Cream,650);
  const bool Hot=Eye.AthanorHover==Help.Close;
  static const FSlateRoundedBoxBrush CloseRing(FLinearColor(.01f,.015f,.02f),26.f,FLinearColor(.76f,.45f,.19f),1.5f);
  FSlateDrawElement::MakeBox(List,++Layer,Geo(Help.Dismiss(),{52,52}),&CloseRing,ESlateDrawEffect::None,FLinearColor::White);
  Text(Help.Dismiss(),TEXT("×"),25,Hot?FLinearColor::White:Copper,35,true);
+ if(Help.ViewingJournal){
+  const auto* Session=Eye.AthanorSession();
+  const auto* Patient=Session?Session->CurrentTreatment():nullptr;
+  const int32 Count=Patient?Patient->Experiments.Num():0;
+  if(!Count){
+   Text({960,500},TEXT("Опыта ещё не было"),31,Cream,810);
+   Text({960,556},TEXT("Здесь появятся записи после применения состава."),19,Copper,810,true);
+  }
+  for(int32 Row=0;Row<Help.PageSize;++Row){
+   const int32 I=Count-1-Help.Page*Help.PageSize-Row;
+   if(I<0)break;
+   const auto& Entry=Patient->Experiments[I];
+   const FString Target=Entry.TargetLabel();
+   const TCHAR* Heat=Entry.Mixture.Heat==1?TEXT("I · Малая проба"):Entry.Mixture.Heat==2?TEXT("II · Обычное воздействие"):TEXT("III · Глубокое воздействие");
+   const float Y=222+167.f*Row;
+   FSlateDrawElement::MakeBox(List,++Layer,Geo({960,Y-34},{850,1}),White,ESlateDrawEffect::None,Copper.CopyWithNewOpacity(.43f));
+   Text({960,Y},*FString::Printf(TEXT("Опыт %d    ·    %s"),I+1,Heat),22,Copper,820);
+   Text({960,Y+32},*IngredientsFor(Entry),20,Cream,820);
+   Text({960,Y+63},*FString::Printf(TEXT("%s    ·    %s    ·    %s"),*Target,*Entry.OutcomeLabel(),*Entry.MizvaLabel()),16,Copper,820,true);
+   if(!Entry.Forecast.IsSet())Reaction(Entry.Reaction,Y+105,14,840);
+  }
+  const int32 Last=Help.LastPage(Count);
+  if(Last){
+   Text({960,914},*FString::Printf(TEXT("%d / %d"),Help.Page+1,Last+1),20,Cream,160,true);
+   for(int32 Action:{Help.Newer,Help.Older}){
+    if(Action==Help.Newer?Help.Page==0:Help.Page==Last)continue;
+    Text(Help.Turn(Action),Action==Help.Newer?TEXT("← Новее"):TEXT("Ранее →"),23,Eye.AthanorHover==Action?Cream:Copper,203);
+   }
+  }
+  Text({960,981},TEXT("Esc   ·   Закрыть"),17,Copper,380);
+  return;
+ }
  struct FRule {const TCHAR* Heading;const TCHAR* First;const TCHAR* Second;};
  static const FRule Rules[]={
   {TEXT("01   ·   Осмотр"),TEXT("Выберите область и осмотрите точку на фигуре или в списке."),
    TEXT("Заключение появится в листе осмотра. У нарушения откроется гнездо.")},
   {TEXT("02   ·   Применение"),TEXT("Перенесите колбу в гнездо и нажмите «Применить». Для переноса"),
-   TEXT("ртутью выберите другую точку Духа. У Мизвы своё гнездо.")},
+   TEXT("ртутью выберите другую точку той же области. У Мизвы своё гнездо.")},
   {TEXT("03   ·   Атанор"),TEXT("Разложите вещества по чашам и выберите огонь. Перенесите состав"),
    TEXT("из центра на стойку слева. При лечении она окажется справа.")},
-  {TEXT("04   ·   Глубина воздействия"),TEXT("I — малая проба. Она даёт прогноз без изменения состояния пациента."),
-   TEXT("II — обычное воздействие. III — глубокое. Даже проба расходует колбу.")},
+  {TEXT("04   ·   Глубина воздействия"),TEXT("I — малая проба. Пациент не изменится, колба израсходуется."),
+   TEXT("II — обычное воздействие. III — глубокое. Проба не предсказывает избыток глубины.")},
   {TEXT("05   ·   Благодать и Мизва"),TEXT("Нагрев даёт +1, +2 или +3 Благодати. При 15 сразу наступает Отрешение."),
    TEXT("Полный успех на II или III снижает её на 1. При Мизве 0 пациент погибает.")},
   {TEXT("06   ·   Пробы и хранение"),TEXT("Проба даёт 1 Остаток. С купоном — ни Остатка, ни Благодати."),
@@ -730,9 +966,238 @@ bool ALavkaEye::PreviewTreatment(UVTRunSession* Session){
   return false;
  }
  UE_LOG(LogTemp,Display,TEXT("VT_TABLE_POINTER_OK"));
+ if(FParse::Param(FCommandLine::Get(),TEXT("VTTestPlacement"))){
+  auto Test=[&](){
+   using Target=FVTTreatmentPlacement::ETarget;
+   if(!Switch(1074,760))return false;
+   for(int32 I=1;I<=3;++I)
+    if(!Session->TrySetCup(0,VTReagentRows[I-1].Reagent)||!Session->TryRecordCompound(I)||!Session->TryStoreCompound(I))return false;
+   const auto Before=Session->Athanor();
+   const int32 Grace=Session->GetGrace();
+   if(!Switch(1074,760))return false;
+   const FAthanorFrame Frame(1074,760);
+   auto Send=[&](FVector2f P,bool Press,bool Release){
+    HandleTablePointer(FVector2D(Frame.Origin+P*Frame.Scale),Press,Release,false,1074,760);
+   };
+   auto Click=[&](FVector2f P){Send(P,true,false);Send(P,false,true);};
+   auto Rack=[](int32 I){return FVector2f(1775,476+165*(I-1));};
+   auto DragFlask=[&](int32 I,FVector2f P){
+    Send(Rack(I),true,false);Send(P,false,false);Send(P,false,true);
+   };
+   const FVector2f Well=FVector2f(1096,227)*(4.f/3.f),Mizva=FVector2f(401,698)*(4.f/3.f);
+   auto Move=[&](FVector2f From,FVector2f To){
+    Send(From,true,false);Send(To,false,false);Send(To,false,true);
+   };
+   const auto Confirm=FlaskInput.Button(0),Cancel=FlaskInput.Button(1);
+   const FVector2f Desk(800,600);
+   DragFlask(1,Well);
+   if(Placement.Active()||!FlaskInput.Asking)return false;
+   Click(Cancel);
+   Click(FVector2f(128,308)*(4.f/3.f));
+   Click(FVector2f(344,234)*(4.f/3.f));
+   if(!Inspection.ShowsSocket())return false;
+   for(int32 I=1;I<=3;++I){
+    Click(Rack(I));Click(Well);
+    if(Placement.Target!=Target::Condition||Placement.Id!=Before.Flasks[I].Id)return false;
+    Click(Well);
+    if(Placement.Target!=Target::Condition)return false;
+    Move(Well,Rack(I%3+1));
+    if(Placement.Target!=Target::Condition||FlaskInput.Asking)return false;
+    Move(Well,Rack(I));
+    if(Placement.Active()||FlaskInput.Asking)return false;
+    Click(Rack(I));
+    Click(Mizva);
+    if(Placement.Target!=Target::Mizva)return false;
+    DragFlask(I%3+1,Well);
+    if(Placement.Target!=Target::Condition||Placement.Slot!=I%3+1)return false;
+    DragFlask(I,Mizva);
+    if(Placement.Target!=Target::Mizva||Placement.Slot!=I)return false;
+    Click(Mizva);
+    if(Placement.Target!=Target::Mizva)return false;
+    Move(Mizva,Desk);
+    if(!FlaskInput.Asking||FlaskInput.Focus!=1)return false;
+    Click(Cancel);
+    if(Placement.Target!=Target::Mizva||FlaskInput.Active())return false;
+    Move(Mizva,Rack(I));
+    if(Placement.Active())return false;
+   }
+   // Retina screenshot, viewport at (170,354) with horizontal letterboxing.
+   auto Pixel=[&](int32 X,int32 Y,bool Press,bool Release){
+    HandleTablePointer(FVector2D(X-170,Y-354),Press,Release,false,2148,1520);
+   };
+   auto VisibleAt=[&](int32 X,int32 Y){
+    const FAthanorFrame Screen(2148,1520);
+    const auto S=TreatmentFlaskPosition(Placement,FlaskInput,2);
+    const auto PixelCenter=Screen.Origin+(S.Center+FVector2f(FVTTablePan::Width,0))*Screen.Scale;
+    return (FlaskInput.Moving?FlaskInput.Source==2:Placement.Matches(Session->Athanor())&&Placement.Slot==2)&&
+     (PixelCenter-FVector2f(X-170,Y-354)).SizeSquared()<9.f;
+   };
+   Pixel(2156,1226,true,false);Pixel(2163,1226,false,true);
+   if(!VisibleAt(2156,1226))return false;
+   Pixel(1805,847,true,false);Pixel(1805,847,false,true);
+   if(!VisibleAt(1805,847))return false;
+   Pixel(1805,847,true,false);Pixel(1805,847,false,true);
+   Pixel(1805,847,true,false);Pixel(1400,1300,false,false);
+   if(!VisibleAt(1400,1300))return false;
+   Pixel(768,1550,false,true);
+   if(!VisibleAt(768,1550))return false;
+   Pixel(768,1550,true,false);Pixel(768,1550,false,true);
+   DragFlask(1,Well);
+   Click(FVector2f(344,186)*(4.f/3.f));
+   if(Placement.Placed()||Inspection.ShowsSocket())return false;
+   Click(Mizva);
+   if(!Placement.Placed()||!Switch(1074,760)||Placement.Active()||!Switch(1074,760))return false;
+   for(int32 I=1;I<=3;++I)if(Session->Athanor().Flasks[I].Id!=Before.Flasks[I].Id)return false;
+   const auto& Flasks=Session->Athanor().Flasks;
+   DragFlask(3,Desk);
+   if(!FlaskInput.Asking||!Flasks[3].Filled())return false;
+   Click(Confirm);
+   if(Flasks[3].Filled()||FlaskInput.Active())return false;
+   DragFlask(1,Mizva);
+   Move(Mizva,Rack(3));
+   if(Placement.Active()||Flasks[1].Filled()||Flasks[3].Id!=Before.Flasks[1].Id)return false;
+   DragFlask(3,Rack(1));
+   if(Flasks[3].Filled()||Flasks[1].Id!=Before.Flasks[1].Id)return false;
+   DragFlask(2,Mizva);
+   HandleTablePointer(FVector2D(Frame.Origin+Mizva*Frame.Scale),false,false,true,1074,760);
+   if(!FlaskInput.Asking)return false;
+   Click(Cancel);
+   Move(Mizva,Desk);
+   if(!FlaskInput.Asking||!Placement.Placed())return false;
+   Click(Confirm);
+   if(Flasks[2].Filled()||Placement.Active()||!Switch(1074,760)||Flasks[2].Filled()||!Switch(1074,760))return false;
+   if(Session->GetGrace()!=Grace||Session->GetResidue()!=Before.Residue||!Session->CurrentTreatment()->Experiments.IsEmpty())return false;
+   const FVector2f Journal=FVector2f(1027,586)*(4.f/3.f);
+   Click(Journal);
+   if(!TreatmentHelp.ViewingJournal||!TreatmentHelp.Open)return false;
+   Click(TreatmentHelp.Dismiss());
+   if(TreatmentHelp.Open)return false;
+   const FVector2f Apply=FVector2f(676,612.5f)*(4.f/3.f);
+   Click(Apply);
+   if(!Flasks[1].Filled())return false;
+   DragFlask(1,Mizva);
+   Click(Journal);
+   Click(Apply);
+   if(!TreatmentHelp.ViewingJournal||!Placement.Placed()||!Flasks[1].Filled())return false;
+   Click(TreatmentHelp.Dismiss());
+   Click(Apply);Click(Apply);
+   if(!TreatmentHelp.FeedbackId.IsValid())return false;
+   Click(Journal);
+   if(!TreatmentHelp.FeedbackId.IsValid()||TreatmentHelp.ViewingJournal)return false;
+   Click(TreatmentHelp.Proceed());
+   if(TreatmentHelp.Open||FeedbackPulse<=0)return false;
+   if(Flasks[1].Filled()||Placement.Active()||Session->CurrentTreatment()->Experiments.Num()!=1)return false;
+   Click(Journal);
+   if(!TreatmentHelp.ViewingJournal||Session->CurrentTreatment()->Experiments.Num()!=1)return false;
+   Click(TreatmentHelp.Dismiss());
+   if(TreatmentHelp.Open||Session->CurrentTreatment()->Experiments.Num()!=1)return false;
+   FVTTreatmentHelp Pages;
+   Pages.Consume(Pages.Journal);
+   for(int32 I=0;I<3;++I)Pages.Consume(Pages.Hit(Pages.Turn(Pages.Older)),9);
+   if(Pages.Page!=2)return false;
+   Pages.Consume(Pages.Hit(Pages.Turn(Pages.Newer)),9);
+   if(Pages.Page!=1)return false;
+   UE_LOG(LogTemp,Display,TEXT("VT_JOURNAL_OK"));
+   UE_LOG(LogTemp,Display,TEXT("VT_APPLY_MIZVA_OK"));
+   const FGuid FirstExperiment=Session->CurrentTreatment()->Experiments[0].RequestId;
+   if(!Switch(1074,760)||!Switch(1074,760))return false;
+   Click(Journal);
+   const auto& Reopened=Session->CurrentTreatment()->Experiments;
+   if(!TreatmentHelp.ViewingJournal||Reopened.Num()!=1||Reopened[0].RequestId!=FirstExperiment)return false;
+   Click(TreatmentHelp.Dismiss());
+   auto CheckFreshJournal=[&](FName VisitId){
+    if(!Session->AdvanceReception(30)||!Session->TryInviteVisitor()||!Session->OpenAthanor())return false;
+    NavigateTable(FAthanorFrame::SwitchButton);
+    TablePan.Advance(FVTTablePan::Duration);
+    if(!InTreatment()||TreatmentHelp.Open)return false;
+    Click(Journal);
+    const auto* CurrentPatient=Session->CurrentTreatment();
+    if(!TreatmentHelp.ViewingJournal||TreatmentHelp.Page!=0||!CurrentPatient||
+       CurrentPatient->VisitId!=VisitId||!CurrentPatient->Experiments.IsEmpty())return false;
+    Click(TreatmentHelp.Dismiss());
+    return !TreatmentHelp.Open;
+   };
+   auto FinishVisit=[&](){
+    return Session->CloseTreatment(FVTVisitQueue::EPhase::Talking)&&Session->TryEndVisit();
+   };
+   if(!FinishVisit()||!CheckFreshJournal(TEXT("B1"))||!FinishVisit())return false;
+   for(int32 Day=1;Day<3;++Day)
+    if(!Session->TryRest()||!Session->TryFinishOfferings()||!Session->TryCompleteNightmare())return false;
+   if(!FVTVisitFixture::Lloys(Session,true)||!Session->AdvanceReception(30)||!Session->TryInviteVisitor()||!Session->OpenAthanor()||
+      !Session->TrySetCup(0,EVTReagent::Hg)||!Session->TryRecordCompound(2)||!Session->TryStoreCompound(1))return false;
+   NavigateTable(FAthanorFrame::SwitchButton);
+   TablePan.Advance(FVTTablePan::Duration);
+   Click(FVector2f(128,407)*(4.f/3.f));
+   Click(FVector2f(344,186)*(4.f/3.f));
+   DragFlask(1,Well);
+   Click(Apply);
+   if(!Placement.bPrompt||!Flasks[1].Filled())return false;
+   Click(FVector2f(344,330)*(4.f/3.f));
+   if(Placement.Destination==INDEX_NONE)return false;
+   Placement.CancelStep();
+   if(!Placement.Placed()||Placement.Destination!=INDEX_NONE||!Flasks[1].Filled())return false;
+   Click(FVector2f(676,233.94f)*(4.f/3.f));
+   Click(Apply);
+   const auto& History=Session->CurrentTreatment()->Experiments;
+   if(Flasks[1].Filled()||History.Num()!=1||History[0].SourceParameterId!=TEXT("Memory")||
+      History[0].DestinationParameterId!=TEXT("Sleep")||History[0].ResultId!=TEXT("MizvaBlocked")||
+      History[0].MizvaBefore!=2||History[0].MizvaAfter!=1||Inspection.View.Mizva!=1||Inspection.View.Count(EVTDomain::Spirit)!=1)return false;
+   if(TreatmentHelp.FeedbackId!=History.Last().RequestId||History.Last().Reaction.IsEmpty())return false;
+   Click(TreatmentHelp.Proceed());
+   if(TreatmentHelp.Open||History.Num()!=1)return false;
+   UE_LOG(LogTemp,Display,TEXT("VT_FEEDBACK_POINTER_OK"));
+   // Returning Tomas starts a fresh visit, even though he had an experiment on day one.
+   if(!FinishVisit()||!CheckFreshJournal(TEXT("T3")))return false;
+   UE_LOG(LogTemp,Display,TEXT("VT_JOURNAL_VISITS_OK T1=1 reopened=1 B1=0 M3=1 T3=0"));
+   // SC-20: final reaction -> review journal -> final reaction -> workshop.
+   const int32 CountBefore=Session->GetCuredPatients();
+   for(int32 I=0;I<2;++I){
+    if(!Switch(1074,760)||!Session->TrySetCup(0,EVTReagent::S)||
+       !Session->TryRecordCompound(2)||!Session->TryStoreCompound(1)||!Switch(1074,760))return false;
+    DragFlask(1,Mizva);
+    Click(Apply);
+    if(!TreatmentHelp.FeedbackId.IsValid()||TreatmentHelp.FinalReaction!=(I==1))return false;
+    if(I==0)Click(TreatmentHelp.Proceed());
+   }
+   if(Session->CurrentTreatment()->Status!=EVTVisitStatus::Lost)return false;
+   Click(TreatmentHelp.Review());
+   if(!TreatmentHelp.ViewingJournal||Session->CurrentTreatment()->Experiments.Num()!=2)return false;
+   Click(TreatmentHelp.Dismiss());
+   if(!TreatmentHelp.FinalReaction||TreatmentHelp.ViewingJournal)return false;
+   Click(TreatmentHelp.Proceed());
+   if(AtTable()||InDialogue()||TreatmentHelp.Open||Session->CurrentTreatment()||
+      Session->Visits().Phase!=FVTVisitQueue::EPhase::Free||Session->GetCuredPatients()!=CountBefore||
+      Session->TryEndVisit()||!Session->CanRest())return false;
+   UE_LOG(LogTemp,Display,TEXT("VT_LOST_POINTER_OK"));
+   return true;
+  };
+  if(!Test()){UE_LOG(LogTemp,Error,TEXT("VT_PLACEMENT_FAILED"));return false;}
+  UE_LOG(LogTemp,Display,TEXT("VT_PLACEMENT_OK"));
+ }
  return true;
 }
+static bool CheckSharedRack(){
+ auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
+ S->CreateNewRun();
+ if(!S->TryCompleteIntro()||!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor())return false;
+ const auto& Table=S->Athanor();
+ const FVector2f Offset(FVTTablePan::Width,0);
+ auto Hit=[&](int32 I){return TreatmentRackHit(Table,FVTFlaskInput::Socket(I).Center+Offset);};
+ for(int32 I=1;I<=3;++I){
+  if(Hit(I)!=INDEX_NONE||!S->TrySetCup(0,VTReagentRows[I-1].Reagent)||!S->TryRecordCompound(I))return false;
+  const auto Made=Table.Flasks[0];
+  if(!S->OpenTreatment()||Hit(0)!=INDEX_NONE||S->TryStoreCompound(I)||
+     !S->CloseTreatment(FVTVisitQueue::EPhase::Athanor)||!S->TryStoreCompound(I)||
+     !S->OpenTreatment()||Hit(I)!=I||Table.Flasks[I].Id!=Made.Id||Table.Flasks[I].Heat!=I||
+     Table.Flasks[I].Recipe.MixtureMask()!=Made.Recipe.MixtureMask()||S->TryDiscardCompound(0,Made.Id)||
+     !S->CloseTreatment(FVTVisitQueue::EPhase::Athanor))return false;
+ }
+ if(!S->OpenTreatment())return false;
+ for(int32 I=1;I<=3;++I)if(Hit(I)!=I||Table.Flasks[I].Heat!=I)return false;
+ return TreatmentRackHit(Table,FAthanorFrame::Storage(0).Center)==INDEX_NONE;
+}
 static bool CheckTableNavigation(){
+ if(!CheckSharedRack())return false;
  FSlateBrush HelpButton,Record;
  LoadTreatmentHelp(HelpButton,Record);
  if(!HelpButton.GetResourceObject()||!Record.GetResourceObject())return false;

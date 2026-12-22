@@ -34,6 +34,7 @@ public:
  bool TryCompleteIntro();
  bool TryCompleteNightmare();
  const FVTVisitQueue& Visits()const{return Queue;}
+ const FVTVisit* CurrentDialogue()const;
  bool AdvanceReception(double Seconds){return !IsDreaming()&&Queue.Advance(Seconds);}
  bool TryInviteVisitor();
  const FVTTreatmentState* TreatmentFor(FName VisitId)const{return Treatments.Find(VisitId);}
@@ -41,6 +42,7 @@ public:
   return Queue.Phase==FVTVisitQueue::EPhase::Finished?nullptr:TreatmentFor(Table.VisitId);
  }
  FVTInspectionView InspectionView()const;
+ bool TryApplyCompound(const FVTApplyRequest& Request);
  bool TryInspect(const FVTInspectionRequest& Request);
  const FVTAthanorState& Athanor()const{return Table;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 GetResidue()const{return Table.Residue;}
@@ -53,7 +55,8 @@ public:
  UFUNCTION(BlueprintPure,Category="VT|Offerings") int32 GetTomorrowProbeCount()const{return Queue.Day<3?CountProbes(Queue.Day+1):0;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 GetFreeProbeCount()const{return CountProbes(Queue.Day);}
  bool IsReagentUnlocked(EVTReagent R)const{
-  for(const auto& Row:VTReagentRows)if(Row.Reagent==R)return Queue.Day>=Row.UnlockDay;
+  for(const auto& Row:VTReagentRows)if(Row.Reagent==R)
+   return Queue.Day>=Row.UnlockDay&&(R!=EVTReagent::Sb||VisitCompleted(TEXT("L3")));
   return false;
  }
  bool IsOnRack(EVTReagent R)const{
@@ -69,15 +72,22 @@ public:
  // Storage fixtures, without gameplay costs.
  bool TryRecordCompound(int32 Heat){return Queue.InAthanor()&&Table.RecordResult(Heat);}
 #endif
- bool TryMoveCompound(int32 From,int32 Slot,uint64 Id){return Queue.InAthanor()&&Table.MoveFlask(From,Slot,Id);}
+ bool TryMoveCompound(int32 From,int32 Slot,uint64 Id){return (Queue.InAthanor()||(Queue.InTreatment()&&From>0))&&Table.MoveFlask(From,Slot,Id);}
  bool TryStoreCompound(int32 Slot){return Queue.InAthanor()&&Table.Store(Slot);}
- bool TryDiscardCompound(int32 Slot,uint64 ConfirmedId){return Queue.InAthanor()&&Table.Discard(Slot,ConfirmedId);}
- bool OpenAthanor(){return !IsDreaming()&&Queue.OpenAthanor();}
+ bool TryDiscardCompound(int32 Slot,uint64 ConfirmedId){return (Queue.InAthanor()||(Queue.InTreatment()&&Slot>0))&&Table.Discard(Slot,ConfirmedId);}
+ bool IsGuestDialogue()const{
+  const auto* Visit=CurrentTreatment();
+  return Queue.Phase==FVTVisitQueue::EPhase::Talking&&Visit&&!Visit->IsPatient();
+ }
+ bool OpenAthanor(){return !IsDreaming()&&!IsGuestDialogue()&&Queue.OpenAthanor();}
  bool CloseAthanor(bool ToWorkshop){return Queue.CloseAthanor(ToWorkshop);}
  // Screen changes retain the same admission, inspection token and shared rack.
  bool CanOpenTreatment()const{return Queue.InAthanor()&&CanInspect();}
  bool OpenTreatment(){return CanOpenTreatment()&&Queue.OpenTreatment();}
- bool CloseTreatment(FVTVisitQueue::EPhase Destination){return Queue.CloseTreatment(Destination);}
+ bool CloseTreatment(FVTVisitQueue::EPhase Destination){
+  const auto* State=CurrentTreatment();
+  return State&&State->Status!=EVTVisitStatus::Lost&&Queue.CloseTreatment(Destination);
+ }
  bool TryEndVisit();
  bool SetTalking(bool Talking){return Talking?Queue.Resume():Queue.StepAway();}
  bool TryRest();
@@ -99,6 +109,7 @@ private:
  FVTAthanorState Table;
  TMap<FName,FVTTreatmentState> Treatments;
  FGuid InspectionVisitToken;
+ bool VisitCompleted(FName Id)const;
  bool CanInspect()const;
  int32 CountProbes(int32 Day)const;
  TArray<FVTProbeCoupon> Coupons;
@@ -111,6 +122,7 @@ private:
  friend bool VTCheckProbeCoupons();
  friend bool VTCheckOfferings();
  friend bool VTCheckVisitPersistence();
+ friend struct FVTVisitFixture;
 #endif
  int32 Remaining=0;
  UPROPERTY(Transient) int32 Grace=0;

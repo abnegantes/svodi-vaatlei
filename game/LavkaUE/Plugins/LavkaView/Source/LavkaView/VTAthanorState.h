@@ -28,6 +28,7 @@ struct FVTCompound {
  FVTCupLayout Recipe;
  uint8 Heat=0;
  uint64 Id=0;
+ bool bFreeProbe=false;
  bool Filled()const{return Id!=0;}
 };
 
@@ -64,7 +65,7 @@ struct FVTAthanorState {
  }
  bool RecordResult(int32 Heat,bool Free=false){
   if(!CanRecordResult(Heat,Free))return false;
-  Flasks[Center]={Draft,static_cast<uint8>(Heat),NextId++};
+  Flasks[Center]={Draft,static_cast<uint8>(Heat),NextId++,Free};
   if(Heat==1&&!Free)++Residue;
   Draft=FVTCupLayout{};
   return true;

@@ -1,4 +1,5 @@
 #include "VTRunSession.h"
+#include "VTVisitFixture.h"
 #if WITH_EDITOR
 #include "Engine/GameInstance.h"
 #include "VTAthanorDrag.h"
@@ -76,7 +77,7 @@ bool VTCheckAthanorStorage(){
  S->CreateNewRun();
  if(!S->TryCompleteIntro()||!Admit(TEXT("T1"))||!CheckDrag(3)||!Goodbye()||!Night())return false;
  if(!Admit(TEXT("V2"))||!CheckDrag(4)||!Goodbye()||!Night())return false;
- if(!Admit(TEXT("M3"))||!CheckDrag(5))return false;
+ if(!FVTVisitFixture::Lloys(S,true)||!Admit(TEXT("M3"))||!CheckDrag(5))return false;
  if(S->TryIgnite(1)||!S->TrySetCup(4,R::Sal)||!S->TrySetCup(1,R::S))return false;
  if(!S->CloseAthanor(true)||S->TryIgnite(1)||!S->SetTalking(true)||!S->OpenAthanor())return false;
  if(!S->TryIgnite(1)||S->TryIgnite(1)||S->GetGrace()!=1||T.Residue!=1||T.Draft.MixtureMask())return false;
@@ -131,7 +132,7 @@ bool VTCheckAthanorStorage(){
  if(!Goodbye()||T.Draft.MixtureMask()||!T.VisitId.IsNone()||!Night()||!Admit(TEXT("V2"))||!CheckRack(4))return false;
  if(T.Flasks[2].Recipe.MixtureMask()!=18||T.Flasks[2].Recipe.Cups[4]!=R::Sal||T.Flasks[2].Heat!=1)return false;
  if(!S->TrySetCup(3,R::Sal)||!S->TryRecordCompound(3)||!Goodbye()||!Night())return false;
- if(!Admit(TEXT("M3"))||!CheckRack(5)||!Goodbye()||!Admit(TEXT("T3")))return false;
+ if(!FVTVisitFixture::Lloys(S,true)||!Admit(TEXT("M3"))||!CheckRack(5)||!Goodbye()||!Admit(TEXT("T3")))return false;
  if(T.Flasks[0].Heat!=3||T.Flasks[1].Id!=Second||T.Flasks[2].Id!=First||S->GetResidue()!=1)return false;
  if(!S->TryStoreCompound(3)||!S->TrySetCup(0,R::S)||S->TryIgnite(1)||S->TryIgnite(2)||S->TryIgnite(3)||S->TryRecordCompound(1))return false;
  if(S->TryDiscardCompound(2,Second)||!S->TryDiscardCompound(2,First)||S->GetResidue()!=1)return false;

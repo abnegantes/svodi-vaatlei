@@ -49,7 +49,7 @@ struct FVTTreatmentDecor {
  int32 Layer;
  static void PrepareFigure(TArray<FSlateBrush>& Brushes);
  static void PaintFigure(const FGeometry& G,FSlateWindowElementList& List,int32& Layer,
-  const TArray<FSlateBrush>& Brushes,FVector2f Origin,float FrameScale,const FVTInspectionSelection& Selection,int32 Hovered);
+  const TArray<FSlateBrush>& Brushes,FVector2f Origin,float FrameScale,const FVTInspectionSelection& Selection,int32 Hovered,int32 Destination);
  void Form()const;
  void Section(float CenterX)const;
  void Indicator(const FVTTreatmentAnchor& Anchor,bool Active,bool Source=false,bool Connect=true)const;

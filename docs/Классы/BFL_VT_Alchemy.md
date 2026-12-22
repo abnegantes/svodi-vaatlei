@@ -58,7 +58,7 @@ tags:
 
 `DayIndex: Integer, Rows: Array<ST_VT_SubstanceRow> → Unlocked: Array<E_VT_Substance>` · Pure
 
-Выбирает из Rows вещества, у которых UnlockDay ≤ DayIndex, удаляет повторы и возвращает результат в каноническом порядке.
+Выбирает из Rows вещества, у которых UnlockDay ≤ DayIndex, удаляет повторы и возвращает результат в каноническом порядке. Сессия дополнительно исключает Sb до завершения L3.
 
 ### BFL_VT_Alchemy.PrepareMixture
 

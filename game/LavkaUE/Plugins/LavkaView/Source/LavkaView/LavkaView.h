@@ -53,6 +53,7 @@ public:
  UPROPERTY(Transient) FSlateBrush EndingInk;
  UPROPERTY(Transient) FSlateBrush EndingVignette;
  UPROPERTY(Transient) FVTBackButton ContinueArt;
+ UPROPERTY(Transient) FVTBackButton TreatmentContinue;
  EVTEnding ActiveEnding=EVTEnding::None;
  float EndingHover=0;
  bool EndingDown=false;
@@ -176,6 +177,7 @@ public:
  void AthanorTick(AVTWorkshopController* PC,float Dt);
  FVTInspectionSelection Inspection;
  FVTTreatmentHelp TreatmentHelp;
+ float FeedbackPulse=0.f;
  FVTTablePan TablePan;
  FVTAthanorMotion Motion;
  UFUNCTION(BlueprintPure,Category="VT|Athanor") bool AthanorAnimating()const{return InAthanor()&&Motion.Busy();}
@@ -189,6 +191,7 @@ public:
   return BowlHovered?FMath::Clamp(float((FPlatformTime::Seconds()-BowlHoverStart)/.14),0.f,1.f):0.f;
  }
  FVTFlaskInput FlaskInput;
+ FVTTreatmentPlacement Placement;
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 FlaskRecipe(int32 Slot)const{
   return RunSession&&Slot>=0&&Slot<=FVTAthanorState::LastRackSlot?RunSession->Athanor().Flasks[Slot].Recipe.MixtureMask():0;
  }
@@ -203,7 +206,7 @@ public:
    for(int32 I=0;I<5;++I)if(RunSession->Athanor().Draft.Cups[I]==VTReagentRows[Row].Reagent)return I;
   return INDEX_NONE;
  }
- void CancelAthanorInput(){ProbeHovered=BowlHovered=false;AthanorDrag.Cancel();FlaskInput.Reset();HoverCup=LatchedCup=INDEX_NONE;AthanorHover=AthanorDown=INDEX_NONE;}
+ void CancelAthanorInput(){Placement.CancelGesture();ProbeHovered=BowlHovered=false;AthanorDrag.Cancel();FlaskInput.Reset();HoverCup=LatchedCup=INDEX_NONE;AthanorHover=AthanorDown=INDEX_NONE;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 SaltCupIndex()const{
   return ReagentCupIndex(0);
  }
@@ -217,6 +220,7 @@ public:
  UFUNCTION(BlueprintPure,Category="VT") FString InteractionText() const { return Prompt; }
  bool ShowArrivalNotice() const { return Visits().Remind()&&DoorHover!=EDoor::Entry&&DoorHover!=EDoor::Hatch; }
  UPROPERTY(Transient) FVTBackButton DialogueBack;
+ bool IsGuestDialogue()const{return RunSession&&RunSession->IsGuestDialogue();}
  bool BackHovered=false;
  const FVTVisitQueue& Visits()const{
   // Preview and legacy maps may have no active session.
@@ -228,6 +232,7 @@ public:
  float Curtain=0,DayNotice=0;
  int32 Reply=0;
  float ReplyPulse=0;
+ int32 DialogueLine=INDEX_NONE;
  FString InspectTitle;
  FString Prompt;
 

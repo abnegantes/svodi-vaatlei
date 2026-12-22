@@ -339,7 +339,7 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
   Painter.DrawReception(Eye);
  }
  // Keep the eye on screen during inspection and when a visitor is waiting.
- if(!Eye->InDialogue()&&GraceBrush.GetResourceObject()){
+ if((!Eye->InDialogue()||Eye->IsGuestDialogue())&&GraceBrush.GetResourceObject()){
   const FAthanorFrame Table(X,Y);
   const float Size=Eye->AtTable()?310.f*Table.Scale:GraceSize(X,Y);
   const float Scale=Painter.Scale;
@@ -646,7 +646,7 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
  if(InDialogue()){
   int32 W=0,H=0;
   if(auto* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(W,H);
-  int32 I=FVTDialogueLayout(W,H).Hit(P);
+  int32 I=FVTDialogueLayout(W,H,IsGuestDialogue()).Hit(P);
   BackHovered=I==FVTDialogueLayout::BackIndex;
   if(I!=INDEX_NONE)Reply=I;
   if(Pressed)ReplyDown=I;
@@ -837,7 +837,7 @@ void FWorkshopPaint::Draw(ALavkaEye* Eye){
 
 void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
  if(Legacy||!List||Eye->IsInspecting())return;
- const FVTDialogueLayout L(SizeX,SizeY);
+ const FVTDialogueLayout L(SizeX,SizeY,Eye->IsGuestDialogue());
  const float S=L.S;
 
  auto Badge=[&](FString Label,float X,float Y,float Alpha){
@@ -855,7 +855,8 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
  if(Eye->DayNotice>0&&!Eye->InDialogue())
   Badge(Eye->Visits().Current()?FString::Printf(TEXT("День %d"),Eye->Visits().Day):FString(TEXT("Приём окончен · К отдыху")),SizeX*.5f,50*S,FMath::Min(1.f,Eye->DayNotice*2));
  if(Eye->InDialogue()){
-  const auto& Visit=*Eye->Visits().Current();
+  const auto* Session=Eye->AthanorSession();
+  const auto& Visit=*(Session?Session->CurrentDialogue():Eye->Visits().Current());
   for(int I=0;I<64;I++)
    DrawRect(FLinearColor(.008,.005,.003,.87f*(1-FMath::SmoothStep(.42f,1.f,I/64.f))),I*SizeX/128,0,SizeX/128+.3f,SizeY);
   FSlateDrawElement::MakeBox(*List,++Layer,Geometry.ToPaintGeometry(FVector2f(600*S,720*S),FSlateLayoutTransform(Scale,FVector2f((SizeX*.5f-300*S)*Scale,24*S*Scale))),&Eye->VisitorBrush,ESlateDrawEffect::None,FLinearColor::White);
@@ -896,10 +897,54 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
    auto C=Copper;C.A=1-I/48.f;
    DrawRect(C,L.X+(56+I*357.f/48)*Z,Rule,357.f/48*Z,S);
   }
-  const TCHAR* Choices[]={TEXT("Что вас привело?"),TEXT("Лечить"),TEXT("Какие новости?"),TEXT("Попрощаться")};
-  for(int I=0;I<4;I++){
+  const auto* State=Session?Session->CurrentTreatment():nullptr;
+  const char* Speech=Visit.LineFor(Eye->DialogueLine,State&&State->FullyTreated());
+  if(*Speech){
+   // Mirror the menu column. Wrap by the actual PT Serif glyph widths.
+   const float Left=SizeX-L.X-L.Width, Width=L.Width-24*Z;
+   SlateFont=FSlateFontInfo(Body,18);
+   TArray<FString> Words,Lines;
+   FString(UTF8_TO_TCHAR(Speech)).ParseIntoArrayWS(Words);
+   FString Current;
+   for(const auto& Word:Words){
+    const FString Candidate=Current.IsEmpty()?Word:Current+TEXT(" ")+Word;
+    float W,H;
+    GetTextSize(Candidate.Replace(TEXT("*"),TEXT("")),W,H,nullptr,Z);
+    if(W>Width&&!Current.IsEmpty()){Lines.Add(Current);Current=Word;}
+    else Current=Candidate;
+   }
+   if(!Current.IsEmpty())Lines.Add(Current);
+   const float Clearance=Eye->IsGuestDialogue()?GraceSize(SizeX,SizeY)+24*S:0.f;
+   const float Step=FMath::Min(32*Z,(SizeY-Clearance-24*S)/FMath::Max(1,Lines.Num()));
+   const float Top=FMath::Max(Clearance,(SizeY-Step*Lines.Num())*.5f);
+   DrawRect(FLinearColor(.009f,.006f,.004f,.84f),Left-14*Z,Top-20*Z,Width+40*Z,Step*Lines.Num()+40*Z);
+   DrawRect(Copper,Left-14*Z,Top-20*Z,Width+40*Z,S);
+   // Mask voices are italic in the script. Keep the span across wrapped lines.
+   bool MaskVoice=false;
+   for(int32 I=0;I<Lines.Num();++I){
+    float X=Left+6*Z;
+    TArray<FString> Spans;
+    Lines[I].ParseIntoArray(Spans,TEXT("*"),false);
+    for(int32 J=0;J<Spans.Num();++J){
+     if(J)MaskVoice=!MaskVoice;
+     if(Spans[J].IsEmpty())continue;
+     SlateFont.SkewAmount=MaskVoice?.2f:0.f;
+     DrawText(Spans[J],Ink(TEXT("ffedc9")),X,Top+I*Step,nullptr,Z);
+     if(J+1<Spans.Num()){
+      float W,H;
+      GetTextSize(Spans[J],W,H,nullptr,Z);
+      X+=W;
+     }
+    }
+   }
+   SlateFont.SkewAmount=0;
+  }
+  const TCHAR* Choices[]={TEXT("Что вас привело?"),TEXT("Лечить"),TEXT("Какие новости?"),
+   Eye->DialogueLine==3?TEXT("Завершить разговор"):TEXT("Попрощаться")};
+  for(int Row=0;Row<L.Rows;++Row){
+   const int32 I=L.Action(Row);
    const bool Active=I==Eye->Reply;
-   const float Center=L.Y+(I+.5f)*L.RowHeight;
+   const float Center=L.Y+(Row+.5f)*L.RowHeight;
    const float X=L.X+34*Z;
    if(Active){
     for(int J=0;J<64;J++){

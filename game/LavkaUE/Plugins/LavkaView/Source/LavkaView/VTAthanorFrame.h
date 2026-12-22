@@ -23,7 +23,18 @@ struct FVTTablePan {
 };
 
 struct FVTTreatmentHelp {
- static constexpr int32 Show=-3,Close=-4,ApplyHint=-5;
+ static constexpr int32 Show=-3,Close=-4,ApplyHint=-5,Journal=-10,Newer=-11,Older=-12;
+ static constexpr int32 PageSize=4;
+ int32 Page=0;
+ bool ViewingJournal=false;
+ FGuid FeedbackId;
+ static FVector2f Proceed(){return {960,865};}
+ static FVector2f ProceedSize(){return {380,120};}
+ bool FinalReaction=false;
+ static FVector2f Review(){return {960,790};}
+ void ShowFeedback(FGuid Id,bool Final=false){*this={};Open=true;FeedbackId=Id;FinalReaction=Final;}
+ static int32 LastPage(int32 Count){return FMath::Max(0,Count-1)/PageSize;}
+ static FVector2f Turn(int32 Action){return {Action==Newer?703.f:1217.f,914.f};}
  static bool OverApply(FVector2f Local){
   const auto D=Local*.75f-FVector2f(676,612.5f);
   return FMath::Abs(D.X)<=123&&FMath::Abs(D.Y)<=25.5f;
@@ -34,13 +45,35 @@ struct FVTTreatmentHelp {
  static FVector2f Size(){return {236.f*4/3,50.f*4/3};}
  static FVector2f Dismiss(){return {1218,153};}
  int32 Hit(FVector2f Local)const{
-  if(Open)return (Local-Dismiss()).SizeSquared()<=32.f*32.f?Close:INDEX_NONE;
+  if(Open){
+   if(FeedbackId.IsValid()){
+    const auto Link=Local-Review();
+    if(FinalReaction&&FMath::Abs(Link.X)<=138&&FMath::Abs(Link.Y)<=24)return Journal;
+    const auto D=Local-Proceed();
+    return FMath::Abs(D.X)<=170&&FMath::Abs(D.Y)<=46?Close:INDEX_NONE;
+   }
+   if((Local-Dismiss()).SizeSquared()<=32.f*32.f)return Close;
+   if(ViewingJournal)for(int32 Action:{Newer,Older}){
+    const auto Offset=Local-Turn(Action);
+    if(FMath::Abs(Offset.X)<=105&&FMath::Abs(Offset.Y)<=29)return Action;
+   }
+   return INDEX_NONE;
+  }
+  const auto Paper=Local*.75f-FVector2f(1027,586);
+  if(FMath::Abs(Paper.X)<=123&&FMath::Abs(Paper.Y)<=28)return Journal;
   const auto D=Local-Center();
   return FMath::Abs(D.X)<=156&&FMath::Abs(D.Y)<=32?Show:INDEX_NONE;
  }
- bool Consume(int32 Action){
-  if(Open){if(Action==Close)Open=false;return true;}
-  if(Action!=Show)return false;
+ bool Consume(int32 Action,int32 Count=0){
+  if(Open){
+   if(Action==Close)*this={};
+   else if(ViewingJournal&&Action==Older)Page=FMath::Min(Page+1,LastPage(Count));
+   else if(ViewingJournal&&Action==Newer)Page=FMath::Max(0,Page-1);
+   return true;
+  }
+  if(Action!=Show&&Action!=Journal)return false;
+  ViewingJournal=Action==Journal;
+  Page=0;
   Open=true;Hover=0;return true;
  }
 };
@@ -84,6 +117,7 @@ struct FAthanorFrame {
  static constexpr int32 CouponButton=-2;
  static constexpr int32 SwitchButton=-6;
  static_assert(SwitchButton!=CouponButton && SwitchButton!=INDEX_NONE);
+ static_assert(SwitchButton!=FVTTreatmentHelp::Journal && CouponButton!=FVTTreatmentHelp::Journal);
  static FVector2f SwitchCenter(bool Treatment){return {Treatment?1775.f:145.f,1007.f};}
  static FVector2f SwitchSize(){return {294,72};}
  int32 Hit(FVector2D P,bool Treatment,bool CanSwitch)const{

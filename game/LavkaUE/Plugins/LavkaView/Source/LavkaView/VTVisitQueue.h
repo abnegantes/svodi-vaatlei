@@ -6,19 +6,20 @@ struct FVTVisit {
  const char* Character;
  const char* Name;
  const char* Occupation;
+ const char* Greeting="";
+ const char* Request="";
+ const char* News="";
+ const char* Farewell="";
+ const char* CuredFarewell="";
+ const char* LineFor(int Action,bool Cured)const{
+  if(Action==0)return Request;
+  if(Action==2)return News;
+  if(Action==3)return Cured&&*CuredFarewell?CuredFarewell:Farewell;
+  return Greeting;
+ }
 };
 struct FVTVisitQueue {
- static constexpr FVTVisit Visits[][3]={
-  {{"T1","Tomas","Томаш","Страж Кромки"},
-   {"B1","Biruta","Бирута","Поломница из Опн-ёрг-алска"},
-   {"L1","Lloys","Ллойс","Управитель Дома Росстани"}},
-  {{"V2","Vaclav","Вацлав","Трактирщик"},
-   {"K2","Kaspar","Каспар","Стеклодув"},
-   {"R2","Ruta","Рута","Жена Томаша"}},
-  {{"M3","Miklash","Миклаш","Лицедей"},
-   {"T3","Tomas","Томаш","Страж Кромки"},
-   {"L3","Lloys","Ллойс","Управитель Дома Росстани"}}
- };
+ static const FVTVisit Visits[3][3];
  enum class EPhase {Waiting,Door,Talking,Athanor,Treatment,AtCounter,Free,Offerings,Nightmare,Finished};
  int Day=1, Slot=0, Knocks=0;
  double Seconds=0;
@@ -88,8 +89,11 @@ struct FVTVisitQueue {
   if(!AtDoor())return false;
   Phase=EPhase::Talking;return true;
  }
- bool Goodbye(){
+ bool Goodbye(bool ReturnTomas){
   if(Phase!=EPhase::Talking)return false;
-  ++Slot;WaitForNext();return true;
+  ++Slot;
+  // T3 is optional. Do not start a knock timer for an absent visitor.
+  if(Day==3&&Slot==2&&!ReturnTomas)++Slot;
+  WaitForNext();return true;
  }
 };

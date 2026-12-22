@@ -40,7 +40,15 @@ struct FVTInspectionRequest {
  FGuid VisitToken;
  FName ParameterId;
 };
+struct FVTApplyRequest {
+ FGuid RequestId,VisitToken;
+ int32 Slot=INDEX_NONE;
+ uint64 FlaskId=0;
+ bool bMizva=false;
+ FName Source,Destination;
+};
 struct FVTInspectionRow {
+ bool bMercuryNeedsDestination=false;
  FVTInspectionRequest Request;
  bool bInspected=false;
  FString StateLabel; // Only the observed disorder, never its recipe.
