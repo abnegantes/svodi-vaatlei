@@ -1,0 +1,961 @@
+{
+  "frame": [
+    1920,
+    1080
+  ],
+  "viewBox": [
+    1440,
+    810
+  ],
+  "source": "Athanor-Miklash-FourLights",
+  "textures": {
+    "Desk": {
+      "file": "treatment/Background/Desk.png",
+      "asset": "/Game/VT/UI/Treatment/Background/T_VT_Treatment_Desk",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "alpha": false,
+      "rect": [
+        0,
+        0,
+        1440,
+        810
+      ]
+    },
+    "HeadGroove": {
+      "file": "treatment/Background/HeadGroove.png",
+      "asset": "/Game/VT/UI/Treatment/Background/T_VT_Treatment_HeadGroove",
+      "pixels": [
+        360,
+        360
+      ],
+      "alpha": true,
+      "rect": [
+        619.6,
+        145.58,
+        112.8,
+        112.8
+      ]
+    },
+    "Homunculus": {
+      "file": "treatment/Homunculus/Homunculus.png",
+      "asset": "/Game/VT/UI/Treatment/Homunculus/T_VT_Treatment_Homunculus",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "alpha": true,
+      "rect": [
+        535.94,
+        166.26,
+        280.12,
+        420.18
+      ]
+    },
+    "ContactShadow": {
+      "file": "treatment/Homunculus/ContactShadow.png",
+      "asset": "/Game/VT/UI/Treatment/Homunculus/T_VT_Treatment_ContactShadow",
+      "pixels": [
+        680,
+        984
+      ],
+      "alpha": true,
+      "rect": [
+        516.2,
+        148.4,
+        319.6,
+        462.48
+      ]
+    },
+    "AreaNormal": {
+      "file": "treatment/Labels/AreaNormal.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_AreaNormal",
+      "pixels": [
+        576,
+        258
+      ],
+      "alpha": true,
+      "rect": [
+        32,
+        166,
+        192,
+        86
+      ]
+    },
+    "AreaSelected": {
+      "file": "treatment/Labels/AreaSelected.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_AreaSelected",
+      "pixels": [
+        576,
+        258
+      ],
+      "alpha": true,
+      "rect": [
+        32,
+        166,
+        192,
+        86
+      ]
+    },
+    "ParameterNormal": {
+      "file": "treatment/Labels/ParameterNormal.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_ParameterNormal",
+      "pixels": [
+        624,
+        132
+      ],
+      "alpha": true,
+      "rect": [
+        240,
+        164,
+        208,
+        44
+      ]
+    },
+    "ParameterSelected": {
+      "file": "treatment/Labels/ParameterSelected.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_ParameterSelected",
+      "pixels": [
+        624,
+        132
+      ],
+      "alpha": true,
+      "rect": [
+        240,
+        164,
+        208,
+        44
+      ]
+    },
+    "ExamNormal": {
+      "file": "treatment/Labels/ExamNormal.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_ExamNormal",
+      "pixels": [
+        738,
+        378
+      ],
+      "alpha": true,
+      "rect": [
+        904,
+        164,
+        246,
+        126
+      ]
+    },
+    "ExamSelected": {
+      "file": "treatment/Labels/ExamSelected.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_ExamSelected",
+      "pixels": [
+        738,
+        378
+      ],
+      "alpha": true,
+      "rect": [
+        904,
+        164,
+        246,
+        126
+      ]
+    },
+    "FormPaper": {
+      "file": "treatment/Labels/FormPaper.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_FormPaper",
+      "pixels": [
+        2052,
+        279
+      ],
+      "alpha": true,
+      "rect": [
+        466,
+        651.5,
+        684,
+        93
+      ]
+    },
+    "Observations": {
+      "file": "treatment/Labels/Observations.png",
+      "asset": "/Game/VT/UI/Treatment/Labels/T_VT_Treatment_Observations",
+      "pixels": [
+        738,
+        168
+      ],
+      "alpha": true,
+      "rect": [
+        904,
+        558,
+        246,
+        56
+      ]
+    },
+    "Mizva00": {
+      "file": "treatment/Mizva/Mizva00.png",
+      "asset": "/Game/VT/UI/Treatment/Mizva/T_VT_Treatment_Mizva00",
+      "pixels": [
+        1648,
+        512
+      ],
+      "alpha": true,
+      "rect": [
+        36,
+        634,
+        412,
+        128
+      ]
+    },
+    "Mizva01": {
+      "file": "treatment/Mizva/Mizva01.png",
+      "asset": "/Game/VT/UI/Treatment/Mizva/T_VT_Treatment_Mizva01",
+      "pixels": [
+        1648,
+        512
+      ],
+      "alpha": true,
+      "rect": [
+        36,
+        634,
+        412,
+        128
+      ]
+    },
+    "Mizva02": {
+      "file": "treatment/Mizva/Mizva02.png",
+      "asset": "/Game/VT/UI/Treatment/Mizva/T_VT_Treatment_Mizva02",
+      "pixels": [
+        1648,
+        512
+      ],
+      "alpha": true,
+      "rect": [
+        36,
+        634,
+        412,
+        128
+      ]
+    },
+    "Mizva03": {
+      "file": "treatment/Mizva/Mizva03.png",
+      "asset": "/Game/VT/UI/Treatment/Mizva/T_VT_Treatment_Mizva03",
+      "pixels": [
+        1648,
+        512
+      ],
+      "alpha": true,
+      "rect": [
+        36,
+        634,
+        412,
+        128
+      ]
+    },
+    "Mizva04": {
+      "file": "treatment/Mizva/Mizva04.png",
+      "asset": "/Game/VT/UI/Treatment/Mizva/T_VT_Treatment_Mizva04",
+      "pixels": [
+        1648,
+        512
+      ],
+      "alpha": true,
+      "rect": [
+        36,
+        634,
+        412,
+        128
+      ]
+    },
+    "Mizva05": {
+      "file": "treatment/Mizva/Mizva05.png",
+      "asset": "/Game/VT/UI/Treatment/Mizva/T_VT_Treatment_Mizva05",
+      "pixels": [
+        1648,
+        512
+      ],
+      "alpha": true,
+      "rect": [
+        36,
+        634,
+        412,
+        128
+      ]
+    },
+    "Result": {
+      "file": "treatment/Panels/Result.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_Result",
+      "pixels": [
+        738,
+        708
+      ],
+      "alpha": true,
+      "rect": [
+        904,
+        309,
+        246,
+        236
+      ]
+    },
+    "Apply": {
+      "file": "treatment/Panels/Apply.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_Apply",
+      "pixels": [
+        738,
+        153
+      ],
+      "alpha": true,
+      "rect": [
+        553,
+        587,
+        246,
+        51
+      ],
+      "disabledOpacity": 0.68,
+      "label": "Применить"
+    },
+    "Rules": {
+      "file": "treatment/Panels/Rules.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_Rules",
+      "pixels": [
+        708,
+        150
+      ],
+      "alpha": true,
+      "rect": [
+        269,
+        32,
+        236,
+        50
+      ],
+      "text": [
+        "?",
+        "Правила лечения"
+      ],
+      "textCenters": [
+        [
+          299,
+          57
+        ],
+        [
+          414,
+          57
+        ]
+      ],
+      "opacity": 0.7
+    },
+    "PlateNormal": {
+      "file": "treatment/Panels/PlateNormal.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_PlateNormal",
+      "pixels": [
+        378,
+        114
+      ],
+      "alpha": true,
+      "rect": null,
+      "margin": 1
+    },
+    "PlateActive": {
+      "file": "treatment/Panels/PlateActive.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_PlateActive",
+      "pixels": [
+        378,
+        114
+      ],
+      "alpha": true,
+      "rect": null,
+      "margin": 1
+    },
+    "PlateSource": {
+      "file": "treatment/Panels/PlateSource.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_PlateSource",
+      "pixels": [
+        378,
+        114
+      ],
+      "alpha": true,
+      "rect": null,
+      "margin": 1
+    },
+    "Symbols": {
+      "file": "treatment/Panels/Symbols.png",
+      "asset": "/Game/VT/UI/Treatment/Panels/T_VT_Treatment_Symbols",
+      "pixels": [
+        624,
+        156
+      ],
+      "alpha": true,
+      "rect": null,
+      "cellSize": 52,
+      "order": [
+        "Body",
+        "Perception",
+        "Spirit",
+        "Observations"
+      ]
+    },
+    "Athanor_Copper_RU_Normal": {
+      "file": "buttons/T_UI_Athanor_Copper_RU_Normal.png",
+      "asset": "/Game/VT/UI/Buttons/T_VT_Athanor_Copper_RU_Normal",
+      "pixels": [
+        588,
+        144
+      ],
+      "alpha": true,
+      "rect": [
+        1221,
+        728.25,
+        220.5,
+        54
+      ]
+    },
+    "Treatment_Copper_RU_Normal": {
+      "file": "buttons/T_UI_Treatment_Copper_RU_Normal.png",
+      "asset": "/Game/VT/UI/Buttons/T_VT_Treatment_Copper_RU_Normal",
+      "pixels": [
+        1176,
+        288
+      ],
+      "alpha": true,
+      "rect": [
+        -1.5,
+        728.25,
+        220.5,
+        54
+      ],
+      "screen": "Athanor"
+    },
+    "Athanor_Copper_RU_Pressed": {
+      "file": "buttons/T_UI_Athanor_Copper_RU_Pressed.png",
+      "asset": "/Game/VT/UI/Buttons/T_VT_Athanor_Copper_RU_Pressed",
+      "pixels": [
+        588,
+        144
+      ],
+      "alpha": true,
+      "rect": [
+        1221,
+        728.25,
+        220.5,
+        54
+      ]
+    },
+    "Treatment_Copper_RU_Pressed": {
+      "file": "buttons/T_UI_Treatment_Copper_RU_Pressed.png",
+      "asset": "/Game/VT/UI/Buttons/T_VT_Treatment_Copper_RU_Pressed",
+      "pixels": [
+        1176,
+        288
+      ],
+      "alpha": true,
+      "rect": [
+        -1.5,
+        728.25,
+        220.5,
+        54
+      ],
+      "screen": "Athanor"
+    },
+    "TableEdge": {
+      "file": "treatment/Background/TableEdge.png",
+      "asset": "/Game/VT/UI/Treatment/Background/T_VT_Treatment_TableEdge",
+      "pixels": [
+        352,
+        1080
+      ],
+      "alpha": false,
+      "rect": [
+        0,
+        0,
+        264,
+        810
+      ],
+      "screen": "Shared"
+    },
+    "Shelf": {
+      "file": "treatment/Background/Shelf.png",
+      "asset": "/Game/VT/UI/Treatment/Background/T_VT_Treatment_Shelf",
+      "pixels": [
+        560,
+        1232
+      ],
+      "alpha": true,
+      "rect": [
+        3.75,
+        245.25,
+        210,
+        480
+      ],
+      "screen": "Shared"
+    },
+    "PatientLink": {
+      "file": "treatment/Background/PatientLink.png",
+      "asset": "/Game/VT/UI/Treatment/Background/T_VT_Treatment_PatientLink",
+      "pixels": [
+        334,
+        150
+      ],
+      "alpha": true,
+      "rect": [
+        6,
+        3.75,
+        250.5,
+        112.5
+      ],
+      "screen": "Shared"
+    }
+  },
+  "table": {
+    "size": [
+      1920,
+      1080
+    ],
+    "dial": [
+      676,
+      374,
+      218
+    ],
+    "head": [
+      676,
+      201.98000000000002,
+      53.58
+    ],
+    "overlapPx": 290,
+    "edgeFadePx": 260
+  },
+  "targets": {
+    "Head": {
+      "domain": "Body",
+      "centers": [
+        [
+          676,
+          197.28
+        ]
+      ],
+      "plateCenter": [
+        837,
+        209
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 0
+    },
+    "Chest": {
+      "domain": "Body",
+      "centers": [
+        [
+          676,
+          280
+        ]
+      ],
+      "plateCenter": [
+        515,
+        266
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 0
+    },
+    "Abdomen": {
+      "domain": "Body",
+      "centers": [
+        [
+          676,
+          332.64
+        ]
+      ],
+      "plateCenter": [
+        837,
+        419
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 0
+    },
+    "Back": {
+      "domain": "Body",
+      "centers": [
+        [
+          676,
+          306.32
+        ]
+      ],
+      "plateCenter": [
+        837,
+        303
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 0
+    },
+    "Skin": {
+      "domain": "Body",
+      "centers": [
+        [
+          627.12,
+          264.96
+        ]
+      ],
+      "plateCenter": [
+        515,
+        327
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 0
+    },
+    "Arms": {
+      "domain": "Body",
+      "centers": [
+        [
+          592.34,
+          347.68
+        ],
+        [
+          759.66,
+          347.68
+        ]
+      ],
+      "plateCenter": [
+        515,
+        427
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 0
+    },
+    "Legs": {
+      "domain": "Body",
+      "centers": [
+        [
+          652.5,
+          488.68
+        ],
+        [
+          699.5,
+          488.68
+        ]
+      ],
+      "plateCenter": [
+        837,
+        492
+      ],
+      "plateWidth": 124,
+      "markRadius": 9,
+      "connectorPoint": 1
+    },
+    "Vision": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          192.58
+        ]
+      ],
+      "plateCenter": [
+        515,
+        216
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Hearing": {
+      "domain": "Perception",
+      "centers": [
+        [
+          654.38,
+          199.16
+        ],
+        [
+          697.62,
+          199.16
+        ]
+      ],
+      "plateCenter": [
+        837,
+        223
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 1
+    },
+    "Smell": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          201.98
+        ]
+      ],
+      "plateCenter": [
+        515,
+        268
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Taste": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          211.38
+        ]
+      ],
+      "plateCenter": [
+        837,
+        275
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Touch": {
+      "domain": "Perception",
+      "centers": [
+        [
+          574.48,
+          367.42
+        ],
+        [
+          777.52,
+          367.42
+        ]
+      ],
+      "plateCenter": [
+        837,
+        425
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 1
+    },
+    "Pain": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          322.3
+        ]
+      ],
+      "plateCenter": [
+        515,
+        420
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Temperature": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          268.72
+        ]
+      ],
+      "plateCenter": [
+        837,
+        340
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Balance": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          176.6
+        ]
+      ],
+      "plateCenter": [
+        515,
+        168
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Internal": {
+      "domain": "Perception",
+      "centers": [
+        [
+          676,
+          358.96
+        ]
+      ],
+      "plateCenter": [
+        515,
+        483
+      ],
+      "plateWidth": 124,
+      "markRadius": 4,
+      "connectorPoint": 0
+    },
+    "Memory": {
+      "domain": "Spirit",
+      "centers": [
+        [
+          676,
+          195.4
+        ]
+      ],
+      "plateCenter": [
+        827,
+        195.4
+      ],
+      "plateWidth": 132,
+      "markRadius": 18,
+      "connectorPoint": 0
+    },
+    "Sleep": {
+      "domain": "Spirit",
+      "centers": [
+        [
+          676,
+          233.94
+        ]
+      ],
+      "plateCenter": [
+        827,
+        233.94
+      ],
+      "plateWidth": 132,
+      "markRadius": 18,
+      "connectorPoint": 0
+    },
+    "Attachment": {
+      "domain": "Spirit",
+      "centers": [
+        [
+          676,
+          280.94
+        ]
+      ],
+      "plateCenter": [
+        827,
+        280.94
+      ],
+      "plateWidth": 132,
+      "markRadius": 18,
+      "connectorPoint": 0
+    },
+    "Emotions": {
+      "domain": "Spirit",
+      "centers": [
+        [
+          676,
+          339.22
+        ]
+      ],
+      "plateCenter": [
+        827,
+        339.22
+      ],
+      "plateWidth": 132,
+      "markRadius": 18,
+      "connectorPoint": 0
+    }
+  },
+  "paper": {
+    "areaStep": 99,
+    "parameterStep": 48,
+    "sectionCenters": [
+      [
+        128,
+        141
+      ],
+      [
+        344,
+        141
+      ],
+      [
+        1027,
+        141
+      ]
+    ],
+    "formRowY": [
+      706.5,
+      729.5
+    ],
+    "examSocket": [
+      1096,
+      227,
+      29
+    ],
+    "font": "FF_VT_MarckScript_Regular.ttf",
+    "ink": "#2b160b"
+  },
+  "mizvaSocket": [
+    401,
+    698,
+    43
+  ],
+  "shared": {
+    "desk": "/Game/VT/UI/Athanor/T_VT_Athanor_Desk",
+    "rackCentersPx": [
+      [
+        1775,
+        476
+      ],
+      [
+        1775,
+        641
+      ],
+      [
+        1775,
+        806
+      ]
+    ],
+    "rackDiameterPx": 142,
+    "existingRackBaked": false,
+    "trackOffsetPx": 1630,
+    "fonts": [
+      "FF_VT_CormorantGaramond_SemiBold.ttf",
+      "FF_VT_PTSerif_Regular.ttf"
+    ],
+    "labCentersPx": [
+      [
+        145,
+        476
+      ],
+      [
+        145,
+        641
+      ],
+      [
+        145,
+        806
+      ]
+    ],
+    "panSeconds": 0.72,
+    "curve": [
+      0.55,
+      0.02,
+      0.22,
+      1
+    ],
+    "deskStartPx": 352
+  },
+  "paintOrder": [
+    "Desk",
+    "HeadGroove",
+    "ContactShadow",
+    "Homunculus",
+    "targets",
+    "Labels",
+    "Panels",
+    "Mizva",
+    "shared"
+  ],
+  "hints": {
+    "rule": "Правила лечения",
+    "apply": "Применить",
+    "empty": "Выберите колбу и гнездо",
+    "normalTint": "#fff0cf",
+    "selectedTint": "#8ed3c6",
+    "sourceTint": "#ea8266",
+    "glowSeconds": 0.65
+  }
+}

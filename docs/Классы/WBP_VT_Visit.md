@@ -11,7 +11,7 @@ tags:
 
 # WBP_VT_Visit
 
-**В рабочей лавке.** Диалог рисует UVTWorkshopRoot. FVTDialogueLayout задаёт четыре ответа и кнопку «Назад». Разговор и ожидание у прилавка относятся к одному визиту.
+**В рабочей лавке.** Диалог рисует UVTWorkshopRoot. FVTDialogueLayout задаёт четыре ответа и кнопку «Назад». Диалог, ожидание у прилавка, Атанор и осмотр относятся к одному визиту. В режиме Treatment выбор ведёт `FVTInspectionSelection`, запрос проверяет `UVTRunSession::TryInspect`. Карточка и лист осмотра получают открытые сведения из `FVTInspectionView`.
 
 Показывает диалог и осмотр пациента и позволяет закончить визит.
 
@@ -69,7 +69,7 @@ Root и контроллер передают эти действия сесси
 
 ### WBP_VT_Visit.OnInspectRequested
 
-`OnInspectRequested(SymptomId: Name)` · Event Dispatcher
+`OnInspectRequested(Request: FVTInspectionRequest)` · Event Dispatcher
 
 **Условие отправки.** Доступная область осмотра.
 

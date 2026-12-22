@@ -65,3 +65,15 @@ while read -r item source; do
   grep VT_ATHANOR_READY "$log"
   break
 done < <(sed 's|^|Athanor/T_VT_Athanor_|' "$layers"; cat "$offers")
+
+treatment="Migration/Scripts/treatment_layers.txt"
+[[ -s "$treatment" ]] || { echo "Не найден список слоёв лечения"; exit 1; }
+while read -r item source width height alpha; do
+  [[ -s "Content/VT/UI/$item.uasset" ]] && continue
+  editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
+  mkdir -p Saved/Logs
+  log="$PWD/Saved/Logs/VT_Treatment.log"
+  "$editor" "$PWD/LavkaUE.uproject" -run=pythonscript -script="$PWD/Migration/Scripts/prepare_treatment.py" -nullrhi -unattended -nosound -nop4 -NoSplash -NoAnalytics -NoLiveCoding -abslog="$log" -stdout -FullStdOutLogOutput
+  grep VT_TREATMENT_READY "$log"
+  break
+done < "$treatment"

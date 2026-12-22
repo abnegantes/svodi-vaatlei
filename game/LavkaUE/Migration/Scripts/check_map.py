@@ -29,6 +29,15 @@ for line in layers.with_name("offering_layers.txt").read_text(encoding="utf-8").
  target, source = line.split()
  path='/Game/VT/UI/'+target
  if not isinstance(E.load_asset(path),u.Texture2D):raise RuntimeError(path)
+treatment=layers.with_name("treatment_layers.txt").read_text(encoding="utf-8").splitlines()
+if len(treatment)!=32 or len({row.split()[0] for row in treatment})!=32:
+ raise RuntimeError("Invalid treatment layer list")
+for row in treatment:
+ target,source,w,h,alpha=row.split()
+ path='/Game/VT/UI/'+target
+ tex=E.load_asset(path)
+ if not isinstance(tex,u.Texture2D) or (tex.blueprint_get_size_x(),tex.blueprint_get_size_y())!=(int(w),int(h)):
+  raise RuntimeError(path)
 for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
                       ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
                       ('Athanor',['Athanor_'+key for key in athanor]),
@@ -58,7 +67,7 @@ if labels['VT_WorkshopGrade'].get_editor_property('priority')!=20:raise RuntimeE
 for name in ['Window_Soft','Window_Slant','Pendant_Key_Left','Pendant_Key_Right']:
  light=labels['VT_'+name].get_component_by_class(u.LightComponent)
  if not light.get_editor_property('cast_shadows') or light.get_editor_property('intensity')<=0:raise RuntimeError(name)
-for font in ['FF_VT_CormorantGaramond_SemiBold.ttf','FF_VT_PTSerif_Regular.ttf']:
+for font in ['FF_VT_CormorantGaramond_SemiBold.ttf','FF_VT_PTSerif_Regular.ttf','FF_VT_MarckScript_Regular.ttf']:
  path=file.parents[1]/'UI/Fonts'/font
  if not path.is_file() or path.stat().st_size==0:raise RuntimeError(str(path))
 if not isinstance(E.load_asset('/Game/VT/Audio/SFX/SW_VT_Knock'),u.SoundWave):raise RuntimeError('Knock')

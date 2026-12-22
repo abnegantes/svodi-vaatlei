@@ -42,7 +42,7 @@ tags:
 
 `State: ST_VT_RunState, Fire: E_VT_FireLevel, Rules: BP_VT_RulesProfile → Cost: ST_VT_CostView` · Pure
 
-UI показывает базовые цены 1/2/3 и правило скидки 1 при полном успехе; купон обнуляет только Small. Скрытый исход до опыта не показывается.
+UI показывает цены нагрева 1/2/3 и возврат 1 за полный успех Medium/Strong. Купон обнуляет только Small. Результат применения заранее скрыт.
 
 ### BFL_VT_Presentation.BuildBookView
 

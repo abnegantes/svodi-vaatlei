@@ -8,6 +8,8 @@ void UVTRunSession::CreateNewRun(){
  CuredPatients=0;
  Queue=FVTVisitQueue{};
  Table=FVTAthanorState{};
+ Treatments.Reset();
+ InspectionVisitToken.Invalidate();
  Coupons.Reset();
  UnlockedWords.Reset();
  AcceptedOffers.Reset();
@@ -23,17 +25,22 @@ bool UVTRunSession::TryInviteVisitor(){
  const auto* Visit=Queue.Current();
  if(IsDreaming()||!Visit||!Queue.Admit())return false;
  Table.VisitId=FName(UTF8_TO_TCHAR(Visit->Id));
+ InspectionVisitToken=FGuid::NewGuid();
+ Treatments.Add(Table.VisitId,FVTTreatmentState::BeginVisit(Table.VisitId));
  return true;
 }
 
 bool UVTRunSession::TryEndVisit(){
  if(IsDreaming()||!Queue.Goodbye())return false;
+ auto& State=Treatments.FindChecked(Table.VisitId);
+ if(State.Status==EVTVisitStatus::Active)
+  State.Status=State.IsPatient()?EVTVisitStatus::Released:EVTVisitStatus::Completed;
  Table.EndVisit();
  return true;
 }
 
 bool UVTRunSession::CanGround()const{
- return !InOfferings()&&!IsDreaming()&&!Queue.InAthanor()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
+ return !InOfferings()&&!IsDreaming()&&!Queue.InAthanor()&&!Queue.InTreatment()&&Remaining>0&&Grace<MaxGrace&&Queue.Phase!=FVTVisitQueue::EPhase::Talking
   &&Queue.Phase!=FVTVisitQueue::EPhase::Finished;
 }
 

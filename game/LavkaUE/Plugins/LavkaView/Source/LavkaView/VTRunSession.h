@@ -3,8 +3,8 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "VTVisitQueue.h"
 #include "VTEndingRules.h"
-#include "VTAthanorState.h"
 #include "VTOfferingTypes.h"
+#include "VTInspection.h"
 #include "VTRunSession.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVTGraceChanged,int32,NewValue);
@@ -36,6 +36,12 @@ public:
  const FVTVisitQueue& Visits()const{return Queue;}
  bool AdvanceReception(double Seconds){return !IsDreaming()&&Queue.Advance(Seconds);}
  bool TryInviteVisitor();
+ const FVTTreatmentState* TreatmentFor(FName VisitId)const{return Treatments.Find(VisitId);}
+ const FVTTreatmentState* CurrentTreatment()const{
+  return Queue.Phase==FVTVisitQueue::EPhase::Finished?nullptr:TreatmentFor(Table.VisitId);
+ }
+ FVTInspectionView InspectionView()const;
+ bool TryInspect(const FVTInspectionRequest& Request);
  const FVTAthanorState& Athanor()const{return Table;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 GetResidue()const{return Table.Residue;}
  static constexpr int32 OfferingCost=2;
@@ -68,6 +74,10 @@ public:
  bool TryDiscardCompound(int32 Slot,uint64 ConfirmedId){return Queue.InAthanor()&&Table.Discard(Slot,ConfirmedId);}
  bool OpenAthanor(){return !IsDreaming()&&Queue.OpenAthanor();}
  bool CloseAthanor(bool ToWorkshop){return Queue.CloseAthanor(ToWorkshop);}
+ // Screen changes retain the same admission, inspection token and shared rack.
+ bool CanOpenTreatment()const{return Queue.InAthanor()&&CanInspect();}
+ bool OpenTreatment(){return CanOpenTreatment()&&Queue.OpenTreatment();}
+ bool CloseTreatment(FVTVisitQueue::EPhase Destination){return Queue.CloseTreatment(Destination);}
  bool TryEndVisit();
  bool SetTalking(bool Talking){return Talking?Queue.Resume():Queue.StepAway();}
  bool TryRest();
@@ -87,6 +97,9 @@ private:
  EVTVision Vision=EVTVision::None;
  FVTVisitQueue Queue;
  FVTAthanorState Table;
+ TMap<FName,FVTTreatmentState> Treatments;
+ FGuid InspectionVisitToken;
+ bool CanInspect()const;
  int32 CountProbes(int32 Day)const;
  TArray<FVTProbeCoupon> Coupons;
  TSet<int32> UnlockedWords;
@@ -97,6 +110,7 @@ private:
 #if WITH_EDITOR
  friend bool VTCheckProbeCoupons();
  friend bool VTCheckOfferings();
+ friend bool VTCheckVisitPersistence();
 #endif
  int32 Remaining=0;
  UPROPERTY(Transient) int32 Grace=0;

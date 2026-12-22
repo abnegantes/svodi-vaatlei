@@ -9,6 +9,8 @@
 #include "VTBackButton.h"
 #include "VTAthanorDrag.h"
 #include "VTAthanorMotion.h"
+#include "VTAthanorFrame.h"
+#include "VTTreatmentDecor.h"
 #include "LavkaView.generated.h"
 UCLASS()
 class UVTWorkshopRoot : public UUserWidget {
@@ -24,6 +26,20 @@ public:
  UPROPERTY(Transient) TArray<FSlateBrush> AthanorVessels;
  UPROPERTY(Transient) TArray<FSlateBrush> AthanorTags;
  UPROPERTY(Transient) FSlateBrush AthanorDesk;
+ UPROPERTY(Transient) FSlateBrush TreatmentDesk;
+ UPROPERTY(Transient) TArray<FSlateBrush> TreatmentFigure;
+ UPROPERTY(Transient) FSlateBrush TreatmentRulesButton;
+ UPROPERTY(Transient) FSlateBrush TreatmentRecord;
+ UPROPERTY(Transient) TMap<FName,FSlateBrush> TreatmentPanels;
+ UPROPERTY(Transient) FSlateBrush TreatmentMizva;
+ void PrepareTreatmentPanels(int32 Level);
+ void PaintTreatmentPanels(const FGeometry& G,FSlateWindowElementList& List,int32& Layer,
+  const class ALavkaEye& Eye,FVector2f Origin,float FrameScale)const;
+ void PaintTreatmentHelp(const FGeometry& G,FSlateWindowElementList& List,int32& Layer,const class ALavkaEye& Eye)const;
+ UPROPERTY(Transient) FSlateBrush TableEdge;
+ UPROPERTY(Transient) FSlateBrush TableShelf;
+ UPROPERTY(Transient) FSlateBrush TablePatientLink;
+ UPROPERTY(Transient) TArray<FSlateBrush> TableNavButtons;
  UPROPERTY(Transient) FSlateBrush AthanorWheel;
  UPROPERTY(Transient) FSlateBrush AthanorHeat;
  UPROPERTY(Transient) TArray<FSlateBrush> AthanorPressed;
@@ -144,20 +160,29 @@ public:
  UFUNCTION(BlueprintCallable,Category="Lavka") void CloseInspection();
  UFUNCTION(BlueprintCallable,Category="Lavka") void ResetItems();
  void BeginReception(UVTRunSession* Session);
+#if WITH_EDITOR
+ bool PreviewTreatment(UVTRunSession* Session);
+#endif
  void StopReception();
  bool ReceptionTick(APlayerController* PC,float Dt);
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionDay() const { return Visits().Day; }
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionSlot() const { return Visits().Slot; }
  UFUNCTION(BlueprintPure,Category="VT") int32 KnockCount() const { return Visits().Knocks; }
  UFUNCTION(BlueprintPure,Category="VT") bool InAthanor()const{return Visits().InAthanor();}
+ bool InTreatment()const{return Visits().InTreatment();}
+ bool AtTable()const{return InAthanor()||InTreatment();}
+ void NavigateTable(int32 Button);
  const UVTRunSession* AthanorSession()const{return RunSession.Get();}
  void AthanorTick(AVTWorkshopController* PC,float Dt);
+ FVTInspectionSelection Inspection;
+ FVTTreatmentHelp TreatmentHelp;
+ FVTTablePan TablePan;
  FVTAthanorMotion Motion;
  UFUNCTION(BlueprintPure,Category="VT|Athanor") bool AthanorAnimating()const{return InAthanor()&&Motion.Busy();}
  FVTAthanorDrag AthanorDrag;
  bool ProbeHovered=false;
  FGuid SelectedProbe;
- static constexpr int32 CouponButton=-2;
+ static constexpr int32 CouponButton=FAthanorFrame::CouponButton;
  bool BowlHovered=false;
  double BowlHoverStart=0.;
  float BowlAlpha()const{
@@ -221,8 +246,9 @@ private:
  void CloseHatch();
  void Knock();
  void OpenAthanor();
- void CloseAthanor(bool ToWorkshop);
+
  void AthanorPointer(FVector2D P,bool Press,bool Release,bool Right=false);
+ void HandleTablePointer(FVector2D P,bool Press,bool Release,bool Right,int32 W,int32 H);
  int32 AthanorDown=INDEX_NONE;
  void ReplyAt(int32 Index);
  void SetConversation(bool Talking);

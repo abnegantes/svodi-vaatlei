@@ -19,7 +19,7 @@ struct FVTVisitQueue {
    {"T3","Tomas","Томаш","Страж Кромки"},
    {"L3","Lloys","Ллойс","Управитель Дома Росстани"}}
  };
- enum class EPhase {Waiting,Door,Talking,Athanor,AtCounter,Free,Offerings,Nightmare,Finished};
+ enum class EPhase {Waiting,Door,Talking,Athanor,Treatment,AtCounter,Free,Offerings,Nightmare,Finished};
  int Day=1, Slot=0, Knocks=0;
  double Seconds=0;
  EPhase Phase=EPhase::Waiting;
@@ -30,6 +30,15 @@ struct FVTVisitQueue {
  bool Remind()const{return AtDoor()&&Knocks==3;}
  bool AtCounter()const{return Phase==EPhase::AtCounter;}
  bool InAthanor()const{return Phase==EPhase::Athanor;}
+ bool InTreatment()const{return Phase==EPhase::Treatment;}
+ bool OpenTreatment(){
+  if(!InAthanor())return false;
+  Phase=EPhase::Treatment;return true;
+ }
+ bool CloseTreatment(EPhase Destination){
+  if(!InTreatment()||(Destination!=EPhase::Talking&&Destination!=EPhase::Athanor))return false;
+  Phase=Destination;return true;
+ }
  bool CanRest()const{return Phase==EPhase::Waiting||AtDoor()||Phase==EPhase::Free;}
  bool OpenAthanor(){
   if(Phase!=EPhase::Talking||!Current())return false;

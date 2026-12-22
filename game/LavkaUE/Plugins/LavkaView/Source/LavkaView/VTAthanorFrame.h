@@ -1,6 +1,50 @@
 #pragma once
 #include "CoreMinimal.h"
 
+// FourLights moves the lab to the right to reveal treatment on the left.
+struct FVTTablePan {
+ static constexpr float Width=1630.f,Duration=.72f;
+ float Elapsed=Duration;
+ bool Busy()const{return Elapsed<Duration;}
+ void Advance(float Dt){Elapsed=FMath::Clamp(Elapsed+Dt,0.f,Duration);}
+ float Offset(bool Treatment)const{
+  if(!Busy())return Treatment?Width:0.f;
+  if(Elapsed<=0)return Treatment?0.f:Width;
+  // CSS cubic-bezier(.55,.02,.22,1), invert the time component.
+  auto Curve=[](float T,float A,float B){float U=1-T;return T*(3*U*U*A+3*U*T*B+T*T);};
+  float Lo=0,Hi=1;
+  for(int I=0;I<16;++I){
+   float T=(Lo+Hi)*.5f;
+   if(Curve(T,.55f,.22f)<Elapsed/Duration)Lo=T;else Hi=T;
+  }
+  const float P=Curve((Lo+Hi)*.5f,.02f,1);
+  return Width*(Treatment?P:1-P);
+ }
+};
+
+struct FVTTreatmentHelp {
+ static constexpr int32 Show=-3,Close=-4,ApplyHint=-5;
+ static bool OverApply(FVector2f Local){
+  const auto D=Local*.75f-FVector2f(676,612.5f);
+  return FMath::Abs(D.X)<=123&&FMath::Abs(D.Y)<=25.5f;
+ }
+ bool Open=false;
+ float Hover=0;
+ static FVector2f Center(){return {516,76};}
+ static FVector2f Size(){return {236.f*4/3,50.f*4/3};}
+ static FVector2f Dismiss(){return {1218,153};}
+ int32 Hit(FVector2f Local)const{
+  if(Open)return (Local-Dismiss()).SizeSquared()<=32.f*32.f?Close:INDEX_NONE;
+  const auto D=Local-Center();
+  return FMath::Abs(D.X)<=156&&FMath::Abs(D.Y)<=32?Show:INDEX_NONE;
+ }
+ bool Consume(int32 Action){
+  if(Open){if(Action==Close)Open=false;return true;}
+  if(Action!=Show)return false;
+  Open=true;Hover=0;return true;
+ }
+};
+
 struct FAthanorFrame {
  // Local coordinates in the 1920 x 1080 prototype. Transparent margins are part of each image.
  static FVector2f RackCenter(int32 I){return {1508.f,252.f+138.f*I};}
@@ -23,7 +67,7 @@ struct FAthanorFrame {
    (Local-B.Center+FVector2f(0,B.Diameter*.03f)).SizeSquared()<FMath::Square(B.Diameter*.45f);
  }
  static FSocket Output(){return {Core(),173.f};}
- static FSocket Storage(int32 I){return {{145.f,354.f+165.f*I},142.f};}
+ static FSocket Storage(int32 I){return {{145.f,476.f+165.f*I},142.f};}
  static FVector2f CouponCenter(){return {1180,958};}
  static FVector2f CouponSize(){return {360,76};}
  static bool OverCoupon(FVector2f P){
@@ -35,13 +79,21 @@ struct FAthanorFrame {
  FVector2f Origin;
  FAthanorFrame(float W,float H):Scale(FMath::Min(W/1920.f,H/1080.f)),
   Origin((W-1920*Scale)*.5f,(H-1080*Scale)*.5f){}
- static FVector2f Center(int32 I){return I==0?FVector2f(174.5f,80):FVector2f(190,990);}
- int32 Hit(FVector2D P)const{
+ static FVector2f Center(int32 I){return I==0?FVector2f(174.5f,80):FVector2f(378,1007);}
+ // Negative actions are outside the exit (0..1) and heat (2..4) ranges.
+ static constexpr int32 CouponButton=-2;
+ static constexpr int32 SwitchButton=-6;
+ static_assert(SwitchButton!=CouponButton && SwitchButton!=INDEX_NONE);
+ static FVector2f SwitchCenter(bool Treatment){return {Treatment?1775.f:145.f,1007.f};}
+ static FVector2f SwitchSize(){return {294,72};}
+ int32 Hit(FVector2D P,bool Treatment,bool CanSwitch)const{
   if(Scale<=0)return INDEX_NONE;
   const FVector2f Local=(FVector2f(P)-Origin)/Scale;
-  for(int32 I=0;I<2;++I){
+  const auto Delta=Local-SwitchCenter(Treatment);
+  if(CanSwitch&&FMath::Abs(Delta.X)<=SwitchSize().X*.5f&&FMath::Abs(Delta.Y)<=SwitchSize().Y*.5f)return SwitchButton;
+  for(int32 I=0;I<(Treatment?1:2);++I){
    const auto D=Local-Center(I);
-   if(FMath::Abs(D.X)<=(I==0?166.5f:150.f)&&FMath::Abs(D.Y)<=(I==0?75.f:38.f))return I;
+   if(FMath::Abs(D.X)<=(I==0?166.5f:65.f)&&FMath::Abs(D.Y)<=(I==0?75.f:38.f))return I;
   }
   return INDEX_NONE;
  }

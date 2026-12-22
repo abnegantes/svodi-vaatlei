@@ -20,7 +20,7 @@ tags:
 
 При запуске контроллер получает Session, создаёт Root, подключает события и сразу читает PlayerView. Затем он принимает клики по объектам сцены и запросы экранов, проверяет доступность ввода и вызывает соответствующие методы сессии.
 
-Нажатие огня приходит в SubmitExperiment: контроллер формирует один Request из текущей проекции. После OnStateCommitted он обновляет интерфейс, а после OnExperimentCommitted готовит окно отклика. ResetPresentation отменяет старые визуальные действия при смене прохождения.
+Нажатие «Применить» приходит в SubmitExperiment: контроллер формирует один Request из текущей проекции. После OnStateCommitted он обновляет интерфейс, а после OnExperimentCommitted готовит окно отклика. ResetPresentation отменяет старые визуальные действия при смене прохождения.
 
 ## Создание и место в проекте
 
@@ -128,11 +128,11 @@ Session.GetPlayerView → Root.Render.
 
 ### BP_VT_PlayerController.SubmitExperiment
 
-`Fire: E_VT_FireLevel → Validation`
+`FlaskId: Integer64 → Validation`
 
-Обработчик кнопки огня: копировать Draft, присвоить Fire, RunId/RequestId/ExpectedRevision и сразу вызвать TryExecuteExperiment.
+Обработчик «Применить» передаёт FlaskId, цель, направление, RunId, RequestId и ExpectedRevision в TryExecuteExperiment.
 
-**Вход.** `Fire` берётся с нажатой кнопки. Контроллер копирует подготовку, RunId и ревизию из одного снимка, записывает Fire в копию и создаёт RequestId один раз.
+**Вход.** Сессия получает рецепт и уровень огня по ID готовой колбы. Контроллер передаёт цель и ревизию одного снимка и создаёт RequestId один раз.
 
 **Результат.** По `Validation` интерфейс различает отказ и принятый запрос. После принятия показ отклика начинается по событию сессии.
 
