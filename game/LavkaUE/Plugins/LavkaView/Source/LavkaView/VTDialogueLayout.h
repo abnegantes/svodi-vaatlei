@@ -2,26 +2,26 @@
 #include "CoreMinimal.h"
 #include "VTBackButton.h"
 
-// Same optical scale as the 1600 x 900 counter layouts. Match the first
-// camera's vertical framing on wider displays, keep text clear on narrow ones.
+// Keep paint, pointer and scroll geometry in the same 1600 x 900 space.
 struct FVTDialogueLayout {
- static constexpr int32 BackIndex=4;
- FBox2f Back;
- float S,X,Y,NameY,RowHeight,Width,TextScale;
+ static constexpr int32 BackIndex=4, VisibleLines=3;
+ FBox2f Back,Paper,Track;
+ float S,X,Y,RowHeight,Width,Left,Top;
  int32 Rows;
  FVTDialogueLayout(float W,float H,bool Guest=false):Rows(Guest?3:4){
-  S=H/900.f;
-  const float B=H/1080.f;
-  Back=FBox2f(FVector2f(60*B,H-125*B),FVector2f(282*B,H-55*B));
-  // Ruta-Dialogue: preserve the left margin at 1600x900. Compress only the left column.
-  TextScale=FMath::Max(0.f,FMath::Min(S,(W*.5f-222*S)/578.f));
-  X=FMath::Max(.025f*W,W*.5f-226*S-413*TextScale);
-  RowHeight=62*S;
-  // Center the full column between the name and the last reply.
-  const float NameToList=116*S;
-  NameY=(H-NameToList-(Rows-.5f)*RowHeight)*.5f;
-  Y=NameY+NameToList;
-  Width=413*TextScale;
+  S=FMath::Min(W/1600.f,H/900.f);
+  Left=W*.5f-570*S;
+  Top=H-258*S;
+  Paper=FBox2f({Left,Top},{Left+1236*S,Top+238*S});
+  Back=FBox2f({Left-194*S,H-104*S},{Left-25*S,H-51*S});
+  Track=FBox2f({Left+693*S,Top+100*S},{Left+723*S,Top+198*S});
+  X=Left+759*S;
+  Width=422*S;
+  RowHeight=168*S/Rows;
+  Y=Top+36*S;
+ }
+ float Thumb(int32 Count)const{
+  return Track.GetSize().Y*FMath::Max(.2f,float(VisibleLines)/FMath::Max(Count,VisibleLines));
  }
  // Guest rows use the same action IDs as the patient menu, skipping treatment.
  int32 Action(int32 Row)const{

@@ -24,13 +24,15 @@ for i in range(1,4):
 buttons = {f'Back_Copper_RU_{state}': art / 'ui/buttons' / f'T_UI_Back_Copper_RU_{state}.png'
            for state in ('Normal','Hovered')}
 
-for key, png in {**source, **buttons, **book}.items():
-    folder = ui + ('/Book' if key in book else '/Buttons' if key in buttons else '/Opening')
+buttons['Hint_Copper'] = art / 'ui/buttons/T_UI_Hint_Copper.png'
+dialogue = {key: art / 'ui/dialogue' / f'T_VT_{key}.png' for key in ('DialoguePaper','DialogueInk')}
+for key, png in {**source, **buttons, **book, **dialogue}.items():
+    folder = ui + ('/Dialogue' if key in dialogue else '/Book' if key in book else '/Buttons' if key in buttons else '/Opening')
     name = 'T_VT_' + key
     target = folder + '/' + name
     # Refresh changed menu and first scene layers in existing checkouts.
     package = project / 'Content' / (target[6:] + '.uasset')
-    refresh = key in ('Title','Menu0','Menu1','Art01','Text01') or key in book
+    refresh = key in dialogue or key in ('Hint_Copper','Title','Menu0','Menu1','Art01','Text01') or key in book
     if u.EditorAssetLibrary.does_asset_exist(target) and not (
             refresh and png.is_file() and png.stat().st_mtime_ns > package.stat().st_mtime_ns):
         continue

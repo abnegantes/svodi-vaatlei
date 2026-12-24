@@ -4,7 +4,7 @@
 #include "VTAthanorEffects.h"
 #include "VTTreatmentDecor.h"
 #include "Layout/Clipping.h"
-#include "Brushes/SlateRoundedBoxBrush.h"
+#include "VTConfirmButtons.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
@@ -54,7 +54,7 @@ static void LoadTreatmentHelp(FSlateBrush& Button,FSlateBrush& Record){
 }
 void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
  LoadTableNavigation(TreatmentDesk,TableNavButtons);
- if(Session.CanOpenTreatment()){
+ if(Session.Visits().InTreatment()||Session.CanOpenTreatment()){
   FVTTreatmentDecor::PrepareFigure(TreatmentFigure);
   LoadTreatmentHelp(TreatmentRulesButton,TreatmentRecord);
   TreatmentContinue.Load(TEXT("Continue"));
@@ -91,8 +91,9 @@ void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
  }
 }
 
-void ALavkaEye::OpenAthanor(){
- if(!bReception||Change!=EChange::None||!RunSession||!RunSession->OpenAthanor())return;
+void ALavkaEye::OpenPatientTreatment(){
+ if(!bReception||Change!=EChange::None||!RunSession||!InDialogue()||!RunSession->OpenTreatment())return;
+ Inspection.Refresh(*RunSession);
  if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  VTPlay(this,EVTSound::Click);
  if(auto* PC=Cast<AVTWorkshopController>(GetController()))
@@ -422,6 +423,8 @@ public:
   }
   if(Owner->RootWidget&&Owner->RootWidget->CancelOfferingDrag())return true;
   auto* Eye=Cast<ALavkaEye>(Owner->GetPawn());
+  if(Eye&&Eye->IsInspecting()){Eye->ReturnItem();return true;}
+  if(Eye&&Eye->AskingVine()){Eye->CancelVine();return true;}
   if(Eye&&Eye->TablePan.Busy())return true;
   if(Eye&&Eye->InTreatment()){
    if(!Event.IsRepeat()){
@@ -445,7 +448,7 @@ void AVTWorkshopController::WatchAthanorEscape(){
 }
 
 void AVTWorkshopController::FlushPressedKeys(){
- if(auto* Eye=Cast<ALavkaEye>(GetPawn()))Eye->CancelAthanorInput();
+ if(auto* Eye=Cast<ALavkaEye>(GetPawn())){Eye->CancelVine();Eye->CancelAthanorInput();}
  Super::FlushPressedKeys();
 }
 
@@ -594,17 +597,7 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
     FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(.003f,.002f,.003f,.65f));
     Box({960,540},{684,234},PanelBrush);
     Label({960,485},TEXT("Вы хотите удалить готовый состав?"),26,Cream);
-    static const FSlateRoundedBoxBrush Normal(FLinearColor(.094f,.018f,.013f),37.f,FLinearColor(.46f,.23f,.08f),2.f);
-    static const FSlateRoundedBoxBrush Selected(FLinearColor(.22f,.053f,.023f),37.f,FLinearColor(1,.61f,.22f),3.f);
-    for(int32 I=0;I<2;++I){
-     const auto Pos=Input.Button(I);
-     Box(Pos,{74,74},(Input.Hot==INDEX_NONE?Input.Focus:Input.Hot)==I?Selected:Normal);
-     auto Mark=[&](TArray<FVector2f> Points){
-      FSlateDrawElement::MakeLines(List,++Layer,Geo(Pos,{36,36}),Points,ESlateDrawEffect::None,Cream,true,3.f);
-     };
-     if(I==0)Mark({{4,18},{13,27},{32,7}});
-     else{Mark({{7,7},{29,29}});Mark({{7,29},{29,7}});}
-    }
+    VTConfirmButtons(List,Layer,Geo,[&](int32 I){return Input.Button(I);},Input.Hot==INDEX_NONE?Input.Focus:Input.Hot);
   };
   auto DrawFlaskHint=[&](bool OnRight){
    if(Input.Hover==INDEX_NONE||Eye->TablePan.Busy()||Eye->TreatmentHelp.Open)return;
@@ -986,7 +979,8 @@ bool ALavkaEye::PreviewTreatment(UVTRunSession* Session){
  BeginReception(Session);
  Knock();
  if(!Session->TryInviteVisitor())return false;
- OpenAthanor();
+ ReplyAt(1);
+ if(!InTreatment()||TablePan.Busy()||Inspection.View.Rows.IsEmpty())return false;
  // Exercise the same press/release routing as a mouse, including coupon and flask handling.
  const int32 Probes=Session->GetFreeProbeCount();
  auto Switch=[&](int32 W,int32 H){
@@ -1001,7 +995,7 @@ bool ALavkaEye::PreviewTreatment(UVTRunSession* Session){
   TablePan.Advance(FVTTablePan::Duration);
   return TablePan.Offset(InTreatment())==(InTreatment()?FVTTablePan::Width:0.f);
  };
- if(!Switch(1074,760)||!Switch(1920,1080)||!Switch(2560,1080)||!InTreatment()){
+ if(!Switch(1074,760)||!Switch(1920,1080)||!Switch(2560,1080)||!Switch(1074,760)||!InTreatment()){
   UE_LOG(LogTemp,Error,TEXT("VT_TABLE_POINTER_FAILED"));
   return false;
  }
@@ -1287,7 +1281,10 @@ static bool CheckTableNavigation(){
   if(!Click(Frame.SwitchCenter(false))||!S->Visits().InTreatment()||Hit(Frame.SwitchCenter(false))!=INDEX_NONE||
      Hit(Frame.Center(1))!=INDEX_NONE||S->TrySetCup(0,EVTReagent::Empty))return false;
   if(!Click(Frame.SwitchCenter(true))||!S->Visits().InAthanor()||!Click(Frame.SwitchCenter(false))||
-     !Click(Frame.Center(0))||S->Visits().Phase!=FVTVisitQueue::EPhase::Talking||!S->OpenAthanor())return false;
+     !Click(Frame.Center(0))||S->Visits().Phase!=FVTVisitQueue::EPhase::Talking)return false;
+  if(!S->OpenTreatment()||!S->Visits().InTreatment()||S->OpenTreatment()||
+     S->CurrentTreatment()!=Visit||!S->Athanor().Flasks[1].Filled()||
+     !Click(Frame.SwitchCenter(true))||!S->Visits().InAthanor())return false;
   if(!Click(Frame.Center(0))||!S->OpenAthanor()||!Click(Frame.Center(1))||!S->Visits().AtCounter()||
      !S->SetTalking(true)||!S->OpenAthanor()||!S->Athanor().Flasks[1].Filled()||Visit!=S->CurrentTreatment()||S->Athanor().Draft.Cups[0]!=EVTReagent::S)return false;
  }

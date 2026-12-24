@@ -8,7 +8,7 @@ if head -c 100 Content/VT/Audio/Music/SW_VT_Ambiment.uasset 2>/dev/null | LC_ALL
   exit 1
 fi
 art="${VT_ART_ROOT:-$PWD/../../graphics-and-assets}"
-opening=(Opening/T_VT_{Title,Menu0,Menu1,Art01,Art02,Art03,Text01,Text02,Text03,AboutBackground,About1,About2,About3} Buttons/T_VT_Back_Copper_RU_{Normal,Hovered})
+opening=(Dialogue/T_VT_Dialogue{Paper,Ink} Buttons/T_VT_Hint_Copper Opening/T_VT_{Title,Menu0,Menu1,Art01,Art02,Art03,Text01,Text02,Text03,AboutBackground,About1,About2,About3} Buttons/T_VT_Back_Copper_RU_{Normal,Hovered})
 while read -r key w h; do opening+=("Book/T_VT_Book_$key"); done < Migration/Scripts/book_layers.txt
 for name in "${opening[@]}"; do
   target="Content/VT/UI/$name.uasset"
@@ -17,6 +17,8 @@ for name in "${opening[@]}"; do
     Opening/T_VT_Art01) src="$art/intro-scenes/without-text/01.png" ;;
     Opening/T_VT_Text01) src="$art/intro-scenes/with-text/01.png" ;;
     Opening/T_VT_Menu*) src="$art/start-screen/${name#Opening/T_VT_}.png" ;;
+    Buttons/T_VT_Hint_Copper) src="$art/ui/buttons/T_UI_Hint_Copper.png" ;;
+    Dialogue/*) src="$art/ui/dialogue/${name#Dialogue/}.png" ;;
     Book/*) src="$art/ui/book/${name#Book/T_VT_Book_}.png" ;;
     *) src="" ;;
   esac

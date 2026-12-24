@@ -31,6 +31,7 @@ UStaticMeshComponent* Plane(ALavkaEye* Owner,FVector Location,double Width,doubl
 }
 
 void ALavkaEye::StopReception(){
+ CancelVine();
  if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  bReception=false;
  Change=EChange::None;Curtain=DayNotice=0;
@@ -54,6 +55,13 @@ void ALavkaEye::BeginReception(UVTRunSession* Session){
  BackHovered=false;
  if(!RestGlow){
   DialogueBack.Load();
+  auto LoadPanel=[](FSlateBrush& Brush,const TCHAR* Path,float V0,float V1){
+   Brush.SetResourceObject(LoadObject<UTexture2D>(nullptr,Path));
+   Brush.DrawAs=ESlateBrushDrawType::Image;
+   Brush.SetUVRegion(FBox2f({0,V0},{1,V1}));
+  };
+  LoadPanel(DialoguePaper,TEXT("/Game/VT/UI/Dialogue/T_VT_DialoguePaper.T_VT_DialoguePaper"),268.f/866,611.f/866);
+  LoadPanel(DialogueInk,TEXT("/Game/VT/UI/Dialogue/T_VT_DialogueInk.T_VT_DialogueInk"),270.f/724,456.f/724);
   auto* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/VT/Art/Characters/M_VT_DoorGlow.M_VT_DoorGlow"));
   RestGlow=Plane(this,FVector(RearX,RearY,156.35),169.92,312.7,Glow);
   EntryGlow=Plane(this,FVector(FrontX,0,145.75),158.4,291.5,Glow);
@@ -138,11 +146,11 @@ void ALavkaEye::UpdateDoors(){
  EntryGlow->SetVisibility(Visible&&Visits().AtDoor()&&(Visits().Remind()||DoorHover==EDoor::Entry));
  // The shutter itself masks the visitor, including while it is moving.
  WindowGuest->SetVisibility(bReception&&Visits().AtDoor());
- CounterGuest->SetVisibility(bReception&&Visits().AtCounter()&&!IsInspecting());
+ CounterGuest->SetVisibility(bReception&&Visits().AtCounter());
 }
 
 void ALavkaEye::CommitChange(){
- DialogueLine=INDEX_NONE;
+ ResetSpeech();DialogueLine=INDEX_NONE;
  BackHovered=false;CloseHatch();SelectView(0);Reply=0;ReplyDown=INDEX_NONE;ReplyPulse=0;
  if(Change==EChange::Rest){
   if(!RunSession->TryRest())return;
@@ -211,10 +219,18 @@ bool ALavkaEye::ReceptionTick(APlayerController* PC,float Dt){
   auto* VT=CastChecked<AVTWorkshopController>(PC);
   bool Press=VT->Pressed(EKeys::LeftMouseButton)||PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
   bool Release=VT->Released(EKeys::LeftMouseButton)||PC->WasInputKeyJustReleased(EKeys::LeftMouseButton);
-  if(Press||Release)PointerSample(P,Press,Release);
- }else {ReplyDown=INDEX_NONE;BackHovered=false;}
+  if(!Press&&!Release&&!VT->Held(EKeys::LeftMouseButton)&&!PC->IsInputKeyDown(EKeys::LeftMouseButton))ScrollHeld=false;
+  if(Press||Release||ScrollHeld)PointerSample(P,Press,Release);
+ }else {ScrollHeld=false;ReplyDown=INDEX_NONE;BackHovered=false;}
  if(!InDialogue())return true;
  auto Key=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+ if(SpeechMax>0){
+  float Wheel=PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+  if(Wheel==0)Wheel=float(Key(EKeys::MouseScrollUp))-float(Key(EKeys::MouseScrollDown));
+  if(Wheel)ScrollSpeech(Wheel>0?-1:1);
+  if(Key(EKeys::PageDown))ScrollSpeech(FVTDialogueLayout::VisibleLines-1);
+  if(Key(EKeys::PageUp))ScrollSpeech(1-FVTDialogueLayout::VisibleLines);
+ }
  if(Key(EKeys::BackSpace)){SetConversation(false);return true;}
  if(Key(EKeys::Down)||Key(EKeys::S))Reply=Layout.Step(Reply,1);
  if(Key(EKeys::Up)||Key(EKeys::W))Reply=Layout.Step(Reply,-1);
@@ -224,13 +240,13 @@ bool ALavkaEye::ReceptionTick(APlayerController* PC,float Dt){
 void ALavkaEye::ReplyAt(int32 Index){
  if(!InDialogue())return;
  if(Index==FVTDialogueLayout::BackIndex){SetConversation(false);return;}
- if(Index==1){OpenAthanor();return;}
+ if(Index==1){OpenPatientTreatment();return;}
  if(Index==3&&(DialogueLine==3||!*RunSession->CurrentDialogue()->Farewell)){
   BeginChange(EChange::Leave);
   return;
  }
  VTPlay(this,EVTSound::Click);
- DialogueLine=Index;
+ ResetSpeech();DialogueLine=Index;
  RunSession->BookDialogue(Index);
  if(auto* Audio=VTSound(this))Audio->Speak(*RunSession,Index);
  ReplyPulse=.22f;
@@ -312,7 +328,7 @@ void ALavkaEye::SetConversation(bool Talking){
  if(!Changed)return;
  if(auto* Audio=VTSound(this))Audio->SetDialogue(Talking);
  VTPlay(this,EVTSound::Click);
- DialogueLine=INDEX_NONE;
+ ResetSpeech();DialogueLine=INDEX_NONE;
  CancelPointer();GuestDown=false;BackHovered=false;ReplyDown=INDEX_NONE;ReplyPulse=0;Reply=0;
  if(Talking)SelectView(0);
  UpdateDoors();

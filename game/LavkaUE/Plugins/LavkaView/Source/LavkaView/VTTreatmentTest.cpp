@@ -279,7 +279,9 @@ bool VTCheckVisitPersistence(){
  for(int32 Day=1;Day<3;++Day){
   if(!S->TryRest()||!S->TryFinishOfferings()||!S->TryCompleteNightmare())return false;
  }
- if(!FVTVisitFixture::Lloys(S,true)||!S->AdvanceReception(30)||!S->TryInviteVisitor()||S->OpenTreatment()||!S->OpenAthanor())return false;
+ if(!FVTVisitFixture::Lloys(S,true)||!S->AdvanceReception(30)||!S->TryInviteVisitor()||
+    !S->OpenTreatment()||!S->Visits().InTreatment()||S->OpenAthanor()||
+    !S->CloseTreatment(Phase::Athanor))return false;
  auto* Visit=S->Treatments.Find(TEXT("M3"));
  if(!Visit||Visit->Conditions.Num()!=2)return false;
  // Prepare a rack flask, a central flask and a draft in three different locations.
@@ -319,7 +321,7 @@ bool VTCheckVisitPersistence(){
  const int32 Grace=S->GetGrace(),Uses=S->GroundUsesLeft();
  if(!S->CloseTreatment(Phase::Talking)||S->CloseTreatment(Phase::Talking)||!S->SetTalking(false)||
     S->TryInspect(Memory->Request)||!S->TryGround()||S->GetGrace()!=Grace-2||
-    S->GroundUsesLeft()!=Uses-1||!S->SetTalking(true)||!S->OpenAthanor()||!S->OpenTreatment())return false;
+    S->GroundUsesLeft()!=Uses-1||!S->SetTalking(true)||!S->OpenTreatment())return false;
  if(!S->CloseTreatment(Phase::Athanor)||!S->OpenTreatment())return false;
  const auto* After=S->CurrentTreatment();
  if(After!=Visit||After->Status!=EVTVisitStatus::Active||After->Mizva!=3||
@@ -337,7 +339,7 @@ bool VTCheckVisitPersistence(){
     Table.Flasks[1].Id!=RackId||Table.Flasks[0].Id!=CenterId||Table.Draft.Cups[4]!=R::S||
     Table.Residue!=1||S->GetGrace()!=Grace-2||S->GetCuredPatients()!=0)return false;
  if(!S->CloseTreatment(Phase::Talking)||!S->TryEndVisit()||!S->AdvanceReception(30)||
-    !S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
+    !S->TryInviteVisitor()||!S->OpenTreatment())return false;
  const auto* Next=S->CurrentTreatment();
  if(!Next||Next->VisitId!=TEXT("T3")||Next->Mizva!=2||!Next->Experiments.IsEmpty()||
     !Next->InspectedParameterIds.IsEmpty()||S->TryInspect(Memory->Request)||Table.Draft.MixtureMask()||

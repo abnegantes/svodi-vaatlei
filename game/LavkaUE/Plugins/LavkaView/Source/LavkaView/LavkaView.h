@@ -17,6 +17,7 @@ UCLASS()
 class UVTWorkshopRoot : public UUserWidget {
  GENERATED_BODY()
 public:
+ UPROPERTY(Transient) FSlateBrush HintArt;
  FVTJournal Journal;
  UPROPERTY(Transient) TMap<FName,FSlateBrush> JournalArt;
  void LoadJournal();
@@ -157,15 +158,21 @@ public:
  virtual void Tick(float DeltaSeconds) override;
  virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& Out) override;
  UFUNCTION(BlueprintCallable,Category="Lavka") void SelectView(int32 Index);
+ bool AskingVine()const{return VineTarget.IsValid();}
+ void CancelVine(){VineTarget.Reset();VineHot=VineDown=INDEX_NONE;}
+ void UpdateVine(AVTWorkshopController* PC);
+ int32 VineHot=INDEX_NONE;
  void ProcessControls(APlayerController* PC,float Dt);
- void CancelPointer(){Highlight(nullptr);DoorHover=EDoor::None;Pending=Drag=RotateHeld=BackHeld=false;PressTarget.Reset();Prompt.Reset();}
+ void CancelPointer(){Reach.Reset();Highlight(nullptr);DoorHover=EDoor::None;Pending=Drag=RotateHeld=BackHeld=false;PressTarget.Reset();Prompt.Reset();}
  UFUNCTION(BlueprintCallable,Category="Lavka") void Navigate(float Forward,float Right,float Seconds);
  UFUNCTION(BlueprintCallable,Category="Lavka") void TurnView(float Horizontal,float Vertical);
  UFUNCTION(BlueprintCallable,Category="Lavka") AActor* PickAt(FVector2D Pixel);
  UFUNCTION(BlueprintCallable,Category="Lavka") void PointerSample(FVector2D Pixel,bool Pressed,bool Released);
- UFUNCTION(BlueprintPure,Category="Lavka") bool IsInspecting() const { return Display!=nullptr; }
+ UFUNCTION(BlueprintPure,Category="Lavka") bool IsInspecting() const { return Display!=nullptr||Poster.GetResourceObject()!=nullptr; }
  UFUNCTION(BlueprintCallable,Category="Lavka") void CloseInspection();
  UFUNCTION(BlueprintCallable,Category="Lavka") void ResetItems();
+ void ReturnItem();
+ virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  void BeginReception(UVTRunSession* Session);
 #if WITH_EDITOR
  bool PreviewTreatment(UVTRunSession* Session);
@@ -227,6 +234,13 @@ public:
  UFUNCTION(BlueprintPure,Category="VT") FString InteractionText() const { return Prompt; }
  bool ShowArrivalNotice() const { return Visits().Remind()&&DoorHover!=EDoor::Entry&&DoorHover!=EDoor::Hatch; }
  UPROPERTY(Transient) FVTBackButton DialogueBack;
+ UPROPERTY(Transient) FSlateBrush DialoguePaper;
+ UPROPERTY(Transient) FSlateBrush DialogueInk;
+ int32 SpeechTop=0,SpeechMax=0;
+ bool ScrollHeld=false;
+ float ScrollGrab=0;
+ void ResetSpeech(){SpeechTop=SpeechMax=0;ScrollHeld=false;}
+ void ScrollSpeech(int32 Lines){SpeechTop=FMath::Clamp(SpeechTop+Lines,0,SpeechMax);}
  bool IsGuestDialogue()const{return RunSession&&RunSession->IsGuestDialogue();}
  bool BackHovered=false;
  const FVTVisitQueue& Visits()const{
@@ -241,6 +255,15 @@ public:
  float ReplyPulse=0;
  int32 DialogueLine=INDEX_NONE;
  int32 InspectSoundIndex=INDEX_NONE;
+ struct FReachMark {TWeakObjectPtr<AActor> Target;FVector2D Anchor,Point;};
+ TArray<FReachMark> Reach;
+ float ReachRadius=13;
+ void UpdateReach(APlayerController* PC);
+ AActor* ReachAt(FVector2D P)const;
+ UPROPERTY(Transient) FSlateBrush Poster;
+ bool LongPoster=false;
+ float PosterOffset=0;
+ void PosterTick(APlayerController* PC,float Dt);
  FString InspectTitle;
  FString Prompt;
 
@@ -258,7 +281,7 @@ private:
  void UpdateDoors();
  void CloseHatch();
  void Knock();
- void OpenAthanor();
+ void OpenPatientTreatment();
 
  void AthanorPointer(FVector2D P,bool Press,bool Release,bool Right=false);
  void HandleTablePointer(FVector2D P,bool Press,bool Release,bool Right,int32 W,int32 H);
@@ -283,7 +306,11 @@ private:
  void Spin(float Dx,float Dy);
  void InspectPointer(FVector2D P,bool Press,bool Release);
  void InspectTick(APlayerController* PC,float Dt);
- FQuat InitialRot=FQuat::Identity,ModelRot=FQuat::Identity;
+ UPROPERTY(Transient) TObjectPtr<class UPointLightComponent> InspectLight;
+ TWeakObjectPtr<UStaticMeshComponent> HeldSource;
+ bool SourceWasHidden=false,Moving=false,Returning=false;
+ FVector2D Offset=FVector2D::ZeroVector;
+ FQuat ModelRot=FQuat::Identity;
  FVector ModelPivot=FVector::ZeroVector,ModelScale=FVector::OneVector;
  UFUNCTION(BlueprintCallable,Category="Lavka") void ToggleCrouch();
  bool RotateHeld=false,BackHeld=false,Low=false;
@@ -311,6 +338,9 @@ private:
  FVector HitPoint=FVector::ZeroVector;
  bool Drag=false,Pending=false;
  void Animate(float Dt);
+ TWeakObjectPtr<AActor> VineTarget;
+ int32 VineDown=INDEX_NONE;
+ void VinePointer(FVector2D P,bool Pressed,bool Released);
  void Trigger(AActor* Target);
  void SetupActions();
  FVector2D Previous=FVector2D::ZeroVector;

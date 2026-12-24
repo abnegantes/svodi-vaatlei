@@ -32,7 +32,12 @@ int main(){
     assert(!q.OpenAthanor());
     assert(q.Admit()&&!q.Rest()&&!q.Advance(100)&&!q.Admit());
     for(int repeat=0;repeat<3;++repeat){
-     assert(q.OpenAthanor()&&q.InAthanor()&&!q.OpenAthanor());
+     // Session filters guests. Here we verify the queue transition for patients.
+     if(guest->Id[0]!='L'&&guest->Id[0]!='R'){
+      assert(q.OpenTreatment()&&q.InTreatment()&&!q.OpenTreatment());
+      assert(q.CloseTreatment(FVTVisitQueue::EPhase::Athanor)&&q.Current()==guest);
+     }else assert(q.OpenAthanor());
+     assert(q.InAthanor()&&!q.OpenAthanor());
      assert(!q.Rest()&&!q.Advance(600)&&!q.Goodbye(returns)&&!q.StepAway()&&!q.Resume());
      assert(q.Current()==guest&&q.CloseAthanor(false)&&!q.CloseAthanor(true));
      assert(q.OpenAthanor()&&q.CloseAthanor(true)&&q.AtCounter()&&!q.OpenAthanor());

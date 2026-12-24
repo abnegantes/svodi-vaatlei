@@ -8,14 +8,14 @@ enum class EVTMusic : uint8 { Title, Workshop, Beyond };
 
 enum class EVTSound : uint8 { Click,Page,Reject,Door,Glass,Ignition,Bubbling,Ready,Finding,Heal,Residue,
  Wind,Fade,Reveal,Open,Close,Vine,
- Prop01,Prop02,Prop03,Prop04,Prop05,Prop06,Prop07,Prop08,Prop09,Prop10,Prop11,Prop12,Prop13,Count };
+ Prop01,Prop02,Prop03,Prop04,Prop05,Prop06,Prop07,Prop08,Prop09,Prop10,Prop11,Prop12,Prop13,PaperUnroll,PaperRoll,Count };
 
 // Presentation only. Each PIE world owns its own ambience and short-lived voices.
 UCLASS()
 class UVTSound : public UWorldSubsystem {
  GENERATED_BODY()
  UPROPERTY(Transient) TArray<TObjectPtr<class USoundWave>> Waves;
- TWeakObjectPtr<class UAudioComponent> Pot,Wind,Music;
+ TWeakObjectPtr<class UAudioComponent> Pot,Wind,Music,Paper;
  UPROPERTY(Transient) TObjectPtr<class USoundMix> DialogueMix;
  TWeakObjectPtr<UAudioComponent> Speech;
  bool bDialogue=false;

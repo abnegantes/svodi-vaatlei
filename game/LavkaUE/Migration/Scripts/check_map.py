@@ -47,8 +47,9 @@ for row in treatment:
  tex=E.load_asset(path)
  if not isinstance(tex,u.Texture2D) or (tex.blueprint_get_size_x(),tex.blueprint_get_size_y())!=(int(w),int(h)):
   raise RuntimeError(path)
-for folder, names in [('Opening',['Title','AboutBackground','About1','About2','About3']),
-                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
+for folder, names in [('Dialogue',['DialoguePaper','DialogueInk']),
+                      ('Opening',['Title','AboutBackground','About1','About2','About3']),
+                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Hint_Copper','Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
                       ('Athanor',['Athanor_'+key for key in athanor]),
                       ('Endings',['Ending_NoAnswer','Ending_IncompleteSequence','Ending_FirstChapter','Ending_Detachment'])]:
  for name in names:
@@ -80,13 +81,13 @@ for font in ['FF_VT_CormorantGaramond_SemiBold.ttf','FF_VT_PTSerif_Regular.ttf',
  path=file.parents[1]/'UI/Fonts'/font
  if not path.is_file() or path.stat().st_size==0:raise RuntimeError(str(path))
 clips='Knock 06_Click 07_Page 08_Error 10_Door 14_Glass 15_Ignition 16_Bubbling 17_Ready 18_Finding 19_Heal 21_Residue'.split()
-clips.extend('04_Wind 11_Open 11_Close 13_Vine 20_Fade 22_Reveal'.split())
+clips.extend('04_Wind 11_Open 11_Close 13_Vine 20_Fade 22_Reveal PaperUnroll PaperRoll'.split())
 clips.extend('12_Prop%02d'%i for i in range(1,14))
 for key in clips:
  sound=E.load_asset('/Game/VT/Audio/SFX/SW_VT_'+key)
  if not isinstance(sound,u.SoundWave) or sound.get_editor_property('looping')!=(key=='04_Wind'):
   raise RuntimeError('Invalid SoundWave or loop setting: '+key)
-u.log('VT_SFX_OK 30 effects plus knock')
+u.log('VT_SFX_OK 32 effects plus knock')
 # Check the runtime table against real inspectable actors, without a second tag list.
 import re
 bindings=(file.parents[3]/'Plugins/LavkaView/Source/LavkaView/VTPropAudio.h').read_text()

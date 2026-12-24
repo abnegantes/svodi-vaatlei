@@ -37,8 +37,9 @@ struct FVTVisitQueue {
  bool AtCounter()const{return Phase==EPhase::AtCounter;}
  bool InAthanor()const{return Phase==EPhase::Athanor;}
  bool InTreatment()const{return Phase==EPhase::Treatment;}
+ bool CanEnterTreatment()const{return Phase==EPhase::Talking||InAthanor();}
  bool OpenTreatment(){
-  if(!InAthanor())return false;
+  if(!CanEnterTreatment())return false;
   Phase=EPhase::Treatment;return true;
  }
  bool CloseTreatment(EPhase Destination){

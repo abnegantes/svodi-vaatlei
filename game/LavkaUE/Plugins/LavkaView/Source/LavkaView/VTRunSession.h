@@ -93,7 +93,7 @@ public:
  bool OpenAthanor(){return !IsDreaming()&&!IsGuestDialogue()&&Queue.OpenAthanor();}
  bool CloseAthanor(bool ToWorkshop){return Queue.CloseAthanor(ToWorkshop);}
  // Screen changes retain the same admission, inspection token and shared rack.
- bool CanOpenTreatment()const{return Queue.InAthanor()&&CanInspect();}
+ bool CanOpenTreatment()const{return Queue.CanEnterTreatment()&&!IsGuestDialogue()&&CanInspect();}
  bool OpenTreatment(){return CanOpenTreatment()&&Queue.OpenTreatment();}
  bool CloseTreatment(FVTVisitQueue::EPhase Destination){
   const auto* State=CurrentTreatment();

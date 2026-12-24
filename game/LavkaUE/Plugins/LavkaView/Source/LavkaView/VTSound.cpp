@@ -18,7 +18,8 @@ constexpr FVTClip Clips[]={
  {TEXT("18_Finding"),.48f},{TEXT("19_Heal"),.54f},{TEXT("21_Residue"),.66f},
  {TEXT("04_Wind"),1.f},{TEXT("20_Fade"),.55f},{TEXT("22_Reveal"),.46f},
  {TEXT("11_Open"),.39f},{TEXT("11_Close"),.39f},{TEXT("13_Vine"),.53f},
- {TEXT("12_Prop01"),1.f},{TEXT("12_Prop02"),1.f},{TEXT("12_Prop03"),1.f},{TEXT("12_Prop04"),1.f},{TEXT("12_Prop05"),1.f},{TEXT("12_Prop06"),1.f},{TEXT("12_Prop07"),1.f},{TEXT("12_Prop08"),1.f},{TEXT("12_Prop09"),1.f},{TEXT("12_Prop10"),1.f},{TEXT("12_Prop11"),1.f},{TEXT("12_Prop12"),1.f},{TEXT("12_Prop13"),1.f}
+ {TEXT("12_Prop01"),1.f},{TEXT("12_Prop02"),1.f},{TEXT("12_Prop03"),1.f},{TEXT("12_Prop04"),1.f},{TEXT("12_Prop05"),1.f},{TEXT("12_Prop06"),1.f},{TEXT("12_Prop07"),1.f},{TEXT("12_Prop08"),1.f},{TEXT("12_Prop09"),1.f},{TEXT("12_Prop10"),1.f},{TEXT("12_Prop11"),1.f},{TEXT("12_Prop12"),1.f},{TEXT("12_Prop13"),1.f},
+ {TEXT("PaperUnroll"),.67f},{TEXT("PaperRoll"),.67f}
 };
 static_assert(UE_ARRAY_COUNT(Clips)==int32(EVTSound::Count));
 // A virtualized or suspended mixer can delay fade completion. Retire only
@@ -146,7 +147,10 @@ void UVTSound::Brew(bool Begin){
 }
 void UVTSound::Cue(EVTSound Id,float Pitch,float Gain){
  if(Id==EVTSound::Wind)return;
+ const bool IsPaper=Id==EVTSound::PaperUnroll||Id==EVTSound::PaperRoll;
+ if(IsPaper&&Paper.IsValid())Paper->Stop();
  auto* Voice=Start(Id,Pitch,Gain);
+ if(IsPaper)Paper=Voice;
  if(Voice&&Id==EVTSound::Bubbling){
   FTimerHandle Handle;
   GetWorld()->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Voice,[Voice,World=GetWorld()](){

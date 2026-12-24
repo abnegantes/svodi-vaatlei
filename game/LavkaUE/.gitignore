@@ -39,3 +39,5 @@ Content/Developers/
 # Imported by prepare_opening.py
 /Content/VT/UI/Book/T_VT_Book_*.uasset
 /Content/VT/UI/Opening/T_VT_Menu[01].uasset
+/Content/VT/UI/Buttons/T_VT_Hint_Copper.uasset
+/Content/VT/UI/Dialogue/T_VT_Dialogue*.uasset

@@ -1,5 +1,7 @@
 #include "LavkaView.h"
 #include "VTPropAudio.h"
+#include "VTConfirmButtons.h"
+#include "VTPosterView.h"
 #include "VTAthanorFrame.h"
 #include "VTMainMenu.h"
 #include "VTDialogueLayout.h"
@@ -13,6 +15,7 @@
 #include "Components/OverlaySlot.h"
 #include "Modules/ModuleManager.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Sound/AmbientSound.h"
@@ -107,6 +110,8 @@ bool UVTWorkshopRoot::InitializeRoot(TSubclassOf<UVTMainMenu> MenuClass){
  AthanorCompounds.Reset();
  AthanorVessels.Reset();
  AthanorTags.Reset();
+ HintArt.DrawAs=ESlateBrushDrawType::Image;
+ HintArt.SetResourceObject(LoadObject<UTexture2D>(nullptr,TEXT("/Game/VT/UI/Buttons/T_VT_Hint_Copper.T_VT_Hint_Copper")));
  GraceBrush.SetResourceObject(nullptr);
  PreviousGrace.SetResourceObject(nullptr);
  GraceStart=-10.;
@@ -286,6 +291,10 @@ void AVTWorkshopController::PlayerTick(float Dt){
   return;
  }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
+  if(Eye->AskingVine()){
+   Eye->UpdateVine(this);
+   Starts.Reset();Ends.Reset();return;
+  }
   // Stop on press. The release still selects a reply, without silencing its new clip.
   if(Eye->InDialogue()&&(Pressed(EKeys::LeftMouseButton)||WasInputKeyJustPressed(EKeys::LeftMouseButton)||WasInputKeyJustPressed(EKeys::RightMouseButton))){
    if(auto* Audio=VTSound(this))Audio->StopSpeech();
@@ -311,6 +320,53 @@ struct FWorkshopInput {
 };
 }
 namespace {
+struct FVineLayout {
+ FVector2f Center;
+ float S;
+ FVineLayout(float W,float H):Center(W*.5f,H*.5f),S(FMath::Min(W/1600.f,H/900.f)){}
+ static FVector2f Button(int32 I){return {120.f*I-60.f,82.f};}
+ int32 Hit(FVector2D P)const{
+  if(S<=0)return INDEX_NONE;
+  const FVector2f Local=(FVector2f(P)-Center)/S;
+  for(int32 I=0;I<2;++I)if((Local-Button(I)).SizeSquared()<=37*37)return I;
+  return INDEX_NONE;
+ }
+ void Paint(const FGeometry& G,FSlateWindowElementList& List,int32& Layer,const FSlateBrush& Art,const UVTRunSession& Session,int32 Hot)const{
+  const float Scale=G.GetLocalSize().X/(2*Center.X);
+  auto Geo=[&](FVector2f Pos,FVector2f Size){
+   return G.ToPaintGeometry(Size,FSlateLayoutTransform(Scale*S,(Center+(Pos-Size*.5f)*S)*Scale));
+  };
+  const auto* White=FCoreStyle::Get().GetBrush("WhiteBrush");
+  FSlateDrawElement::MakeBox(List,++Layer,G.ToPaintGeometry(),White,ESlateDrawEffect::None,FLinearColor(0,0,0,.52f));
+  // Keep the four corners and both studs at their original aspect ratio.
+  if(Art.GetResourceObject()){
+   const float U[]={46,236,1936,2126},V[]={251,320,400,408,469};
+   const float X[]={-320,-266,266,320},Y[]={-135,-108,-84,117,135};
+   for(int32 Row=0;Row<4;++Row)for(int32 Col=0;Col<3;++Col){
+    FSlateBrush Part=Art;
+    Part.SetUVRegion(FBox2f({U[Col]/2172,V[Row]/724},{U[Col+1]/2172,V[Row+1]/724}));
+    const FVector2f A(X[Col],Y[Row]),B(X[Col+1],Y[Row+1]);
+    FSlateDrawElement::MakeBox(List,++Layer,Geo((A+B)*.5f,B-A),&Part);
+   }
+  }else FSlateDrawElement::MakeBox(List,++Layer,Geo({0,0},{640,270}),White,ESlateDrawEffect::None,FLinearColor(.006,.009,.016));
+  const auto Copper=FLinearColor::FromSRGBColor(FColor(245,163,91));
+  const auto Cream=FLinearColor::FromSRGBColor(FColor(255,235,201));
+  static const auto Font=MakeShared<FCompositeFont>(NAME_None,FPaths::ProjectContentDir()/TEXT("VT/UI/Fonts/FF_VT_PTSerif_Regular.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+  auto Label=[&](float Y,const FString& Text,int32 Pt,FLinearColor Tint){
+   const FSlateFontInfo Face(Font,Pt);
+   const FVector2f Size(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text,Face));
+   FSlateDrawElement::MakeText(List,++Layer,Geo({0,Y},Size),Text,Face,ESlateDrawEffect::None,Tint);
+  };
+  Label(-96,TEXT("Коснуться вьюнка?"),34,Cream);
+  for(float Side:{-1.f,1.f})
+   FSlateDrawElement::MakeBox(List,++Layer,Geo({Side*132,-58},{242,1}),White,ESlateDrawEffect::None,Copper);
+  FSlateDrawElement::MakeLines(List,++Layer,Geo({0,-58},{12,12}),TArray<FVector2f>{{0,6},{6,0},{12,6},{6,12},{0,6}},ESlateDrawEffect::None,Copper,true,2);
+  Label(-30,TEXT("Вьюнок снижает Благодать на 2."),22,Cream);
+  Label(7,FString::Printf(TEXT("Осталось касаний на сегодня: %d"),Session.GroundUsesLeft()),19,Copper);
+  VTConfirmButtons(List,Layer,Geo,Button,Hot);
+ }
+};
+
 struct FWorkshopPaint {
  const FGeometry& Geometry;
  FSlateWindowElementList* List;
@@ -318,6 +374,8 @@ struct FWorkshopPaint {
  APlayerController* PlayerOwner;
  float SizeX,SizeY,Scale;
  AHUD* Legacy=nullptr;
+ const FSlateBrush* HintBrush=nullptr;
+ void Hint(const FString& Label,float X,float Y,float Alpha,bool AtPointer=false);
  FSlateFontInfo SlateFont=FCoreStyle::GetDefaultFontStyle("Regular",14);
  void GetTextSize(const FString& Label,float& W,float& H,UFont*,float S){
   if(Legacy){Legacy->GetTextSize(Label,W,H,GEngine->GetMediumFont(),S);return;}
@@ -332,6 +390,7 @@ struct FWorkshopPaint {
   if(Legacy){Legacy->DrawText(Label,Color,X,Y,GEngine->GetMediumFont(),S);return;}
   FSlateDrawElement::MakeText(*List,++Layer,Geometry.ToPaintGeometry(FVector2f(SizeX,SizeY),FSlateLayoutTransform(Scale*S,FVector2f(X*Scale,Y*Scale))),Label,SlateFont,ESlateDrawEffect::None,Color);
  }
+ void DrawPoster(ALavkaEye* Eye);
  void DrawInspect(ALavkaEye* Eye);
  void DrawReception(ALavkaEye* Eye);
  void Draw(ALavkaEye* Eye);
@@ -353,6 +412,8 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
  int X,Y;Owner->GetViewportSize(X,Y);
  if(X<32||Y<32)return Layer;
  FWorkshopPaint Painter{G,&List,Layer,Owner,float(X),float(Y),float(G.GetLocalSize().X/X)};
+ Painter.HintBrush=&HintArt;
+ if(Eye->Poster.GetResourceObject()){Painter.DrawPoster(Eye);return Painter.Layer;}
  if(Eye->AtTable())Painter.Layer=PaintAthanor(G,List,Painter.Layer,Eye);
  else{
   Painter.Draw(Eye);
@@ -390,7 +451,11 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
  }
  if(Eye->InTreatment()&&!Eye->TablePan.Busy())PaintTreatmentHelp(G,List,Painter.Layer,*Eye);
  if(auto* Controller=Cast<AVTWorkshopController>(Owner))
-  if(auto* Session=Controller->GetRunSession())return PaintJournal(G,List,Painter.Layer,*Session);
+  if(auto* Session=Controller->GetRunSession()){
+   Layer=PaintJournal(G,List,Painter.Layer,*Session);
+   if(Eye->AskingVine())FVineLayout(X,Y).Paint(G,List,Layer,HintArt,*Session,Eye->VineHot);
+   return Layer;
+  }
  return Painter.Layer;
 }
 
@@ -421,7 +486,7 @@ ALavkaEye::ALavkaEye(){
  PrimaryActorTick.bCanEverTick=true;
 }
 namespace {
-const FVector DisplayCenter(0,0,4000);
+
 FString DisplayName(const AActor* Item){
  for(const FName& Tag:Item->Tags){
   FString S=Tag.ToString();
@@ -432,8 +497,8 @@ FString DisplayName(const AActor* Item){
 struct FInspectLayout {
  float S,Left,Top,W,H;
  FInspectLayout(int X,int Y){
-  S=FMath::Clamp(FMath::Min(X/1060.f,Y/640.f),.76f,2.f);
-  W=111*S; H=35*S; Left=X-W-GraceSize(X,Y);Top=17*S;
+  S=FMath::Min(X/1600.f,Y/900.f);
+  W=168*S; H=46*S; Left=28*S;Top=Y-72*S;
  }
  bool Back(FVector2D P)const{
   return P.X>=Left&&P.X<=Left+W&&P.Y>=Top&&P.Y<=Top+H;
@@ -455,31 +520,77 @@ void ALavkaEye::Inspect(AStaticMeshActor* Item){
  const auto Box=Source->GetStaticMesh()->GetBoundingBox();
  const FVector Extent=Box.GetExtent()*Source->GetComponentScale().GetAbs();
  const float Radius=FMath::Max(1.,Extent.Size());
- ModelScale=Source->GetComponentScale()*(30./Radius);
- ModelPivot=Box.GetCenter()*ModelScale;
- // Turn a flat object toward the eye while retaining its original facing.
+ ModelScale=Source->GetComponentScale()/Radius;
+ ModelPivot=Box.GetCenter();
  const float Tilt=Extent.Z<Extent.GetMax()*.42 ? 58.f:18.f;
- InitialRot=FRotator(Tilt,0,0).Quaternion()*FRotator(0,Item->ActorHasTag("LV_Reverse")?180:0,0).Quaternion()*Source->GetComponentQuat();
- ModelRot=InitialRot;
+ ModelRot=FRotator(Tilt,0,0).Quaternion()*FRotator(0,Item->ActorHasTag("LV_Reverse")?180:0,0).Quaternion()*Source->GetComponentQuat();
  InspectTitle=DisplayName(Item);
- Display=C;Zoom=1;Reveal=0;RotateHeld=BackHeld=false;
- Pending=Drag=false;PressTarget.Reset();Prompt.Reset();
+ Display=C;Zoom=1;Reveal=0;Moving=Returning=false;
+ CancelPointer();
+ Offset=FVector2D::ZeroVector;
+ HeldSource=Source;
+ SourceWasHidden=Source->bHiddenInGame;
+ Source->SetHiddenInGame(true);
+ InspectLight=NewObject<UPointLightComponent>(this);
+ InspectLight->SetMobility(EComponentMobility::Movable);
+ InspectLight->SetCastShadows(false);
+ InspectLight->bUseInverseSquaredFalloff=false;
+ InspectLight->SetLightFalloffExponent(2.f);
+ InspectLight->SetAttenuationRadius(43.f);
+ InspectLight->SetLightColor(FLinearColor(1.f,.78f,.56f));
+ InspectLight->SetIntensity(0.f);
+ InspectLight->RegisterComponent();
  PlaceModel();
  C->RegisterComponent();
  InspectSoundIndex=VTPropAudio::Find(Item);
  VTPropAudio::Prop(this,InspectSoundIndex,false);
 }
 void ALavkaEye::PlaceModel(){
- if(!Display)return;
- const float Scale=Zoom*(.80f+.2f*FMath::SmoothStep(0.f,1.f,Reveal));
- Display->SetWorldTransform(FTransform(ModelRot,DisplayCenter-ModelRot.RotateVector(ModelPivot*Scale),ModelScale*Scale));
+ auto* Source=HeldSource.Get();
+ if(!Display||!Source)return;
+ int W=0,H=0;
+ if(auto* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(W,H);
+ const float Aspect=(W>0&&H>0)?float(W)/H:16.f/9.f;
+ // Use the workshop lens for every aspect ratio, including crouched views.
+ const float Depth=32.f;
+ const float HalfH=Depth*FMath::Tan(.5f*FMath::DegreesToRadians(Lens(Aspect)));
+ const float HalfW=HalfH*Aspect;
+ const float Radius=FMath::Min(HalfW,HalfH)*.54f*Zoom;
+ const double MaxX=FMath::Max(0.f,HalfW*.96f-Radius);
+ const double MaxY=FMath::Max(0.f,HalfH*.82f-Radius);
+ Offset.X=FMath::Clamp(Offset.X,-MaxX/HalfW,MaxX/HalfW);
+ Offset.Y=FMath::Clamp(Offset.Y,-MaxY/HalfH,MaxY/HalfH);
+ const FQuat View=Look.Quaternion();
+ const FVector End=GetActorLocation()+View.RotateVector(FVector(Depth,Offset.X*HalfW,-Offset.Y*HalfH));
+ const FTransform Start=Source->GetComponentTransform();
+ const float T=FMath::SmoothStep(0.f,1.f,Reveal);
+ const FQuat Rotation=FQuat::Slerp(Start.GetRotation(),View*ModelRot,T);
+ const FVector Scale=FMath::Lerp(Start.GetScale3D(),ModelScale*Radius,T);
+ FVector Center=FMath::Lerp(Start.TransformPosition(ModelPivot),End,T);
+ Center.Z+=4*T*(1-T)*6;
+ if(InspectLight){
+  InspectLight->SetWorldLocation(End+View.RotateVector(FVector(-19,-11,13)));
+  InspectLight->SetIntensity(4.f*T);
+ }
+ Display->SetWorldTransform(FTransform(Rotation,Center-Rotation.RotateVector(ModelPivot*Scale),Scale));
+}
+void ALavkaEye::ReturnItem(){
+ if(Poster.GetResourceObject()){CloseInspection();return;}
+ if(!Display||Returning)return;
+ Returning=true;
+ Moving=RotateHeld=BackHeld=false;
 }
 void ALavkaEye::CloseInspection(){
+ if(Poster.GetResourceObject())VTPlay(this,EVTSound::PaperRoll);
+ Poster.SetResourceObject(nullptr);PosterOffset=0;LongPoster=false;
  if(Display)VTPropAudio::Prop(this,InspectSoundIndex,true);
  InspectSoundIndex=INDEX_NONE;
+ if(auto* Source=HeldSource.Get())Source->SetHiddenInGame(SourceWasHidden);
+ HeldSource.Reset();
+ if(InspectLight){InspectLight->DestroyComponent();InspectLight=nullptr;}
  if(Display){Display->DestroyComponent();Display=nullptr;}
  InspectTitle.Reset();Prompt.Reset();
- Pending=Drag=RotateHeld=BackHeld=false;
+ Moving=Returning=Pending=Drag=RotateHeld=BackHeld=false;
  PressTarget.Reset();
 }
 void ALavkaEye::Spin(float Dx,float Dy){
@@ -487,28 +598,60 @@ void ALavkaEye::Spin(float Dx,float Dy){
  PlaceModel();
 }
 void ALavkaEye::InspectPointer(FVector2D P,bool Press,bool Release){
+ if(Returning)return;
  auto* PC=Cast<APlayerController>(GetController());
  if(!PC)return;
  int X=0,Y=0;PC->GetViewportSize(X,Y);
  const bool Back=FInspectLayout(X,Y).Back(P);
- if(Press){BackHeld=Back;RotateHeld=!Back;Previous=P;}
+ if(Press){
+  BackHeld=Back;
+  Moving=!Back&&(PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift));
+  RotateHeld=!Back&&!Moving;Previous=P;
+ }
+ if(Moving&&X>0&&Y>0){
+  Offset+=FVector2D((P.X-Previous.X)*2/X,(P.Y-Previous.Y)*2/Y);
+  PlaceModel();
+ }
  if(RotateHeld&&Y>0){
   const FVector2D D=(P-Previous)*(4.7/Y);
   Spin(D.X,D.Y);
  }
  if(Release){
   const bool Exit=BackHeld&&Back;
-  BackHeld=RotateHeld=false;
-  if(Exit)CloseInspection();
+  Moving=BackHeld=RotateHeld=false;
+  if(Exit)ReturnItem();
  }
  Previous=P;
 }
+static void PosterInput(ALavkaEye& Eye,bool& Held,int W,int H,FVector2D P,bool Press,bool Release,float Pages){
+ if(W<32||H<32)return;
+ const FVTPosterView V(W,H,Eye.LongPoster);
+ if(Press)Held=V.Hit(P);
+ if(Release){
+  const bool Close=Held&&V.Hit(P);
+  Held=false;
+  if(Close){Eye.CloseInspection();return;}
+ }
+ if(Eye.LongPoster)Eye.PosterOffset=V.Scroll(Eye.PosterOffset,Pages);
+}
+void ALavkaEye::PosterTick(APlayerController* PC,float Dt){
+ FWorkshopInput Input(PC);
+ if(Input.Press(EKeys::RightMouseButton)||Input.Press(EKeys::BackSpace)||Input.Press(EKeys::Escape)){CloseInspection();return;}
+ int W,H;PC->GetViewportSize(W,H);
+ FVector2D P;
+ if(!PC->GetMousePosition(P.X,P.Y)){BackHeld=false;P=FVector2D(-1,-1);}
+ float Wheel=PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+ if(Wheel==0)Wheel=float(PC->WasInputKeyJustPressed(EKeys::MouseScrollUp))-float(PC->WasInputKeyJustPressed(EKeys::MouseScrollDown));
+ const float Keys=float(Input.Held(EKeys::Down))-float(Input.Held(EKeys::Up));
+ PosterInput(*this,BackHeld,W,H,P,Input.Press(EKeys::LeftMouseButton),Input.Release(EKeys::LeftMouseButton),Keys*Dt-.19f*Wheel);
+}
+
 void ALavkaEye::InspectTick(APlayerController* PC,float Dt){
  FWorkshopInput Input(PC);
  if(Input.Press(EKeys::Escape)||Input.Press(EKeys::RightMouseButton)||Input.Press(EKeys::BackSpace)){
-  CloseInspection();return;
+  ReturnItem();
  }
- if(Reveal<1){Reveal=FMath::Min(1.f,Reveal+Dt/.24f);PlaceModel();}
+ if(Returning)return;
 
  const float Wheel=PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
  if(Wheel!=0){Zoom=FMath::Clamp(Zoom+Wheel*.10f,.65f,1.65f);PlaceModel();}
@@ -519,9 +662,13 @@ void ALavkaEye::InspectTick(APlayerController* PC,float Dt){
  FVector2D P;
  if(PC->GetMousePosition(P.X,P.Y)){
   bool Release=Input.Release(EKeys::LeftMouseButton);
-  if(!Release&&!Input.Held(EKeys::LeftMouseButton))RotateHeld=BackHeld=false;
+  if(!Release&&!Input.Held(EKeys::LeftMouseButton))Moving=RotateHeld=BackHeld=false;
   InspectPointer(P,Input.Press(EKeys::LeftMouseButton),Release);
- }else RotateHeld=BackHeld=false;
+ }else Moving=RotateHeld=BackHeld=false;
+}
+void ALavkaEye::EndPlay(const EEndPlayReason::Type Reason){
+ if(auto* Source=HeldSource.Get())Source->SetHiddenInGame(SourceWasHidden);
+ Super::EndPlay(Reason);
 }
 void ALavkaEye::BeginPlay(){
  Super::BeginPlay();
@@ -559,11 +706,6 @@ void ALavkaEye::CalcCamera(float DeltaTime,FMinimalViewInfo& Out){
  const float Aspect=(X>0&&Y>0)?float(X)/Y:16.f/9.f;
  Out.Location=GetActorLocation();Out.Rotation=Look;
  Out.FOV=2.f*FMath::RadiansToDegrees(FMath::Atan(Aspect*FMath::Tan(.5f*FMath::DegreesToRadians(Lens(Aspect)))));
- if(IsInspecting()){
-  Out.Location=DisplayCenter-FVector(120,0,0);
-  Out.Rotation=FRotator::ZeroRotator;
-  Out.FOV=2.f*FMath::RadiansToDegrees(FMath::Atan(.39f*FMath::Max(1.f,Aspect)));
- }
  Out.DesiredFOV=Out.FOV;Out.AspectRatio=Aspect;Out.bConstrainAspectRatio=false;
  Out.AspectRatioAxisConstraint=AspectRatio_MaintainXFOV;
  Out.PerspectiveNearClipPlane=2.f;
@@ -595,10 +737,19 @@ void ALavkaEye::Highlight(AActor* Target,bool Guest){
  auto* Next=Actor?Actor->GetStaticMeshComponent():nullptr;
  if(Highlighted.Get()==Next)return;
  if(auto* Old=Highlighted.Get()){
+  if(Old->GetOwner()->ActorHasTag("LV_Poster"))
+   Old->SetVectorParameterValueOnMaterials("PosterTint",FVector(1,1,1));
   for(const auto& Slot:SavedOverlays)Old->SetOverlayMaterial(Slot.Value.Get(),true,Slot.Key);
  }
  Highlighted.Reset();SavedOverlays.Reset();
- if(!Next||!PropGlow)return;
+ if(!Next)return;
+ // Tint only the visible parchment, preserving the alpha cutout and room shadows.
+ if(Actor->ActorHasTag("LV_Poster")){
+  Next->SetVectorParameterValueOnMaterials("PosterTint",FVector(2.35,1.42,.84));
+  Highlighted=Next;
+  return;
+ }
+ if(!PropGlow)return;
  // Transparent geometry includes shadow cards and glass. Keep their alpha intact.
  for(int32 I=0;I<Next->GetNumMaterials();++I){
   auto* Material=Next->GetMaterial(I);
@@ -611,7 +762,7 @@ void ALavkaEye::Highlight(AActor* Target,bool Guest){
 void ALavkaEye::SetupActions(){
  for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It){
   auto* A=*It;
-  for(FName Kind:{FName("LV_Vine"),FName("LV_Ring"),FName("LV_Drawer"),FName("LV_Shutter"),FName("LV_Inspect")}){
+  for(FName Kind:{FName("LV_Vine"),FName("LV_Ring"),FName("LV_Drawer"),FName("LV_Shutter"),FName("LV_Inspect"),FName("LV_Poster")}){
    if(!A->ActorHasTag(Kind))continue;
    FAction State;
 
@@ -627,6 +778,7 @@ void ALavkaEye::SetupActions(){
  }
 }
 void ALavkaEye::ResetItems(){
+ CancelVine();
  if(AtTable())return;
  Highlight(nullptr);
  CloseInspection();
@@ -652,6 +804,53 @@ void ALavkaEye::ResetItems(){
  for(const auto& Pair:LooseItems)
   if(auto* A=Pair.Key.Get())Restore(A,Pair.Value);
 }
+// Fixed station: explicit focus points let the player choose an obscured prop
+// without making shelves or other scenery transparent to a normal click.
+void ALavkaEye::UpdateReach(APlayerController* PC){
+ Reach.Reset();
+ int W=0,H=0;PC->GetViewportSize(W,H);
+ if(W<64||H<64||IsInspecting()||AskingVine()||AtTable()||InDialogue()||ChangingScene())return;
+ ReachRadius=FMath::Clamp(FMath::Min(W/1440.f,H/810.f)*13.f,9.f,28.f);
+ const float Margin=ReachRadius+2;
+ const double Gap=2*Margin;
+ const float EyeSize=GraceSize(W,H);
+ for(auto& Pair:Actions){
+  auto* Target=Pair.Key.Get();
+  if(!Target||Target->IsHidden()||Pair.Value.Elapsed>=0)continue;
+  if(Pair.Value.Kind=="LV_Vine"&&(!RunSession||!RunSession->CanGround()))continue;
+  const FVector World=Target->GetComponentsBoundingBox(true).GetCenter();
+  FVector2D Anchor;
+  if(!PC->ProjectWorldLocationToScreen(World,Anchor,true))continue;
+  auto Fits=[&](FVector2D P){
+   return P.X>=Margin&&P.X<W-Margin&&P.Y>=Margin&&P.Y<H-Margin&&
+    (P.X<W-EyeSize-Margin||P.Y>EyeSize+Margin);
+  };
+  if(!Fits(Anchor))continue;
+  auto Free=[&](FVector2D P){
+   if(!Fits(P))return false;
+   for(const auto& Existing:Reach)if((Existing.Point-P).SizeSquared()<Gap*Gap)return false;
+   return true;
+  };
+  FVector2D Point=Anchor;
+  if(!Free(Point)){
+   bool Found=false;
+   for(int Ring=1;Ring<=6&&!Found;++Ring){
+    for(int I=0;I<8*Ring;++I){
+     const double Angle=I*(2*PI/(8*Ring));
+     Point=Anchor+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*((Gap+1)*Ring);
+     if(Free(Point)){Found=true;break;}
+    }
+   }
+   if(!Found)continue;
+  }
+  Reach.Add({Pair.Key,Anchor,Point});
+ }
+}
+AActor* ALavkaEye::ReachAt(FVector2D P)const{
+ for(const auto& Mark:Reach)
+  if((Mark.Point-P).SizeSquared()<=ReachRadius*ReachRadius)return Mark.Target.Get();
+ return nullptr;
+}
 AActor* ALavkaEye::PickAt(FVector2D Pixel){
  auto* PC=Cast<APlayerController>(GetController());
  FVector Start,Ray;
@@ -667,12 +866,28 @@ AActor* ALavkaEye::PickAt(FVector2D Pixel){
  return A;
 }
 void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
+ if(AskingVine()){VinePointer(P,Pressed,Released);return;}
  if(AtTable()){AthanorPointer(P,Pressed,Released);return;}
  if(Change!=EChange::None)return;
  if(InDialogue()){
   int32 W=0,H=0;
   if(auto* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(W,H);
-  int32 I=FVTDialogueLayout(W,H,IsGuestDialogue()).Hit(P);
+  const FVTDialogueLayout Layout(W,H,IsGuestDialogue());
+  if(SpeechMax>0 && (ScrollHeld || (Pressed && Layout.Track.IsInside(FVector2f(P))))){
+   ReplyDown=INDEX_NONE;
+   const float Thumb=Layout.Thumb(SpeechMax+Layout.VisibleLines);
+   const float Travel=Layout.Track.GetSize().Y-Thumb;
+   const float Local=P.Y-Layout.Track.Min.Y;
+   if(Pressed){
+    ScrollHeld=true;
+    ScrollGrab=Local-Travel*SpeechTop/SpeechMax;
+    if(ScrollGrab<0||ScrollGrab>Thumb)ScrollGrab=Thumb*.5f;
+   }
+   if(Travel>0)SpeechTop=FMath::Clamp(FMath::RoundToInt((Local-ScrollGrab)*SpeechMax/Travel),0,SpeechMax);
+   if(Released)ScrollHeld=false;
+   return;
+  }
+  int32 I=Layout.Hit(P);
   BackHovered=I==FVTDialogueLayout::BackIndex;
   if(I!=INDEX_NONE)Reply=I;
   if(Pressed)ReplyDown=I;
@@ -680,10 +895,26 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
   return;
  }
  if(IsInspecting()){InspectPointer(P,Pressed,Released);return;}
+ auto* Mark=ReachAt(P);
  if(Pressed){
-  Pending=true;Drag=false;DownAt=Previous=P;DoorDown=DoorAt(P);GuestDown=GuestAt(P);PressTarget=GuestDown?nullptr:PickAt(P);
+  Pending=true;Drag=false;DownAt=Previous=P;
+  DoorDown=Mark?EDoor::None:DoorAt(P);
+  GuestDown=!Mark&&GuestAt(P);
+  PressTarget=GuestDown?nullptr:(Mark?Mark:PickAt(P));
  }
  if(Pending&&(P-DownAt).SizeSquared()>25.){
+  auto* Target=PressTarget.Get();
+  if(Target&&DoorDown==EDoor::None&&Target->ActorHasTag("LV_Inspect")){
+   Inspect(Cast<AStaticMeshActor>(Target));
+   if(Display){
+    Moving=true;Previous=P;
+    if(auto* PC=Cast<APlayerController>(GetController())){
+     int W=0,H=0;PC->GetViewportSize(W,H);
+     if(W>0&&H>0)Offset=FVector2D(2*P.X/W-1,2*P.Y/H-1);
+    }
+    InspectPointer(P,false,Released);return;
+   }
+  }
   Drag=true;Pending=false;Previous=DownAt;PressTarget.Reset();
  }
  Prompt.Reset();
@@ -697,7 +928,7 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
   }
  }else{
 
-  if(GuestAt(P)){
+  if(!Mark&&GuestAt(P)){
    Highlight(nullptr,true);
    DoorHover=EDoor::None;
    Prompt=FString(TEXT("Поговорить · "))+UTF8_TO_TCHAR(Visits().Current()->Name);
@@ -706,8 +937,9 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
    Previous=P;
    return;
   }
-  DoorHover=DoorAt(P);
-  auto* A=PickAt(P);
+  DoorHover=Mark?EDoor::None:DoorAt(P);
+  auto* A=Mark?Mark:PickAt(P);
+  if(Mark)HitPoint=Mark->GetComponentsBoundingBox(true).GetCenter();
   if(DoorHover!=EDoor::None){
    if(DoorHover==EDoor::Rest)Prompt=TEXT("К отдыху");
    if(DoorHover==EDoor::Entry)Prompt=TEXT("Впустить");
@@ -725,7 +957,8 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
    const FAction& S=Actions.FindChecked(A);
    if(S.Elapsed<0){
     Hovered=A;
-    if(S.Kind=="LV_Inspect")Prompt=FString(TEXT("Осмотреть · "))+DisplayName(A);
+    if(S.Kind=="LV_Poster")Prompt=A->ActorHasTag("VT_Scroll")?TEXT("Прочитать · Преемство лавки"):TEXT("Осмотреть · Анатомия");
+    else if(S.Kind=="LV_Inspect")Prompt=FString(TEXT("Осмотреть · "))+DisplayName(A);
     else if(S.Kind=="LV_Vine"){
      if(RunSession&&RunSession->CanGround())
       Prompt=FString::Printf(TEXT("Коснуться листьев · осталось %d"),RunSession->GroundUsesLeft());
@@ -744,21 +977,58 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
 void ALavkaEye::Trigger(AActor* Target){
  auto& S=Actions.FindChecked(Target);
  if(S.Elapsed>=0)return;
+ if(S.Kind=="LV_Poster"){
+  const bool Scroll=Target->ActorHasTag("VT_Scroll");
+  auto* Art=LoadObject<UTexture2D>(nullptr,Scroll?TEXT("/Game/VT/Art/Props/Posters/T_VT_Scroll.T_VT_Scroll"):TEXT("/Game/VT/Art/Props/Posters/T_VT_Anatomy.T_VT_Anatomy"));
+  if(!Art)return;
+  CancelPointer();Reach.Reset();BackHeld=false;
+  Poster.SetResourceObject(Art);LongPoster=Scroll;PosterOffset=0;
+  VTPlay(this,EVTSound::PaperUnroll);
+  return;
+ }
  if(S.Kind=="LV_Inspect"){Inspect(Cast<AStaticMeshActor>(Target));return;}
  if(S.Kind=="LV_Vine"){
-  if(!RunSession||!RunSession->TryGround())return;
+  if(RunSession&&RunSession->CanGround()){
+   CancelPointer();
+   VineTarget=Target;
+   VineHot=VineDown=INDEX_NONE;
+  }
+  return;
  }
  S.Elapsed=0;
  if(S.Kind=="LV_Drawer"||S.Kind=="LV_Shutter"){
   const bool Closing=S.Kind=="LV_Shutter"?S.Moved:(S.InitiallyOpen!=S.Moved);
   if(auto* Audio=VTSound(this))Audio->Cue(Closing?EVTSound::Close:EVTSound::Open,S.Herb?1.12f:1.f);
  }
- if(S.Kind=="LV_Vine"){
-  VTPlay(this,EVTSound::Vine);
-  auto* C=CastChecked<AStaticMeshActor>(Target)->GetStaticMeshComponent();
-  C->SetVectorParameterValueOnMaterials("TouchPoint",HitPoint);
-  C->SetScalarParameterValueOnMaterials("TouchPhase",0.f);
+}
+void ALavkaEye::UpdateVine(AVTWorkshopController* PC){
+ if(!RunSession||!RunSession->CanGround()||PC->Pressed(EKeys::Escape)||
+    PC->Pressed(EKeys::RightMouseButton)||PC->Pressed(EKeys::BackSpace)){
+  CancelVine();return;
  }
+ FVector2D P;
+ if(!PC->GetMousePosition(P.X,P.Y)){VineHot=VineDown=INDEX_NONE;return;}
+ VinePointer(P,PC->Pressed(EKeys::LeftMouseButton),PC->Released(EKeys::LeftMouseButton));
+}
+void ALavkaEye::VinePointer(FVector2D P,bool Pressed,bool Released){
+ int32 W=0,H=0;
+ if(auto* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(W,H);
+ VineHot=FVineLayout(W,H).Hit(P);
+ if(Pressed)VineDown=VineHot;
+ if(!Released)return;
+ const int32 Down=VineDown;
+ VineDown=INDEX_NONE;
+ if(Down==INDEX_NONE||Down!=VineHot)return;
+ auto* Target=VineTarget.Get();
+ CancelVine();
+ if(Down!=0||!Target||!RunSession)return;
+ auto* Action=Actions.Find(Target);
+ if(!Action||Action->Elapsed>=0||!RunSession->TryGround())return;
+ Action->Elapsed=0;
+ VTPlay(this,EVTSound::Vine);
+ auto* C=CastChecked<AStaticMeshActor>(Target)->GetStaticMeshComponent();
+ C->SetVectorParameterValueOnMaterials("TouchPoint",HitPoint);
+ C->SetScalarParameterValueOnMaterials("TouchPhase",0.f);
 }
 void ALavkaEye::Animate(float Dt){
  for(auto& Pair:Actions){
@@ -796,6 +1066,11 @@ void ALavkaEye::Animate(float Dt){
 void ALavkaEye::Tick(float Dt){
  Super::Tick(Dt);
  Animate(Dt);
+ if(Display){
+  Reveal=FMath::Clamp(Reveal+Dt*(Returning?-5.f:4.f),0.f,1.f);
+  if(!HeldSource.IsValid()||(Returning&&Reveal<=0))CloseInspection();
+  else PlaceModel();
+ }
  auto* PC=Cast<APlayerController>(GetController());
  if(!PC||!PC->IsLocalController())return;
  if(!Cast<AVTWorkshopController>(PC))ProcessControls(PC,Dt);
@@ -804,9 +1079,12 @@ void ALavkaEye::ProcessControls(APlayerController* PC,float Dt){
  if(AtTable())return;
  DoorHover=EDoor::None;
  FWorkshopInput Input(PC);
+ if(Poster.GetResourceObject()){PosterTick(PC,Dt);return;}
  if(Input.Press(EKeys::R)){ResetItems();return;}
  if(IsInspecting()){InspectTick(PC,Dt);return;}
  if(Input.Press(EKeys::C))ToggleCrouch();
+ if(PC->IsInputKeyDown(EKeys::SpaceBar))UpdateReach(PC);
+ else Reach.Reset();
  auto Axis=[&Input](FKey Plus,FKey Minus){return float(Input.Held(Plus))-float(Input.Held(Minus));};
  float Ratio=FMath::RadiansToDegrees(1.23f)*FMath::Min(.05f,Dt);
  float YawDelta=Ratio*Axis(EKeys::Right,EKeys::Left),PitchDelta=Ratio*Axis(EKeys::Up,EKeys::Down);
@@ -828,41 +1106,118 @@ void ALavkaHUD::DrawHUD(){
  Painter.Draw(Eye);
  Painter.DrawReception(Eye);
 }
-void FWorkshopPaint::DrawInspect(ALavkaEye* Eye){
- const float X=SizeX,Y=SizeY;
- FInspectLayout L(SizeX,SizeY);
- const float S=L.S;
- auto* F=GEngine->GetMediumFont();
- const FLinearColor Gold(.92,.68,.38),Paper(.95,.88,.76),Ink(.008,.015,.022,.94);
- auto TextAt=[&](FString Label,float Left,float Top,float Width,float Height,FLinearColor Color,float Size){
-  float W,H;GetTextSize(Label,W,H,F,1);
-  float Z=FMath::Min(S*Size,Width/FMath::Max(W,1.f));
-  DrawText(Label,Color,Left+(Width-W*Z)*.5f,Top+(Height-H*Z)*.5f,F,Z);
+void FWorkshopPaint::DrawPoster(ALavkaEye* Eye){
+ if(!List)return;
+ const FVTPosterView V(SizeX,SizeY,Eye->LongPoster);
+ auto Geo=[&](float X,float Y,float W,float H){
+  return Geometry.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(Scale,FVector2f(X,Y)*Scale));
  };
+ DrawRect(FLinearColor(.004f,.003f,.006f,.79f),0,0,SizeX,SizeY);
+ FSlateBrush Page=Eye->Poster;
+ const float Top=Eye->PosterOffset*(1-V.Fraction);
+ Page.SetUVRegion(FBox2f({0,Top},{1,FMath::Min(1.f,Top+V.Fraction)}));
+ FSlateDrawElement::MakeBox(*List,++Layer,Geo(V.X,V.Y,V.Width,V.Height),&Page);
+ const float R=V.Radius;
+ if(Eye->LongPoster){
+  const float Left=V.X+V.Width+R,Start=V.Y+R*2.7f,Range=V.Height-R*3;
+  DrawRect(FLinearColor(.24f,.105f,.04f),Left,Start,.12f*R,Range);
+  DrawRect(FLinearColor(.92f,.47f,.17f),Left-.06f*R,Start+Range*(1-V.Fraction)*Eye->PosterOffset,.24f*R,Range*V.Fraction);
+ }
+ FVector2D Cursor;
+ const bool Hot=PlayerOwner->GetMousePosition(Cursor.X,Cursor.Y)&&V.Hit(Cursor);
+ FSlateRoundedBoxBrush Button(FLinearColor(Hot?.26f:.08f,.026f,.014f),R,FLinearColor(.86f,.42f,.13f),2.f);
+ const auto Box=Geo(V.Close.X-R,V.Close.Y-R,2*R,2*R);
+ FSlateDrawElement::MakeBox(*List,++Layer,Box,&Button,ESlateDrawEffect::None,Button.TintColor.GetSpecifiedColor());
+ for(float S:{-1.f,1.f}){
+  TArray<FVector2f> Line={{.61f*R,(1-.39f*S)*R},{1.39f*R,(1+.39f*S)*R}};
+  FSlateDrawElement::MakeLines(*List,++Layer,Box,Line,ESlateDrawEffect::None,FLinearColor(1,.79f,.51f),true,R*.11f);
+ }
+}
+
+void FWorkshopPaint::DrawInspect(ALavkaEye* Eye){
+ if(!List)return;
+ const FInspectLayout L(SizeX,SizeY);
  FVector2D P;
- bool Hover=PlayerOwner->GetMousePosition(P.X,P.Y)&&L.Back(P);
- DrawRect(Hover?Gold:Ink,L.Left,L.Top,L.W,L.H);
- DrawRect(Gold,L.Left,L.Top+L.H-2*S,L.W,2*S);
- TextAt(TEXT("Назад"),L.Left,L.Top,L.W,L.H,Hover?Ink:Paper,1.14);
- TextAt(Eye->InspectTitle,24*S,L.Top,L.Left-43*S,L.H,Paper,1.45);
- FString Tip=X>750?TEXT("ЛКМ или стрелки — вращать     ·     Колесо — масштаб     ·     R — всё на места     ·     ПКМ — назад"):TEXT("ЛКМ — вращать   ·   R — всё на места   ·   ПКМ — назад");
- TextAt(Tip,12*S,Y-49*S,X-24*S,34*S,Gold,.95);
+ const bool Hover=PlayerOwner->GetMousePosition(P.X,P.Y)&&L.Back(P);
+ const auto Geo=Geometry.ToPaintGeometry(FVector2f(L.W,L.H),FSlateLayoutTransform(Scale,FVector2f(L.Left,L.Top)*Scale));
+ FSlateDrawElement::MakeBox(*List,++Layer,Geo,&Eye->DialogueBack.Brush(Hover,false));
+ Hint(Eye->InspectTitle,SizeX*.5f,48*L.S,1);
+ Hint(SizeX<1170?TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать"):TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать   ·   Колесо — масштаб   ·   ПКМ — вернуть"),
+      SizeX*.56f,L.Top+L.H*.5f,1);
+}
+
+void FWorkshopPaint::Hint(const FString& Label,float X,float Y,float Alpha,bool AtPointer){
+ if(Label.IsEmpty()||Alpha<=0)return;
+ const auto SavedFont=SlateFont;
+ static const auto Serif=MakeShared<FCompositeFont>(NAME_None,FPaths::ProjectContentDir()/TEXT("VT/UI/Fonts/FF_VT_PTSerif_Regular.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+ SlateFont=FSlateFontInfo(Serif,18);
+ float Tw,Th;
+ GetTextSize(Label,Tw,Th,nullptr,1);
+ const float Margin=FMath::Min(10.f,SizeX*.03f);
+ const float Z=FMath::Min(FMath::Clamp(FMath::Min(SizeX/1600.f,SizeY/900.f),.68f,2.4f),
+  (SizeX-2*Margin)/(Tw+82.f));
+ const float W=FMath::RoundToFloat((Tw+80)*Z),H=FMath::RoundToFloat(42*Z);
+ const float Right=SizeX-W-Margin;
+ if(AtPointer){
+  X-=W*.5f;
+  Y=Y>H+Margin+16*Z?Y-H-16*Z:Y+26*Z;
+ }else{
+  X-=W*.5f;
+  Y-=H*.5f;
+ }
+ X=FMath::RoundToFloat(FMath::Clamp(X,Margin,Right));
+ Y=FMath::RoundToFloat(FMath::Clamp(Y,Margin,SizeY-H-Margin));
+ if(List&&HintBrush&&HintBrush->GetResourceObject()){
+  // Three horizontal slices keep both copper studs and the corner cutouts round.
+  const float End=FMath::RoundToFloat(H*190.f/218.f);
+  auto Strip=[&](float Offset,float Width,float U0,float U1,float Dy,FLinearColor Tint){
+   FSlateBrush Part=*HintBrush;
+   Part.SetUVRegion(FBox2f({U0/2172.f,251.f/724.f},{U1/2172.f,469.f/724.f}));
+   const auto Geo=Geometry.ToPaintGeometry(FVector2f(Width,H),FSlateLayoutTransform(Scale,FVector2f(X+Offset,Y+Dy)*Scale));
+   FSlateDrawElement::MakeBox(*List,++Layer,Geo,&Part,ESlateDrawEffect::None,Tint);
+  };
+  auto Plate=[&](float Dy,FLinearColor Tint){
+   Strip(0,End,46,236,Dy,Tint);
+   Strip(End,W-2*End,236,1936,Dy,Tint);
+   Strip(W-End,End,1936,2126,Dy,Tint);
+  };
+  Plate(2*Z,FLinearColor(0,0,0,.45f*Alpha));
+  Plate(0,FLinearColor(1,1,1,Alpha));
+ }else DrawRect(FLinearColor(.006,.009,.016,.95f*Alpha),X,Y,W,H);
+ const auto Cream=FLinearColor::FromSRGBColor(FColor(255,224,172));
+ DrawText(Label,FLinearColor(Cream.R,Cream.G,Cream.B,Alpha),X+(W-Tw*Z)*.5f,Y+(H-Th*Z)*.5f-Z,nullptr,Z);
+ SlateFont=SavedFont;
 }
 
 void FWorkshopPaint::Draw(ALavkaEye* Eye){
  if(Eye->InDialogue())return;
  if(Eye->IsInspecting()){DrawInspect(Eye);return;}
- if(!Eye->Prompt.IsEmpty()){
-  float X,Y,Tw,Th;
-  if(PlayerOwner->GetMousePosition(X,Y)){
-   auto* F=GEngine->GetMediumFont();
-   const float S=FMath::Clamp(SizeX/1300.f,1.f,1.8f);
-   GetTextSize(Eye->Prompt,Tw,Th,F,S);
-   X=FMath::Max(2.f,FMath::Min(X+16*S,SizeX-Tw-24*S));
-   Y=FMath::Max(2.f,Y-Th-22*S);
-   DrawRect(FLinearColor(.01,.017,.024,.91),X,Y,Tw+18*S,Th+10*S);
-   DrawText(Eye->Prompt,FLinearColor(.97,.78,.46),X+9*S,Y+5*S,F,S);
+ if(List&&!Eye->Reach.IsEmpty()){
+  FVector2D Cursor(-100,-100);
+  PlayerOwner->GetMousePosition(Cursor.X,Cursor.Y);
+  auto* Hot=Eye->ReachAt(Cursor);
+  const FLinearColor Ink(.009f,.006f,.004f,.94f),Copper(.97f,.46f,.14f,.95f),Cream(1,.86f,.55f);
+  const auto Geo=Geometry.ToPaintGeometry(FVector2f(SizeX,SizeY),FSlateLayoutTransform(Scale));
+  const float R=Eye->ReachRadius;
+  for(const auto& Mark:Eye->Reach){
+   const FVector2f P(Mark.Point);
+   const bool Active=Hot&&Hot==Mark.Target.Get();
+   if(!Mark.Point.Equals(Mark.Anchor,1.)){
+    const TArray<FVector2f> Line={FVector2f(Mark.Anchor),P};
+    FSlateDrawElement::MakeLines(*List,++Layer,Geo,Line,ESlateDrawEffect::None,Ink,true,3);
+    FSlateDrawElement::MakeLines(*List,++Layer,Geo,Line,ESlateDrawEffect::None,Active?Cream:Copper,true,1);
+   }
+   const float D=R*(Active?.86f:.61f);
+   const TArray<FVector2f> Rim={{P.X-D,P.Y},{P.X,P.Y-D},{P.X+D,P.Y},{P.X,P.Y+D},{P.X-D,P.Y}};
+   FSlateDrawElement::MakeLines(*List,++Layer,Geo,Rim,ESlateDrawEffect::None,Ink,true,D*1.1f);
+   FSlateDrawElement::MakeLines(*List,++Layer,Geo,Rim,ESlateDrawEffect::None,Active?Cream:Copper,true,Active?2.5f:1.5f);
+   DrawRect(Cream,P.X-2,P.Y-2,4,4);
   }
+  if(Eye->Prompt.IsEmpty())Hint(TEXT("Нажмите на метку, чтобы выбрать предмет"),SizeX*.5f,SizeY-3*R,1.f);
+ }
+ if(!Eye->Prompt.IsEmpty()){
+  float X,Y;
+  if(PlayerOwner->GetMousePosition(X,Y))Hint(Eye->Prompt,X,Y,1.f,true);
  }
 }
 
@@ -870,26 +1225,16 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
  if(Legacy||!List||Eye->IsInspecting())return;
  const FVTDialogueLayout L(SizeX,SizeY,Eye->IsGuestDialogue());
  const float S=L.S;
-
- auto Badge=[&](FString Label,float X,float Y,float Alpha){
-  float W,H;
-  GetTextSize(Label,W,H,nullptr,S);
-  X=FMath::Clamp(X-W*.5f,10*S,SizeX-W-10*S);
-  DrawRect(FLinearColor(.01,.017,.024,.91*Alpha),X-9*S,Y-5*S,W+18*S,H+10*S);
-  DrawText(Label,FLinearColor(.97,.78,.46,Alpha),X,Y,nullptr,S);
- };
- if(Eye->ShowArrivalNotice()){
+ if(Eye->Reach.IsEmpty()&&Eye->ShowArrivalNotice()){
   FVector2D P;
   if(PlayerOwner->ProjectWorldLocationToScreen(FVector(395,0,198),P,true)&&P.X>0&&P.X<SizeX&&P.Y>0&&P.Y<SizeY)
-   Badge(TEXT("Пришел посетитель"),P.X,P.Y,1);
+   Hint(TEXT("Пришёл посетитель"),P.X,P.Y,1);
  }
  if(Eye->DayNotice>0&&!Eye->InDialogue())
-  Badge(Eye->Visits().Current()?FString::Printf(TEXT("День %d"),Eye->Visits().Day):FString(TEXT("Приём окончен · К отдыху")),SizeX*.5f,50*S,FMath::Min(1.f,Eye->DayNotice*2));
+  Hint(Eye->Visits().Current()?FString::Printf(TEXT("День %d"),Eye->Visits().Day):FString(TEXT("Приём окончен · К отдыху")),SizeX*.5f,50*S,FMath::Min(1.f,Eye->DayNotice*2));
  if(Eye->InDialogue()){
   const auto* Session=Eye->AthanorSession();
   const auto& Visit=*(Session?Session->CurrentDialogue():Eye->Visits().Current());
-  for(int I=0;I<64;I++)
-   DrawRect(FLinearColor(.008,.005,.003,.87f*(1-FMath::SmoothStep(.42f,1.f,I/64.f))),I*SizeX/128,0,SizeX/128+.3f,SizeY);
   FSlateDrawElement::MakeBox(*List,++Layer,Geometry.ToPaintGeometry(FVector2f(600*S,720*S),FSlateLayoutTransform(Scale,FVector2f((SizeX*.5f-300*S)*Scale,24*S*Scale))),&Eye->VisitorBrush,ESlateDrawEffect::None,FLinearColor::White);
   const auto B=L.Back;
   FSlateDrawElement::MakeBox(*List,++Layer,Geometry.ToPaintGeometry(B.GetSize(),FSlateLayoutTransform(Scale,B.Min*Scale)),
@@ -897,17 +1242,20 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
    ESlateDrawEffect::None,FLinearColor::White);
   static const auto Heading=MakeShared<FCompositeFont>(NAME_None,FPaths::ProjectContentDir()/TEXT("VT/UI/Fonts/FF_VT_CormorantGaramond_SemiBold.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
   static const auto Body=MakeShared<FCompositeFont>(NAME_None,FPaths::ProjectContentDir()/TEXT("VT/UI/Fonts/FF_VT_PTSerif_Regular.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
-  const float Z=L.TextScale;
-  if(Z<=0)return;
+  if(S<=0)return;
+  auto Paint=[&](const FSlateBrush& Brush,FVector2f Pos,FVector2f Size){
+   FSlateDrawElement::MakeBox(*List,++Layer,Geometry.ToPaintGeometry(Size,FSlateLayoutTransform(Scale,Pos*Scale)),&Brush);
+  };
+  Paint(Eye->DialoguePaper,L.Paper.Min,L.Paper.GetSize());
   auto Ink=[](const TCHAR* Hex){return FLinearColor::FromSRGBColor(FColor::FromHex(Hex));};
-  auto Line=[&](const FString& T,float Left,float Center,float Pixels,bool IsBody,FLinearColor Color){
-   SlateFont=FSlateFontInfo(IsBody?Body:Heading,Pixels*.75f);
+  const auto Dark=Ink(TEXT("28150c")),Light=Ink(TEXT("ffe1a1"));
+  auto Label=[&](const FString& T,float Left,float Center,float Limit,float Points,bool Title,FLinearColor Color){
+   SlateFont=FSlateFontInfo(Title?Heading:Body,Points);
    float W,H;
-   GetTextSize(T,W,H,nullptr,Z);
-   const float Fit=FMath::Min(1.f,(L.X+L.Width-Left)/FMath::Max(1.f,W));
-   float Top=Center-H*Fit*.5f;
-   DrawText(T,FLinearColor(0,0,0,.8),Left,Top+2*Z,nullptr,Z*Fit);
-   DrawText(T,Color,Left,Top,nullptr,Z*Fit);
+   GetTextSize(T,W,H,nullptr,S);
+   const float Fit=FMath::Clamp(Limit/FMath::Max(1.f,W),0.f,1.f);
+   DrawText(T,Color,Left,Center-H*Fit*.5f,nullptr,S*Fit);
+   return Left+W*Fit;
   };
   auto Diamond=[&](float X,float Y,float Radius,FLinearColor Color){
    const auto Geo=Geometry.ToPaintGeometry(FVector2f(Radius*1.414214f,Radius*1.414214f),
@@ -915,60 +1263,34 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
    FSlateDrawElement::MakeRotatedBox(*List,++Layer,Geo,FCoreStyle::Get().GetBrush("WhiteBrush"),
     ESlateDrawEffect::None,UE_PI*.25f,TOptional<FVector2f>(),FSlateDrawElement::RelativeToElement,Color);
   };
-  const float Header=L.X+17*Z;
-  Line(UTF8_TO_TCHAR(Visit.Name),Header,L.NameY,44,false,Ink(TEXT("ffedc9")));
-  if(*Visit.Occupation)Line(UTF8_TO_TCHAR(Visit.Occupation),Header,L.NameY+50*S,25,true,Ink(TEXT("dac6ab")));
-  const float Rule=L.NameY+91*S;
-  const auto Copper=Ink(TEXT("c89152"));
-  DrawRect(Copper,L.X,Rule,20*Z,S);
-  Diamond(L.X+38*Z,Rule,8*Z,Copper);
-  Diamond(L.X+38*Z,Rule,6.6f*Z,Ink(TEXT("24160c")));
-  Diamond(L.X+38*Z,Rule,3*Z,Copper);
-  for(int I=0;I<48;I++){
-   auto C=Copper;C.A=1-I/48.f;
-   DrawRect(C,L.X+(56+I*357.f/48)*Z,Rule,357.f/48*Z,S);
-  }
+  const float Left=L.Left+68*S,Right=L.Left+687*S;
+  const float End=Label(UTF8_TO_TCHAR(Visit.Name),Left,L.Top+57*S,340*S,31,true,Dark);
+  if(*Visit.Occupation)Label(UTF8_TO_TCHAR(Visit.Occupation),End+16*S,L.Top+60*S,Right-End-16*S,18,false,Dark);
+  DrawRect(Dark,Left,L.Top+85*S,Right-Left,S);
   const auto* State=Session?Session->CurrentTreatment():nullptr;
   const char* Speech=Visit.LineFor(Eye->DialogueLine,State&&State->FullyTreated());
-  if(*Speech){
-   // Mirror the menu column. Wrap by the actual PT Serif glyph widths.
-   const float Left=SizeX-L.X-L.Width, Width=L.Width-24*Z;
-   SlateFont=FSlateFontInfo(Body,18);
-   TArray<FString> Words,Lines;
-   FString(UTF8_TO_TCHAR(Speech)).ParseIntoArrayWS(Words);
-   FString Current;
-   for(const auto& Word:Words){
-    const FString Candidate=Current.IsEmpty()?Word:Current+TEXT(" ")+Word;
-    float W,H;
-    GetTextSize(Candidate.Replace(TEXT("*"),TEXT("")),W,H,nullptr,Z);
-    if(W>Width&&!Current.IsEmpty()){Lines.Add(Current);Current=Word;}
-    else Current=Candidate;
-   }
-   if(!Current.IsEmpty())Lines.Add(Current);
-   const float Clearance=Eye->IsGuestDialogue()?GraceSize(SizeX,SizeY)+24*S:0.f;
-   const float Step=FMath::Min(32*Z,(SizeY-Clearance-24*S)/FMath::Max(1,Lines.Num()));
-   const float Top=FMath::Max(Clearance,(SizeY-Step*Lines.Num())*.5f);
-   DrawRect(FLinearColor(.009f,.006f,.004f,.84f),Left-14*Z,Top-20*Z,Width+40*Z,Step*Lines.Num()+40*Z);
-   DrawRect(Copper,Left-14*Z,Top-20*Z,Width+40*Z,S);
-   // Mask voices are italic in the script. Keep the span across wrapped lines.
-   bool MaskVoice=false;
-   for(int32 I=0;I<Lines.Num();++I){
-    float X=Left+6*Z;
-    TArray<FString> Spans;
-    Lines[I].ParseIntoArray(Spans,TEXT("*"),false);
-    for(int32 J=0;J<Spans.Num();++J){
-     if(J)MaskVoice=!MaskVoice;
-     if(Spans[J].IsEmpty())continue;
-     SlateFont.SkewAmount=MaskVoice?.2f:0.f;
-     DrawText(Spans[J],Ink(TEXT("ffedc9")),X,Top+I*Step,nullptr,Z);
-     if(J+1<Spans.Num()){
-      float W,H;
-      GetTextSize(Spans[J],W,H,nullptr,Z);
-      X+=W;
-     }
-    }
-   }
-   SlateFont.SkewAmount=0;
+  SlateFont=FSlateFontInfo(Body,19);
+  TArray<FString> Words,Lines;
+  FString(UTF8_TO_TCHAR(Speech)).Replace(TEXT("*"),TEXT("")).ParseIntoArrayWS(Words);
+  FString Current;
+  for(const auto& Word:Words){
+   const FString Candidate=Current.IsEmpty()?Word:Current+TEXT(" ")+Word;
+   float W,H;
+   GetTextSize(Candidate,W,H,nullptr,S);
+   if(W>Right-Left&&!Current.IsEmpty()){Lines.Add(Current);Current=Word;}
+   else Current=Candidate;
+  }
+  if(!Current.IsEmpty())Lines.Add(Current);
+  Eye->SpeechMax=FMath::Max(0,Lines.Num()-L.VisibleLines);
+  Eye->ScrollSpeech(0);
+  for(int32 I=0;I<L.VisibleLines&&I+Eye->SpeechTop<Lines.Num();++I)
+   Label(Lines[Eye->SpeechTop+I],Left,L.Top+(115+33*I)*S,Right-Left,19,false,Dark);
+  if(Eye->SpeechMax){
+   const float X=L.Track.GetCenter().X,Height=L.Thumb(Lines.Num());
+   const float Y=L.Track.Min.Y+(L.Track.GetSize().Y-Height)*Eye->SpeechTop/Eye->SpeechMax;
+   DrawRect(Ink(TEXT("916a42")),X-S,L.Track.Min.Y,2*S,L.Track.GetSize().Y);
+   DrawRect(Dark,X-4*S,Y,8*S,Height);
+   Diamond(X,Y+Height*.5f,3*S,Light);
   }
   const TCHAR* Choices[]={TEXT("Что вас привело?"),TEXT("Лечить"),TEXT("Какие новости?"),
    Eye->DialogueLine==3?TEXT("Завершить разговор"):TEXT("Попрощаться")};
@@ -976,22 +1298,17 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
    const int32 I=L.Action(Row);
    const bool Active=I==Eye->Reply;
    const float Center=L.Y+(Row+.5f)*L.RowHeight;
-   const float X=L.X+34*Z;
+   const float X=L.X+49*S;
    if(Active){
-    for(int J=0;J<64;J++){
-     float U=(J+.5f)/64;
-     auto C=Ink(TEXT("955128"));
-     C.A=(U<.2f?U/.2f:U<.65f?1-(U-.2f)*.6f/.45f:.4f*(1-U)/.35f)*(.333f+Eye->ReplyPulse);
-     DrawRect(C,L.X+J*L.Width/64,Center-L.RowHeight*.5f,L.Width/64+.15f,L.RowHeight);
-    }
-    Diamond(X,Center,14*Z,Ink(TEXT("da9a59")));
-    Diamond(X,Center,12.7f*Z,Ink(TEXT("301c0e")));
-    Diamond(X,Center,7*Z,Ink(TEXT("ffda84")));
+    Paint(Eye->DialogueInk,{L.X,Center-22*S},{L.Width,44*S});
+    Diamond(X,Center,12*S,Light);
+    Diamond(X,Center,10*S,Dark);
+    Diamond(X,Center,(7+Eye->ReplyPulse*6)*S,Light);
    }else{
-    Diamond(X,Center,7*Z,Ink(TEXT("9e805a")));
-    Diamond(X,Center,5.6f*Z,Ink(TEXT("211911")));
+    Diamond(X,Center,8*S,Dark);
+    Diamond(X,Center,6*S,Ink(TEXT("d1b186")));
    }
-   Line(Choices[I],L.X+60*Z,Center,35,false,Ink(Active?TEXT("ffda8a"):TEXT("dac6ab")));
+   Label(Choices[I],L.X+79*S,Center,L.Width-133*S,20,false,Active?Light:Dark);
   }
  }
  if(Eye->Curtain>0)DrawRect(FLinearColor(.003,.002,.001,Eye->Curtain),0,0,SizeX,SizeY);
