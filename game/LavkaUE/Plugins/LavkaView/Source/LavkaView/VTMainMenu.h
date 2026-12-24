@@ -38,7 +38,7 @@ public:
  virtual int32 NativePaint(const FPaintArgs&,const FGeometry&,const FSlateRect&,FSlateWindowElementList&,int32,const FWidgetStyle&,bool) const override;
 private:
  UPROPERTY(Transient) TObjectPtr<class UMediaTexture> Frames;
- UPROPERTY(Transient) TObjectPtr<class UMaterialInstanceDynamic> Title;
+ UPROPERTY(Transient) FSlateBrush Video;
  UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Slides;
  UPROPERTY(Transient) FSlateBrush Screen;
  UPROPERTY(Transient) FSlateBrush Labels;
@@ -63,7 +63,13 @@ private:
  double TransitionStart=-1;
  bool TargetAbout=false;
  double StartedAt=0;
- double VideoStartedAt=0;
+ double VideoStartedAt=0,LastProgress=0,LastPosition=-1;
+#if PLATFORM_MAC
+ TSharedPtr<struct FVTMenuFrames> NativeMovie;
+#endif
+ float VideoBlend=0;
+ void OpenVideo();
+ void UpdateVideo(double Now);
  float Fade=0;
  void Select(int32 Index);
  void ShowPage(int32 Index);

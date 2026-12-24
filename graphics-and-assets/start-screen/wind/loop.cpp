@@ -34,7 +34,7 @@ void glow(float x,float y,float s,V c,float aspect=1){
  float a=(i-x)/s,b=(j-y)/(s*aspect);img[j][i]=img[j][i]+c*expf(-.5f*(a*a+b*b));}
 }
 struct Lamp{float x,y,r;};
-Lamp lights[]={{690,335,1.3},{802,466,.7},{1427,186,.8},{1436,295,.85},{1296,490,1},{1272,574,.72},{1360,656,.83}};
+Lamp lights[]={{690,335,1.3},{802,466,.7},{1430,157,.8},{1438,271,.85},{1295,478,1},{1261,574,.72},{1362,665,.83}};
 #include "fabric.h"
 float mist[H/4+2][W/4+2];
 void frame(int k){
@@ -44,9 +44,9 @@ void frame(int k){
  float f=0;
  if(x>420){
  for(int a=0;a<3;a++){
- float X=(x-250*phase)/(124-24*a)+31*a,Y=(y+17*sinf(t))/(79-16*a);
+ float X=(x-390*phase)/(124-24*a)+31*a,Y=(y+17*sinf(t))/(79-16*a);
  float w=smooth(phase);
- float v=mixf(fog(X,Y,t),fog(X+250.f/(124-24*a),Y,t),w);
+ float v=mixf(fog(X,Y,t),fog(X+390.f/(124-24*a),Y,t),w);
  f+=v*(.5-.09*a);}
  }
  mist[j][i]=f;
@@ -60,7 +60,7 @@ void frame(int k){
  float sky=smooth((x-1080)/76.f)*smooth((775-y)/85.f)*smooth((v.b-v.r-14)/49.f);
  float low=smooth((x-456)/570.f)*smooth((y-587)/160.f)*smooth((874-y)/110.f);
  float floorFog=smooth((m+.4)*.85)*low;
- v=v+V{12,26,38}*(sky*(m+.14*sinf(t+y*.005)))+V{17,30,43}*floorFog;
+ v=v+V{16,33,45}*(sky*(m+.14*sinf(t+y*.005)))+V{17,31,43}*floorFog;
  }
  img[y][x]=v;
  }
@@ -76,13 +76,13 @@ void frame(int k){
  }
  glow(1120,818,104,V{10,5,2}*(.65+.35*sinf(2*t)),.1);
  mt19937 gen(731);auto r=[&](){return float(gen())/float(gen.max());};
- for(int a=0;a<275;a++){
+ for(int a=0;a<370;a++){
  float x=365+r()*1400,y=70+r()*820,d=r(),s=r(),p=r(),q=r(),u=fmodf(phase*(1+(a%3))+p,1.f);
  float h=sin(u*tau*.5);h*=h;
  x+=u*(25+74*d)+10*sinf(t*2+q*tau);y-=u*(60+140*d)+8*cosf(t*3+p*tau);
  if(x<460||x>W||y<0||(x>976&&x<1060&&y>335&&y<540))continue;
  float rad=.47+d*d*.93; if(a%19==0){rad=3.3;h*=.22;}
- V c=(s>.69||x<900?V{153,86,34}:V{62,111,156})*(h*(.23+.46*q)*(.8+.2*cosf(5*t+p*tau)));
+ V c=(s>.69||x<900?V{153,86,34}:V{62,111,156})*(h*(.32+.54*q)*(.8+.2*cosf(5*t+p*tau)));
  glow(x,y,rad,c);glow(x,y,rad*2.7,c*.11);
  }
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){

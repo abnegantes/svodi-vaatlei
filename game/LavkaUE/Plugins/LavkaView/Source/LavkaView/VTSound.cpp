@@ -108,6 +108,11 @@ UAudioComponent* UVTSound::Start(EVTSound Id,float Pitch,float Gain){
  return Voice;
 }
 void UVTSound::SetMusic(EVTMusic Theme){
+ // Reception, treatment and the athanor share the same music-only ambience.
+ if(Theme==EVTMusic::Workshop){
+  if(Wind.IsValid())Wind->Stop();
+  Wind.Reset();
+ }
  const TCHAR* Names[]={TEXT("ThePyre"),TEXT("Ambiment"),TEXT("Ossuary1")};
  const FString Name=FString(TEXT("SW_VT_"))+Names[int32(Theme)];
  if(Music.IsValid()&&Music->IsPlaying()&&Music->Sound&&Music->Sound->GetName()==Name)return;
@@ -180,6 +185,8 @@ static FAutoConsoleCommand VTSfxTest(TEXT("vt.TestSfx"),TEXT("Entry -game -MuteA
    if(Count(EVTSound::Wind)!=1||Count(EVTSound::Bubbling)!=0){
     UE_LOG(LogTemp,Error,TEXT("VT_SFX_FAILED ambience or short probe"));return;
    }
+   Audio->SetMusic(EVTMusic::Workshop);
+   if(Count(EVTSound::Wind)!=0){UE_LOG(LogTemp,Error,TEXT("VT_SFX_FAILED workshop wind"));return;}
    Audio->Brew(true);
    if(Count(EVTSound::Bubbling)!=1){UE_LOG(LogTemp,Error,TEXT("VT_SFX_FAILED brew"));return;}
    Audio->Brew(false);

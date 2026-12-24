@@ -23,7 +23,7 @@ bool inside(const Path& p,float x,float y){
 float key(int id,int x,int y,V c){
  if(id==3){
   float blue=c.b-c.r;
-  float mid=mixf(54,24,smooth((y-110)/250.f))*mixf(1,.58,smooth((y-680)/110.f));
+  float mid=mixf(47,22,smooth((y-110)/250.f))*mixf(1,.58,smooth((y-680)/110.f));
   if(y>719&&x<1510+(y-710)*1.5)return 1;
   if(y>770)return 1;
 
@@ -84,13 +84,13 @@ Vertex wind(int id,float x,float y,float t){
  if(id==0){
  float h=sat(y/370),u=(x-795)/55;
  float a=3*t-4*h,w=6*t-10*h-2*u;
- dx=h*h*(8+gust*(14*response(a,5,3,.52)+4*sinf(w)))+h*2*sinf(w);
+ dx=h*h*(8+gust*(20*response(a,5,3,.52)+4*sinf(w)))+h*2*sinf(w);
  z=h*(9*sinf(w)+3*sinf(9*t-15*h+5*u));
  dy=h*(-.03f*dx*dx/5+1.6f*sinf(w)+2*u*cosf(a));
  }else if(id==1||id==2){
  float h=smooth((y-(id==1?529:522))/(id==1?225.f:202.f));
  float u=(x-1025)/65, a=3*t-2.8*h-1.6*u,w=5*t-4*h-4*u;
- float free=id==1?.7f:1.26f;
+ float free=id==1?.89f:1.46f;
  dx=h*free*(3.3+gust*(5.2*response(a,4.6,3,.62)+2.4*sinf(w)+1.2*sinf(8*t-6*h-8*u)));
  dy=h*free*(1.3*cosf(a)+1.1*sinf(w)-.14*dx);
  z=h*free*(4*sinf(w)+1.5*cosf(7*t-8*u-6*h));
@@ -98,13 +98,13 @@ Vertex wind(int id,float x,float y,float t){
  float u=(x-1300)/372.f,b=(y-295)*.012f;
  float anchor=smooth((x-1324-70*smooth((y-280)/110))/190);
  float floor=1-smooth((y-640)/120);
- float scale=anchor*(.4+.68*sat(u))*floor;
+ float scale=anchor*(.4+.68*sat(u))*floor*smooth((y-83)/53.f);
  if(y>326&&y<530&&x<1440)scale*=1-smooth((y-326)/65)*smooth((530-y)/65)*smooth((1440-x)/38);
  float a=3*t-8.5*u+b*.8, w=5*t-12*u+b*1.6;
  float weight=1;
  for(int i:{2,3}){
  float d=hypotf(lights[i].x-x,lights[i].y-y);weight-=.56*(1-smooth((d-16)/55));}
- float lift=13*response(a-.6f*(1-weight),5.4,3,.57)+6*weight*sinf(w)+2.7*weight*sinf(8*t-17*u+b*2.35);
+ float lift=18*response(a-.6f*(1-weight),5.4,3,.57)+8*weight*sinf(w)+2.7*weight*sinf(8*t-17*u+b*2.35);
  dy=scale*gust*lift;
  dx=scale*(4.4*cosf(a)-2.5*sinf(w))*smooth((W-1-x)/70);
  z=scale*9*cosf(w);

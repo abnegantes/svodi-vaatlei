@@ -80,7 +80,7 @@ bool AVTWorkshopController::WakeUp(){
  if(!Eye||!Session||!RootWidget||!Session->IsDreaming())return false;
  if(!Session->TryCompleteIntro()&&!Session->TryCompleteNightmare())return false;
  VTPlay(this,EVTSound::Click);
- if(auto* Audio=VTSound(this)){Audio->SetWind(.14f);Audio->SetMusic(EVTMusic::Workshop);}
+ if(auto* Audio=VTSound(this)){Audio->SetMusic(EVTMusic::Workshop);}
  RootWidget->CloseVision();
  if(Session->Visits().Day==1)Eye->BeginReception(Session);
  else Eye->DayNotice=3;

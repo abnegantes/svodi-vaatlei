@@ -1,9 +1,11 @@
 #include "VTMainMenu.h"
 #include "VTSound.h"
+#include "VTMenuFrames.h"
 #include "Framework/Application/SlateApplication.h"
 #include "LavkaView.h"
 #if WITH_EDITOR
 #include "HAL/IConsoleManager.h"
+#include "UnrealClient.h"
 // Inspect a single opening frame in PIE, without running the sequence.
 static TAutoConsoleVariable<float> GVTPreview(TEXT("vt.OpeningPreview"),-1.f,
  TEXT("Set before starting PIE: -1 normal, 0 menu, 1..3 scene, 4 first vision. Use the decimal part for a fraction of a six-second preview window."));
@@ -59,10 +61,10 @@ struct FOpeningFrame {
 };
 }
 bool UVTMainMenu::InitializeOpening(){
- if(!TitleMaterial||!InkMaterial||Illustrations.Num()!=PageCount||Captions.Num()!=PageCount||Choices.Num()!=2)return false;
+ if(!InkMaterial||Illustrations.Num()!=PageCount||Captions.Num()!=PageCount||Choices.Num()!=2)return false;
  for(int32 i=0;i<PageCount;i++)if(!Illustrations[i]||!Captions[i])return false;
  if(!Choices[0]||!Choices[1])return false;
- Title=UMaterialInstanceDynamic::Create(TitleMaterial,this);
+
  for(int i=0;i<PageCount;i++){
   auto* Slide=UMaterialInstanceDynamic::Create(InkMaterial,this);
   Slide->SetTextureParameterValue(TEXT("Art"),Illustrations[i]);
@@ -75,8 +77,20 @@ bool UVTMainMenu::InitializeOpening(){
  Screen.DrawAs=Labels.DrawAs=ESlateBrushDrawType::Image;
  // Keep frame zero visible while Electra starts or editor shaders compile.
  auto* Poster=LoadObject<UTexture2D>(nullptr,TEXT("/Game/VT/UI/Opening/T_VT_Title.T_VT_Title"));
- Screen.SetResourceObject(Poster ? static_cast<UObject*>(Poster) : Title.Get());
+ Screen.SetResourceObject(Poster);
  Select(0);
+#if PLATFORM_MAC
+ NativeMovie=FVTMenuFrames::Create(FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Movies/VT/Kromka-Wind.ivf")));
+ if(NativeMovie){
+  auto* Image=UTexture2D::CreateTransient(1672,940,PF_B8G8R8A8);
+  Image->SRGB=true;
+  Image->NeverStream=true;
+  Image->UpdateResource();
+  Video.DrawAs=ESlateBrushDrawType::Image;
+  Video.SetResourceObject(Image);
+  return true;
+ }
+#endif
  Movie=NewObject<UMediaPlayer>(this);
 #if PLATFORM_MAC
  // Avoid the AVF CoreVideo texture cache teardown path when leaving PIE.
@@ -88,15 +102,50 @@ bool UVTMainMenu::InitializeOpening(){
  Frames->NewStyleOutput=true;
  Frames->SetMediaPlayer(Movie);
  Frames->UpdateResource();
- Title->SetTextureParameterValue(TEXT("MovieFrame"),Frames);
- const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Movies/VT/Kromka-Wind.mp4"));
- if(!Movie->OpenFile(File))UE_LOG(LogTemp,Warning,TEXT("VT opening: movie unavailable, using poster"));
+ // Use the media texture directly as in the vision player. Keep the
+ // poster in its own brush while the decoder prepares the first frame.
+ Video.DrawAs=ESlateBrushDrawType::Image;
+ Video.SetResourceObject(Frames);
+ OpenVideo();
  return true;
 }
+void UVTMainMenu::OpenVideo(){
+ LastProgress=FPlatformTime::Seconds();
+ VideoBlend=0;VideoStartedAt=0;LastPosition=-1;
+ const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Movies/VT/Kromka-Wind.mp4"));
+ if(!Movie->OpenFile(File))UE_LOG(LogTemp,Warning,TEXT("VT opening: movie unavailable, using poster"));
+}
+void UVTMainMenu::UpdateVideo(double Now){
+#if PLATFORM_MAC
+ if(NativeMovie){
+  if(NativeMovie->Next(CastChecked<UTexture2D>(Video.GetResourceObject()),Now,LastPosition)&&!VideoStartedAt)VideoStartedAt=Now;
+  if(VideoStartedAt)VideoBlend=FMath::SmoothStep(0.f,.3f,float(Now-VideoStartedAt));
+  return;
+ }
+#endif
+ if(!Movie||!Frames)return;
+ const double At=Movie->GetTime().GetTotalSeconds();
+ if(Movie->IsPlaying()&&Frames->GetSurfaceWidth()>8&&At>0&&At!=LastPosition){
+  if(!VideoStartedAt){
+   VideoStartedAt=Now;
+   Movie->SetLooping(true);
+  }
+  LastProgress=Now;LastPosition=At;
+ }
+ if(VideoStartedAt)VideoBlend=FMath::SmoothStep(0.f,.3f,float(Now-VideoStartedAt));
+ if(Now-LastProgress>5.0&&FSlateApplication::Get().IsActive()){
+  if(Movie->IsPaused()&&Movie->Play()){LastProgress=Now;return;}
+  Movie->Close();OpenVideo();
+ }
+}
 void UVTMainMenu::StopVideo(){
+#if PLATFORM_MAC
+ NativeMovie.Reset();
+#endif
+ VideoStartedAt=0;
  if(Movie){Movie->Close();Movie=nullptr;}
  if(Frames){Frames->SetMediaPlayer(nullptr);Frames=nullptr;}
- Title=nullptr;
+ Video.SetResourceObject(nullptr);VideoBlend=0;
 }
 void UVTMainMenu::Shutdown(){
  StopVideo();
@@ -298,7 +347,19 @@ bool UVTMainMenu::UpdateContinueHover(double Now){
 }
 bool UVTMainMenu::Advance(){
 #if WITH_EDITOR
- const float Preview=GVTPreview.GetValueOnGameThread();
+ float Preview=GVTPreview.GetValueOnGameThread();
+ if(FParse::Param(FCommandLine::Get(),TEXT("VTMotionCheck"))){
+  static const double Start=FPlatformTime::Seconds();
+  static int32 Step=0;
+  static const double Times[]={4,6,9,13,22,25,26,27,28,29,30,31,32};
+  static const float Samples[]={0,0,0,0,0,0,1.08f,1.15f,1.23f,1.4f,2.4f,3.4f,1.4f};
+  if(Step<UE_ARRAY_COUNT(Times)&&FPlatformTime::Seconds()-Start>=Times[Step]){
+   UE_LOG(LogTemp,Display,TEXT("VT_MOTION %d time=%.3f blend=%.3f"),Step,LastPosition,VideoBlend);
+   FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Motion%d.png"),Step),true,false);
+   Step++;
+  }
+  if(Step>0)Preview=Samples[Step-1];
+ }
  if(Preview>=4.f)return true;
  if(Preview>=1.f){
   const int32 Target=FMath::FloorToInt(Preview);
@@ -331,10 +392,7 @@ bool UVTMainMenu::Advance(){
    }
    return false;
   }
-  if(!TitleMaterial->IsCompiling()&&Movie&&Movie->IsPlaying()&&Frames->GetSurfaceWidth()>8&&Movie->GetTime().GetTotalSeconds()>.03){
-   if(VideoStartedAt==0){VideoStartedAt=Now;Movie->SetLooping(true);Screen.SetResourceObject(Title);}
-   Title->SetScalarParameterValue(TEXT("Playing"),FMath::Clamp(float((Now-VideoStartedAt)*3),0.f,1.f));
-  }
+  UpdateVideo(Now);
   if(auto* PC=GetOwningPlayer()){
    auto Press=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
    if(Press(EKeys::Up)||Press(EKeys::Down)||Press(EKeys::W)||Press(EKeys::S))Select(1-Selection);
@@ -406,7 +464,8 @@ int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const F
   Box(BackButton.Brush(Hovered==BackIndex,bBackFocused),BackBounds.Min.X,BackBounds.Min.Y,
       BackBounds.GetSize().X,BackBounds.GetSize().Y);
  }else{
-  Box(Screen,0,0,1920,1080);
+  if(Page||VideoBlend<1.f)Box(Screen,0,0,1920,1080);
+  if(!Page&&VideoBlend>0)Box(Video,0,0,1920,1080,VideoBlend);
   if(!Page)Box(Labels,100,180,800,560);
   else if(ContinueAlpha>0){
    const FVector2f Pos=ContinueCenters[Page-1]-ContinueSize*.5f;
