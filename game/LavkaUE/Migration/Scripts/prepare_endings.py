@@ -29,7 +29,8 @@ def load(folder,name,png):
 
 for key in ("NoAnswer","IncompleteSequence","FirstChapter","Detachment"):
     load("/Game/VT/UI/Endings","T_VT_Ending_"+key,ui/"endings/clean"/(key+".png"))
-for state in ("Normal","Hovered"):
-    key="Continue_Copper_RU_"+state
-    load("/Game/VT/UI/Buttons","T_VT_"+key,ui/"buttons"/("T_UI_"+key+".png"))
+for action in ("Continue","FinishDemo"):
+    for state in ("Normal","Hovered"):
+        key=action+"_Copper_RU_"+state
+        load("/Game/VT/UI/Buttons","T_VT_"+key,ui/"buttons"/("T_UI_"+key+".png"))
 u.log("VT_ENDINGS_READY")

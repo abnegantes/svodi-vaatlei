@@ -340,7 +340,7 @@ static bool VTCheckBook(){
  S->CreateNewRun();
  const FString First=TEXT("Vision.Day01_Image.Text"),Salt=TEXT("Reagent.Sal.Description");
  const FString Effect=TEXT("Compound.T1.Orp_Sal.Effect");
- if(VTBuildBookView(*S).Num()!=18||S->MarkBookRead(First)||!S->TryCompleteIntro()||
+ if(VTBuildBookView(*S).Num()!=16||S->MarkBookRead(First)||!S->TryCompleteIntro()||
     !S->MarkBookRead(First)||S->MarkBookRead(First)||!S->IsBookRead(First))return false;
  if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->HasBookPart(TEXT("Visit.T1.Meeting")))return false;
  S->BookDialogue(0);
@@ -354,7 +354,7 @@ static bool VTCheckBook(){
  S->BookDialogue(3);
  if(!S->HasBookPart(TEXT("Visit.T1.Cured"))||!S->TryEndVisit()||!S->BookExample(Effect))return false;
  S->CreateNewRun();
- return !S->IsBookRead(First)&&!S->BookExample(Effect)&&VTBuildBookView(*S).Num()==18;
+ return !S->IsBookRead(First)&&!S->BookExample(Effect)&&VTBuildBookView(*S).Num()==16;
 }
 static FAutoConsoleCommand VTBookTest(TEXT("vt.TestBook"),TEXT("Journal integration and session reset"),
  FConsoleCommandDelegate::CreateLambda([](){

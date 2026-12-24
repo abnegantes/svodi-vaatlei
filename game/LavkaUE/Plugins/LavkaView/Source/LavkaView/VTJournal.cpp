@@ -8,6 +8,7 @@
 #include "Styling/CoreStyle.h"
 
 namespace {
+bool AllowBookmarks(const UVTRunSession& Session){return !Session.InOfferings()&&!Session.IsDreaming();}
 struct FChapter {const TCHAR *Id,*Title,*Intro,*Art;};
 constexpr FChapter Chapters[]={
 #include "VTJournalChapters.inl"
@@ -15,7 +16,7 @@ constexpr FChapter Chapters[]={
 constexpr const TCHAR* Numerals[]={TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V"),TEXT("VI"),TEXT("VII"),TEXT("VIII"),TEXT("IX"),TEXT("X"),TEXT("XI"),TEXT("XII"),TEXT("XIII")};
 // The supplied 1024 x 1536 bookmark doubles as a UI atlas.
 struct FBookmarkLayout{
- static constexpr float Y=16,Scale=.28f,Cut=250;
+ static constexpr float Y=0,Scale=.28f,Cut=250;
  float X;
  explicit FBookmarkLayout(int32 Slot):X(32+Slot*235){}
  static bool Pager(FVector2f P){return P.X>=1440&&P.X<1580&&P.Y>=16&&P.Y<74;}
@@ -119,12 +120,21 @@ void FVTJournal::ResolveNote(const UVTRunSession& Session,bool Read,int32 Index)
  }
  Notes.RemoveAt(Index);ShowNote=!Open&&Notes.IsValidIndex(FirstNote);ReleaseGuard=true;OverSpine=false;
 }
+bool FVTJournal::OpenBook(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Session){
+ if(Open||!CanOpen(Eye))return false;
+ Eye.CancelPointer();OverSpine=false;
+ Build(VTBuildBookView(Session));Open=true;VTPlay(&PC,EVTSound::Page);
+ return true;
+}
 bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Session){
 #if WITH_EDITOR
  if(PC.GetWorld()->GetMapName()==TEXT("Entry")&&FParse::Param(FCommandLine::Get(),TEXT("VTPreviewBookmark"))){
   static int32 Step=0;
   static const double Start=FPlatformTime::Seconds();
   if(Step==0){
+   // Preview the mercury bookmark with the real morning delivery unlocked.
+   Session.CreateNewRun();Session.TryCompleteIntro();Session.TryRest();
+   Session.TryFinishOfferings();Session.TryCompleteNightmare();
    Notes={{TEXT("Vision.Day01_Image"),TEXT("Видение · День I"),TEXT("")},
           {TEXT("Reagent.Hg"),TEXT("Ртуть"),TEXT("В книге и арсенале")}};
    if(UpdateRow())VTPlay(&PC,EVTSound::Finding);
@@ -169,7 +179,10 @@ bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Se
  int W,H;PC.GetViewportSize(W,H);
  const FAthanorFrame Frame(W,H);
  float X=0,Y=0;
- Mouse=Frame.Scale>0&&PC.GetMousePosition(X,Y)?(FVector2f(X,Y)-Frame.Origin)/Frame.Scale:FVector2f(-1,-1);
+ const bool HasPointer=Frame.Scale>0&&PC.GetMousePosition(X,Y);
+ Mouse=HasPointer?(FVector2f(X,Y)-Frame.Origin)/Frame.Scale:FVector2f(-1,-1);
+ // Bookmarks use the viewport origin, even when the book canvas is letterboxed.
+ const FVector2f NoteMouse=HasPointer?FVector2f(X,Y)/Frame.Scale:FVector2f(-1,-1);
  auto Press=[&](FKey Key){return PC.Pressed(Key)||PC.WasInputKeyJustPressed(Key);};
  const bool Click=Press(EKeys::LeftMouseButton);
  if(ReleaseGuard){ReleaseGuard=PC.IsInputKeyDown(EKeys::LeftMouseButton);return true;}
@@ -177,9 +190,10 @@ bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Se
  if(!Open){
   const double Now=FPlatformTime::Seconds();
   if(Now>=CheckAt){CheckAt=Now+.15;Collect(Session);}
-  if(UpdateRow())VTPlay(&PC,EVTSound::Finding);
-  if(Click&&CanOpen(Eye)){
-   if(Notes.Num()>Capacity&&FBookmarkLayout::Pager(Mouse)){
+  const bool Bookmarks=AllowBookmarks(Session);
+  if(Bookmarks&&UpdateRow())VTPlay(&PC,EVTSound::Finding);
+  if(Bookmarks&&Click&&CanOpen(Eye)){
+   if(Notes.Num()>Capacity&&FBookmarkLayout::Pager(NoteMouse)){
     FirstNote+=Capacity;
     if(!Notes.IsValidIndex(FirstNote))FirstNote=0;
     Eye.CancelPointer();ReleaseGuard=true;
@@ -189,7 +203,7 @@ bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Se
    }
    for(int32 Slot=0;Slot<Capacity&&Notes.IsValidIndex(FirstNote+Slot);++Slot){
     const FBookmarkLayout Layout(Slot);
-    const auto Local=Layout.Local(Mouse);
+    const auto Local=Layout.Local(NoteMouse);
     if(!Layout.Inside(Local))continue;
     Eye.CancelPointer();
     ResolveNote(Session,!Layout.Close(Local),FirstNote+Slot);
@@ -197,10 +211,9 @@ bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Se
     return true;
    }
   }
-  OverSpine=Eye.InAthanor()&&CanOpen(Eye)&&Mouse.X>=1751&&Mouse.X<1920&&Mouse.Y>=333&&Mouse.Y<=918;
-  if(!(Press(EKeys::N)||(OverSpine&&Click))||!CanOpen(Eye)||(!Click&&PC.IsInputKeyDown(EKeys::LeftMouseButton)))return false;
-  Eye.CancelPointer();OverSpine=false;Build(VTBuildBookView(Session));Open=true;VTPlay(&PC,EVTSound::Page);
-  return true;
+  OverSpine=Bookmarks&&Eye.AtTable()&&CanOpen(Eye)&&FVTBookSpine::Hit(Mouse,Eye.InTreatment());
+  if(!(Press(EKeys::N)||(OverSpine&&Click))||(!Click&&PC.IsInputKeyDown(EKeys::LeftMouseButton)))return false;
+  return OpenBook(PC,Eye,Session);
  }
  int Action=MAX_int32;
  if(Press(EKeys::N))Action=CloseBook;
@@ -230,11 +243,12 @@ void UVTWorkshopRoot::LoadJournal(){
 }
 int32 UVTWorkshopRoot::PaintJournal(const FGeometry& G,FSlateWindowElementList& List,int32 L,UVTRunSession& Session)const{
  const auto& J=Journal;
- if(!J.Open&&!J.OverSpine&&!J.ShowNote)return L;
+ if(!J.Open&&(!AllowBookmarks(Session)||(!J.OverSpine&&!J.ShowNote)))return L;
  const auto Ext=G.GetLocalSize();
  const FAthanorFrame F(Ext.X,Ext.Y);
+ FVector2f Origin=F.Origin;
  auto Geo=[&](float X,float Y,float W,float H){
-  return G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(F.Scale,F.Origin+FVector2f(X,Y)*F.Scale));
+  return G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(F.Scale,Origin+FVector2f(X,Y)*F.Scale));
  };
  auto Box=[&](float X,float Y,float W,float H,FLinearColor Color){
   FSlateDrawElement::MakeBox(List,++L,Geo(X,Y,W,H),FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,Color);
@@ -258,15 +272,17 @@ int32 UVTWorkshopRoot::PaintJournal(const FGeometry& G,FSlateWindowElementList& 
  };
  if(!J.Open){
   if(J.ShowNote&&!J.Notes.IsEmpty()){
+   TGuardValue<FVector2f> Anchor(Origin,FVector2f::ZeroVector);
+   const FVector2f NoteMouse=J.Mouse+F.Origin/F.Scale;
    if(J.Notes.Num()>J.Capacity){
     Box(1440,16,140,58,FLinearColor(.07f,.018f,.006f,.97f));
-    Text(FString::Printf(TEXT("%d / %d  →"),1+J.FirstNote/J.Capacity,FMath::DivideAndRoundUp(J.Notes.Num(),J.Capacity)),1510,45,24,FBookmarkLayout::Pager(J.Mouse)?Hot:Copper);
+    Text(FString::Printf(TEXT("%d / %d  →"),1+J.FirstNote/J.Capacity,FMath::DivideAndRoundUp(J.Notes.Num(),J.Capacity)),1510,45,24,FBookmarkLayout::Pager(NoteMouse)?Hot:Copper);
    }
    for(int32 Slot=0;Slot<J.Capacity&&J.Notes.IsValidIndex(J.FirstNote+Slot);++Slot){
    const auto& Note=J.Notes[J.FirstNote+Slot];
    const FBookmarkLayout Layout(Slot);
    const float NoteX=Layout.X,NoteY=Layout.Y,NoteScale=Layout.Scale;
-   const auto P=Layout.Local(J.Mouse);
+   const auto P=Layout.Local(NoteMouse);
    const bool Close=Layout.Close(P);
    const bool Hover=Layout.Inside(P)&&!Close;
    auto Tile=[&](float X,float Y,float W,float H,float SourceY,float Height,float Light=1.f){
@@ -303,8 +319,9 @@ int32 UVTWorkshopRoot::PaintJournal(const FGeometry& G,FSlateWindowElementList& 
    }
   }
   if(!J.OverSpine)return L;
-  Box(1400,540,352,64,FLinearColor(.025f,.012f,.008f,.95f));
-  Text(TEXT("Алхимическая книга · N"),1576,572,26,FLinearColor(1,.73f,.37f));return L;
+  const float HintX=Session.Visits().InTreatment()?168.f:1400.f;
+  Box(HintX,540,352,64,FLinearColor(.025f,.012f,.008f,.95f));
+  Text(TEXT("Алхимическая книга · N"),HintX+176,572,26,FLinearColor(1,.73f,.37f));return L;
  }
  J.Hits.Reset();
  Box(-Ext.X/F.Scale,-Ext.Y/F.Scale,3*Ext.X/F.Scale,3*Ext.Y/F.Scale,FLinearColor(.004f,.002f,.002f,.84f));

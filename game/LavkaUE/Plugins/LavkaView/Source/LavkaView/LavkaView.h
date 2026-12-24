@@ -59,6 +59,7 @@ public:
  UPROPERTY(Transient) FSlateBrush EndingInk;
  UPROPERTY(Transient) FSlateBrush EndingVignette;
  UPROPERTY(Transient) FVTBackButton ContinueArt;
+ UPROPERTY(Transient) FVTBackButton FinishArt;
  UPROPERTY(Transient) FVTBackButton TreatmentContinue;
  EVTEnding ActiveEnding=EVTEnding::None;
  float EndingHover=0;
@@ -126,7 +127,6 @@ public:
  virtual void FlushPressedKeys() override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void PlayerTick(float DeltaSeconds) override;
- UFUNCTION(BlueprintCallable,Category="VT") void ResetItems();
  bool Pressed(FKey Key)const{return Starts.Contains(Key);}
  bool Released(FKey Key)const{return Ends.Contains(Key);}
  bool Held(FKey Key)const{return Down.Contains(Key);}
@@ -170,7 +170,6 @@ public:
  UFUNCTION(BlueprintCallable,Category="Lavka") void PointerSample(FVector2D Pixel,bool Pressed,bool Released);
  UFUNCTION(BlueprintPure,Category="Lavka") bool IsInspecting() const { return Display!=nullptr||Poster.GetResourceObject()!=nullptr; }
  UFUNCTION(BlueprintCallable,Category="Lavka") void CloseInspection();
- UFUNCTION(BlueprintCallable,Category="Lavka") void ResetItems();
  void ReturnItem();
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  void BeginReception(UVTRunSession* Session);
@@ -248,7 +247,6 @@ public:
   static const FVTVisitQueue Preview;
   return RunSession?RunSession->Visits():Preview;
  }
- UPROPERTY(Transient) FSlateBrush VisitorBrush;
  UPROPERTY(Transient) FSlateBrush AthanorPortrait;
  float Curtain=0,DayNotice=0;
  int32 Reply=0;
@@ -305,6 +303,7 @@ private:
  void PlaceModel();
  void Spin(float Dx,float Dy);
  void InspectPointer(FVector2D P,bool Press,bool Release);
+ void RestoreRoomForNewRun();
  void InspectTick(APlayerController* PC,float Dt);
  UPROPERTY(Transient) TObjectPtr<class UPointLightComponent> InspectLight;
  TWeakObjectPtr<UStaticMeshComponent> HeldSource;

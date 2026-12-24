@@ -1,6 +1,16 @@
 #include "VTRunSession.h"
+#include "Algo/Find.h"
 
 bool UVTRunSession::HasBookPart(const FString& Part)const{
+ // The journal follows permanent unlocks even while a reagent is in a cup.
+ if(Part.StartsWith(TEXT("Reagent."))){
+  FString Entry,Field;
+  if(!Part.Split(TEXT("."),&Entry,&Field,ESearchCase::CaseSensitive,ESearchDir::FromEnd))return false;
+  const auto* Row=Algo::FindByPredicate(VTReagentRows,[&](const FVTReagentRow& R){
+   return Entry==FString(TEXT("Reagent."))+R.Key;
+  });
+  if(!Row||!IsReagentUnlocked(Row->Reagent))return false;
+ }
  return DialogueParts.Contains(Part)||Book.Visible(TCHAR_TO_UTF8(*Part),[this](int Index){return HasWord(Index);});
 }
 

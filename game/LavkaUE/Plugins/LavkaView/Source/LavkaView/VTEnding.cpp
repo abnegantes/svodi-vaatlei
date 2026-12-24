@@ -13,7 +13,7 @@ struct FEndingText {
  const TCHAR* Key;
  const TCHAR* Title;
  const TCHAR* Body;
- float TitleWidth,BodyWidth,FirstLine,LineStep,Ornament,Finish;
+ float X,TitleY,ButtonY,TitleWidth,BodyWidth,FirstLine,LineStep,Ornament,Finish;
 };
 FEndingText CopyFor(EVTEnding Result){
  switch(Result){
@@ -23,22 +23,22 @@ FEndingText CopyFor(EVTEnding Result){
     TEXT("Пациент, вещество, сосуд и твои руки становятся\nединым целым. Уже невозможно понять, где\nзаканчивается одно и начинается другое.\n\n")
     TEXT("Ты видишь истину, которую некогда узрел Ваатлах и\nБоги, — и больше не понимаешь, зачем человеку оставаться\nотдельным существом и страшиться этой истины.\n\n")
     TEXT("Книга алхимика остаётся открытой. Сама мысль о том, чтобы\nоблечь увиденное в буквы и слова, кажется тебе нелепой."),
-    502,878,211,41,154,739};
+    719,85,227,405,878,211,41,154,739};
   case EVTEnding::FirstChapter:
    return {TEXT("FirstChapter"),TEXT("Первая глава"),
     TEXT("Ты садишься за стол, и строки одна за другой\nлегко выходят из-под твоего пера. Там, где\nпрежде ты видел лишь разрозненные наблюдения,\nтеперь проступают ясные закономерности.\n\n")
     TEXT("Недуги и материя открывают тебе свои секреты.\nКажется, ты научился управлять самой Мизвой.\nУвлечённый работой, ты впервые ловишь себя на\nмысли, что сможешь закончить то, чего не успел мастер."),
-    565,840,282,43,223,710};
+    409,308,433,356,840,282,43,223,710};
   case EVTEnding::IncompleteSequence:
    return {TEXT("IncompleteSequence"),TEXT("Неполная последовательность"),
     TEXT("Некоторые из твоих догадок подтвердились,\nно между ними всё ещё остаются пробелы. Как\nже тебе не хватает мастера. Ты по-прежнему\nчувствуешь, что не вправе занимать его место.\n\n")
     TEXT("С улицы доносятся музыка и смех. Тебе некогда праздновать.\nВпереди ещё много работы, и ты чувствуешь, что как никогда\nблизок к пониманию того, что происходит на самом деле."),
-    1010,929,304,43,246,710};
+    265,373,535,413,929,304,43,246,710};
   default:
    return {TEXT("NoAnswer"),TEXT("Без ответа"),
     TEXT("С каждым днём в лавку приходит всё меньше посетителей,\nхотя странных недугов в городе становится всё больше.\nТвоя книга по-прежнему полна неподтверждённых догадок.\n\n")
     TEXT("За окнами развешивают праздничные ленты. Ваатлея\nготовится к торжеству, и, кажется, никто не замечает,\nчто с городом происходит что-то неладное. Ты ещё\nне знаешь, к чему всё это приведёт. Но тебе страшно."),
-    453,897,304,43,246,710};
+    677,90,225,370,897,304,43,246,710};
  }
 }
 constexpr float InkTime=1.36f,ReadyTime=2.05f;
@@ -46,10 +46,10 @@ struct FEndingFrame {
  float S;
  FVector2f Offset;
  FEndingFrame(float W,float H):S(FMath::Min(W/1672.f,H/941.f)),Offset((W-1672*S)*.5f,(H-941*S)*.5f){}
- bool Hit(float X,float Y,bool Final,float Finish)const{
+ bool Hit(float X,float Y,bool Final,const FEndingText& Copy)const{
   if(S<=0)return false;
   const FVector2f P=(FVector2f(X,Y)-Offset)/S;
-  return FMath::Abs(P.X-836.f)<=(Final?248:146)&&FMath::Abs(P.Y-(Final?Finish:613))<=39;
+  return FMath::Abs(P.X-(Final?836.f:Copy.X))<=(Final?196:146)&&FMath::Abs(P.Y-(Final?Copy.Finish:Copy.ButtonY))<=39;
  }
 };
 // One small alpha mask per ending, sampled at increasing sizes. The illustration stays fixed.
@@ -103,13 +103,14 @@ void UVTWorkshopRoot::ShowEnding(EVTEnding Result){
  EndingVignette.SetResourceObject(MakeEndingVignette());
  EndingInk.SetResourceObject(MakeEndingInk());
  ContinueArt.Load(TEXT("Continue"));
+ FinishArt.Load(TEXT("FinishDemo"));
  EndingStart=FPlatformTime::Seconds();
  UE_LOG(LogTemp,Display,TEXT("VT ending %s"),*Name);
  InvalidateLayoutAndVolatility();
 }
 void UVTWorkshopRoot::CloseEnding(){
  ActiveEnding=EVTEnding::None;
- ContinueArt.Reset();
+ ContinueArt.Reset();FinishArt.Reset();
  EndingArt.SetResourceObject(nullptr);
  EndingInk.SetResourceObject(nullptr);
  EndingVignette.SetResourceObject(nullptr);
@@ -138,7 +139,7 @@ void UVTWorkshopRoot::TickEnding(APlayerController* PC,float Dt){
  float X,Y;
  const bool Final=InkStart>=0;
  const bool Ready=Final?FPlatformTime::Seconds()-InkStart>=ReadyTime:FPlatformTime::Seconds()-EndingStart>=.3;
- const bool Hover=Ready&&PC->GetMousePosition(X,Y)&&FEndingFrame(W,H).Hit(X,Y,Final,CopyFor(ActiveEnding).Finish);
+ const bool Hover=Ready&&PC->GetMousePosition(X,Y)&&FEndingFrame(W,H).Hit(X,Y,Final,CopyFor(ActiveEnding));
  EndingHover=FVTBackButton::BlendHover(EndingHover,Hover,Dt);
  if(PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))EndingDown=Hover;
  const bool Click=PC->WasInputKeyJustReleased(EKeys::LeftMouseButton)&&Hover&&EndingDown;
@@ -163,11 +164,11 @@ int32 UVTWorkshopRoot::PaintEnding(const FGeometry& G,FSlateWindowElementList& L
  };
  static const auto Font=MakeShared<FCompositeFont>(NAME_None,FPaths::ProjectContentDir()/TEXT("VT/UI/Fonts/FF_VT_CormorantGaramond_SemiBold.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
  const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
- auto Text=[&](const FString& Str,float Y,const FSlateFontInfo& Face,float Width,float Alpha,FLinearColor Color){
+ auto Text=[&](const FString& Str,float Y,const FSlateFontInfo& Face,float Width,float Alpha,FLinearColor Color,float X=836.f){
   if(Alpha<=0)return;
   const FVector2f Size(Measure->Measure(Str,Face));
   const float Zoom=Width/FMath::Max(1.f,Size.X);
-  const FVector2f Pos=F.Offset+(FVector2f(836,Y)-Size*(.5f*Zoom))*F.S;
+  const FVector2f Pos=F.Offset+(FVector2f(X,Y)-Size*(.5f*Zoom))*F.S;
   const auto Geo=G.ToPaintGeometry(Size,FSlateLayoutTransform(F.S*Zoom,Pos));
   Color.A=Alpha;
   FSlateDrawElement::MakeText(List,++Layer,Geo,Str,Face,ESlateDrawEffect::None,Color);
@@ -176,23 +177,33 @@ int32 UVTWorkshopRoot::PaintEnding(const FGeometry& G,FSlateWindowElementList& L
   const FLinearColor C(Gold.R,Gold.G,Gold.B,Alpha);
   for(int j=-9;j<=9;j++)Box(White,X,Y+j,1+17*FMath::Square(1.f-FMath::Abs(j)/9.f),1,C);
  };
- auto Ornament=[&](float Y,float Gap,float Length,float Alpha){
+ auto Ornament=[&](float X,float Y,float Length,float Alpha){
+  Jewel(X,Y,Alpha);
   for(float Side:{-1.f,1.f}){
-   Jewel(836+Side*Gap,Y,Alpha);
+
    for(int i=0;i<16;++i)
-    Box(White,836+Side*(Gap+9+Length*(i+.5f)/16),Y,Length/16+.25f,1.3f,FLinearColor(Gold.R,Gold.G,Gold.B,Alpha*(1.f-i/16.f)));
+    Box(White,X+Side*(9+Length*(i+.5f)/16),Y,Length/16+.25f,1.3f,FLinearColor(Gold.R,Gold.G,Gold.B,Alpha*(1.f-i/16.f)));
   }
  };
  Box(&EndingArt,836,470.5,1672,941,FLinearColor::White);
  Box(&EndingVignette,836,470.5,1672,941,FLinearColor::Black);
  const float Title=1-FMath::SmoothStep(0.f,.33f,T);
  if(Title>0){
-  Box(White,836,470.5,1672,941,FLinearColor(0,0,0,.19f*Title));
-  Box(&EndingInk,836,502,Copy.TitleWidth+530,415,FLinearColor(0,0,0,.32f*Title));
-  Text(Copy.Title,451,FSlateFontInfo(Font,74),Copy.TitleWidth,Title*.82f,FLinearColor::Black);
-  Text(Copy.Title,447,FSlateFontInfo(Font,74),Copy.TitleWidth,Title,Paper);
-  Ornament(529,0,185,Title);
-  const auto ButtonGeo=G.ToPaintGeometry(FVector2f(380,120),FSlateLayoutTransform(F.S,F.Offset+FVector2f(646,553)*F.S));
+  const float X=Copy.X,Y=Copy.TitleY;
+  const bool TwoLines=ActiveEnding==EVTEnding::IncompleteSequence;
+  Box(&EndingInk,X,Y+36,Copy.TitleWidth+310,TwoLines?383:321,FLinearColor(.002f,.003f,.006f,.55f*Title));
+  const FSlateFontInfo Heading(Font,74);
+  auto HeadingLine=[&](const FString& Line,float Center,float W){
+   Text(Line,Center+3,Heading,W,Title*.88f,FLinearColor::Black,X);
+   Text(Line,Center,Heading,W,Title,Paper,X);
+  };
+  FString First,Second;
+  if(TwoLines&&FString(Copy.Title).Split(TEXT(" "),&First,&Second)){
+   HeadingLine(First,Y-29,Copy.TitleWidth*Measure->Measure(First,Heading).X/Measure->Measure(Second,Heading).X);
+   HeadingLine(Second,Y+29,Copy.TitleWidth);
+  }else HeadingLine(Copy.Title,Y,Copy.TitleWidth);
+  Ornament(X,Copy.ButtonY-68,143,Title);
+  const auto ButtonGeo=G.ToPaintGeometry(FVector2f(380,120),FSlateLayoutTransform(F.S,F.Offset+FVector2f(X-190,Copy.ButtonY-60)*F.S));
   ContinueArt.PaintContinue(List,Layer,ButtonGeo,Title,EndingHover);
  }
  if(T>0){
@@ -200,7 +211,7 @@ int32 UVTWorkshopRoot::PaintEnding(const FGeometry& G,FSlateWindowElementList& L
   Box(&EndingInk,836,470.5,1672*Progress,941*Progress,FLinearColor(.002f,.003f,.006f,1));
   const float A=FMath::SmoothStep(InkTime,1.86f,T);
   if(A>0){
-   Ornament(Copy.Ornament,0,145,A);
+   Ornament(836,Copy.Ornament,145,A);
    TArray<FString> Lines;
    FString(Copy.Body).ParseIntoArrayLines(Lines,false);
    const FSlateFontInfo Face(Font,30);
@@ -212,8 +223,8 @@ int32 UVTWorkshopRoot::PaintEnding(const FGeometry& G,FSlateWindowElementList& L
     Y+=Line.IsEmpty()?22.f:Copy.LineStep;
    }
    const float B=FMath::SmoothStep(1.63f,ReadyTime,T);
-   Ornament(Copy.Finish,172,78,B);
-   Text(TEXT("Завершить демо"),Copy.Finish,FSlateFontInfo(Font,33),284,B,FMath::Lerp(Paper,Gold,EndingHover));
+   const auto FinishGeo=G.ToPaintGeometry(FVector2f(480,120),FSlateLayoutTransform(F.S,F.Offset+FVector2f(596,Copy.Finish-60)*F.S));
+   FinishArt.PaintContinue(List,Layer,FinishGeo,B,EndingHover);
   }
  }
  Box(White,836,470.5,1672,941,FLinearColor(0,0,0,1-FMath::SmoothStep(0.f,.38f,float(Now-EndingStart))));

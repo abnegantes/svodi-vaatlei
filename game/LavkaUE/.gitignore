@@ -27,6 +27,7 @@ Content/Developers/
 /Content/VT/UI/Visions/T_VT_Vision_*.uasset
 /Content/VT/UI/Endings/T_VT_Ending_*.uasset
 /Content/VT/UI/Buttons/T_VT_Continue_Copper_RU_*.uasset
+/Content/VT/UI/Buttons/T_VT_FinishDemo_Copper_RU_*.uasset
 # Generated from graphics-and-assets/ui/athanor by prepare_athanor.py
 /Content/VT/UI/Athanor/T_VT_Athanor_*.uasset
 /Content/VT/UI/Offerings/T_VT_Offering_*.uasset

@@ -22,6 +22,13 @@ struct FVTTablePan {
  }
 };
 
+// Shared 1440 x 810 treatment coordinates for artwork, controls and hit tests.
+struct FVTTreatmentLayout {
+ static constexpr float Center=696.f, Shift=Center-676.f;
+ static constexpr float Area=316.f, Exam=2*Center-(Area+96.f)+123.f;
+ static constexpr float AreaShift=Area-128.f, ExamShift=Exam-1027.f;
+};
+
 struct FVTTreatmentHelp {
  static constexpr int32 Show=-3,Close=-4,ApplyHint=-5,Journal=-10,Newer=-11,Older=-12;
  static constexpr int32 PageSize=4;
@@ -36,7 +43,7 @@ struct FVTTreatmentHelp {
  static int32 LastPage(int32 Count){return FMath::Max(0,Count-1)/PageSize;}
  static FVector2f Turn(int32 Action){return {Action==Newer?703.f:1217.f,914.f};}
  static bool OverApply(FVector2f Local){
-  const auto D=Local*.75f-FVector2f(676,612.5f);
+  const auto D=Local*.75f-FVector2f(FVTTreatmentLayout::Center,612.5f);
   return FMath::Abs(D.X)<=123&&FMath::Abs(D.Y)<=25.5f;
  }
  bool Open=false;
@@ -59,7 +66,7 @@ struct FVTTreatmentHelp {
    }
    return INDEX_NONE;
   }
-  const auto Paper=Local*.75f-FVector2f(1027,586);
+  const auto Paper=Local*.75f-FVector2f(FVTTreatmentLayout::Exam,586);
   if(FMath::Abs(Paper.X)<=123&&FMath::Abs(Paper.Y)<=28)return Journal;
   const auto D=Local-Center();
   return FMath::Abs(D.X)<=156&&FMath::Abs(D.Y)<=32?Show:INDEX_NONE;
@@ -112,7 +119,7 @@ struct FAthanorFrame {
  FVector2f Origin;
  FAthanorFrame(float W,float H):Scale(FMath::Min(W/1920.f,H/1080.f)),
   Origin((W-1920*Scale)*.5f,(H-1080*Scale)*.5f){}
- static FVector2f Center(int32 I){return I==0?FVector2f(174.5f,80):FVector2f(378,1007);}
+ static FVector2f PatientCenter(){return {174.5f,80};}
  // Negative actions are outside the exit (0..1) and heat (2..4) ranges.
  static constexpr int32 CouponButton=-2;
  static constexpr int32 SwitchButton=-6;
@@ -125,10 +132,8 @@ struct FAthanorFrame {
   const FVector2f Local=(FVector2f(P)-Origin)/Scale;
   const auto Delta=Local-SwitchCenter(Treatment);
   if(CanSwitch&&FMath::Abs(Delta.X)<=SwitchSize().X*.5f&&FMath::Abs(Delta.Y)<=SwitchSize().Y*.5f)return SwitchButton;
-  for(int32 I=0;I<(Treatment?1:2);++I){
-   const auto D=Local-Center(I);
-   if(FMath::Abs(D.X)<=(I==0?166.5f:65.f)&&FMath::Abs(D.Y)<=(I==0?75.f:38.f))return I;
-  }
+  const auto D=Local-PatientCenter();
+  if(FMath::Abs(D.X)<=166.5f&&FMath::Abs(D.Y)<=75.f)return 0;
   return INDEX_NONE;
  }
 };

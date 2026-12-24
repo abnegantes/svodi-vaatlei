@@ -1,5 +1,6 @@
 #include "VTTreatmentDecor.h"
 #include "LavkaView.h"
+#include "VTAthanorFrame.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
@@ -14,7 +15,8 @@
 
 const TArray<FVTTreatmentAnchor>& VTTreatmentAnchors(){
  // Primary is the point connected to the plaque. Paired points share a parameter.
- static const TArray<FVTTreatmentAnchor> Anchors={
+ static const TArray<FVTTreatmentAnchor> Anchors=[](){
+ TArray<FVTTreatmentAnchor> Points={
   {TEXT("Head"),{676.00f,197.28f},{837.00f,209.00f},9.00f},
   {TEXT("Chest"),{676.00f,280.00f},{515.00f,266.00f},9.00f},
   {TEXT("Abdomen"),{676.00f,332.64f},{837.00f,419.00f},9.00f},
@@ -36,6 +38,13 @@ const TArray<FVTTreatmentAnchor>& VTTreatmentAnchors(){
   {TEXT("Attachment"),{676.00f,280.94f},{827.00f,280.94f},18.00f},
   {TEXT("Emotions"),{676.00f,339.22f},{827.00f,339.22f},18.00f},
  };
+ for(auto& A:Points){
+  A.Primary.X+=FVTTreatmentLayout::Shift;
+  A.Plate.X+=FVTTreatmentLayout::Shift;
+  if(A.IsPair())A.Secondary.X+=FVTTreatmentLayout::Shift;
+ }
+ return Points;
+ }();
  return Anchors;
 }
 
@@ -70,9 +79,9 @@ void FVTTreatmentDecor::PrepareFigure(TArray<FSlateBrush>& Brushes){
 int32 FVTInspectionSelection::Hit(FVector2f Local)const{
  const FVector2f P=Local/FigureScale;
  for(int32 I=0;I<3;++I){
-  if(FMath::Abs(P.X-128)<=96&&FMath::Abs(P.Y-(209+99*I))<=43)return FirstArea+I;
+  if(FMath::Abs(P.X-FVTTreatmentLayout::Area)<=96&&FMath::Abs(P.Y-(209+99*I))<=43)return FirstArea+I;
  }
- int32 Row=0,Nearest=INDEX_NONE;
+ int32 Nearest=INDEX_NONE;
  // Resolve overlapping hit areas by distance, independently of selection and paint order.
  const bool Spirit=Area==EVTDomain::Spirit;
  const float Radius=Spirit?18.f:Area==EVTDomain::Perception?12.f:16.f;
@@ -80,8 +89,6 @@ int32 FVTInspectionSelection::Hit(FVector2f Local)const{
  for(int32 I=0;I<VTParameters().Num();++I){
   const auto& Param=VTParameters()[I];
   if(Param.Area!=Area)continue;
-  const float Y=186.f+48.f*Row++;
-  if(FMath::Abs(P.X-344)<=104&&FMath::Abs(P.Y-Y)<=22)return FirstAction+I;
   const auto* A=VTTreatmentAnchors().FindByPredicate([&](const FVTTreatmentAnchor& Item){return Item.ParameterId==Param.Id;});
   if(!A)continue;
   if(FMath::Abs(P.X-A->Plate.X)<=(Spirit?66:62)&&FMath::Abs(P.Y-A->Plate.Y)<=18)return FirstAction+I;
@@ -118,11 +125,11 @@ void FVTTreatmentDecor::PaintFigure(const FGeometry& G,FSlateWindowElementList& 
  const TArray<FSlateBrush>& Brushes,FVector2f Origin,float FrameScale,const FVTInspectionSelection& Selection,int32 Hovered,int32 Destination){
  const int32 Selected=Selection.Selected();
  const float Scale=FrameScale*FigureScale;
- if(Brushes.Num()!=UE_ARRAY_COUNT(FigureLayers)||Origin.X+836.f*Scale<=0)return;
+ if(Brushes.Num()!=UE_ARRAY_COUNT(FigureLayers)||Origin.X+(900.f+FVTTreatmentLayout::Shift)*Scale<=0)return;
  for(int32 I=0;I<Brushes.Num();++I){
   if(!Brushes[I].GetResourceObject())continue;
   const auto& Art=FigureLayers[I];
-  const auto Geo=G.ToPaintGeometry(Art.Size,FSlateLayoutTransform(Scale,Origin+Art.TopLeft*Scale));
+  const auto Geo=G.ToPaintGeometry(Art.Size,FSlateLayoutTransform(Scale,Origin+(Art.TopLeft+FVector2f(FVTTreatmentLayout::Shift,0))*Scale));
   FSlateDrawElement::MakeBox(Out,++Z,Geo,&Brushes[I],ESlateDrawEffect::None,FLinearColor::White);
  }
  // Keep connectors behind the markers, including paired ears and hands.
@@ -255,7 +262,7 @@ void LoadOverviewArt(TMap<FName,FSlateBrush>& Panels){
   auto& Brush=Panels.FindOrAdd(FName(Key));
   if(!Brush.GetResourceObject())LoadOverviewBrush(Brush,Folder,Key);
  };
- for(const auto* Key:{TEXT("AreaNormal"),TEXT("AreaSelected"),TEXT("ParameterNormal"),TEXT("ParameterSelected"),TEXT("ExamNormal"),TEXT("ExamSelected"),TEXT("FormPaper"),TEXT("Observations")})
+ for(const auto* Key:{TEXT("AreaNormal"),TEXT("AreaSelected"),TEXT("ExamNormal"),TEXT("ExamSelected"),TEXT("FormPaper"),TEXT("Observations")})
   Add(TEXT("Labels"),Key);
  for(const auto* Key:{TEXT("Symbols"),TEXT("PlateNormal"),TEXT("PlateActive"),TEXT("Apply")})Add(TEXT("Panels"),Key);
 }
@@ -312,7 +319,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
  const ALavkaEye& Eye,FVector2f Origin,float FrameScale)const{
  const float Scale=FrameScale*FigureScale;
  const auto* Session=Eye.AthanorSession();
- if(!Session||Origin.X+1150*Scale<=0)return;
+ if(!Session||Origin.X+(FVTTreatmentLayout::Exam+123)*Scale<=0)return;
  const auto* Visit=Session->Visits().Current();
  const auto* State=Session->CurrentTreatment();
  if(!Visit||!State||!State->IsPatient())return;
@@ -350,12 +357,12 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   FSlateDrawElement::MakeText(List,++Layer,Geo,Str,Face,ESlateDrawEffect::None,Tint);
  };
  auto Heading=[&](float X,const TCHAR* Str){
-  Label(Str,X,134,190,15,Title,Gold);
-  FVTTreatmentDecor{List,Canvas,++Layer}.Section(X);
+  Label(Str,X,115,190,15,Title,Gold);
+  FVTTreatmentDecor{List,G.ToPaintGeometry(FVector2f(1440,810),FSlateLayoutTransform(Scale,Origin-FVector2f(0,19*Scale))),++Layer}.Section(X);
  };
- Heading(128,TEXT("01  Область"));
- Heading(344,TEXT("02  Параметр"));
- Heading(1027,TEXT("03  Осмотр"));
+ Heading(FVTTreatmentLayout::Area,TEXT("01  Область"));
+ Heading(FVTTreatmentLayout::Center,TEXT("02  Параметр"));
+ Heading(FVTTreatmentLayout::Exam,TEXT("03  Осмотр"));
  const TCHAR* Areas[]={TEXT("Тело"),TEXT("Восприятие"),TEXT("Дух")};
  const auto& View=Eye.Inspection.View;
  const auto Area=Eye.Inspection.Area;
@@ -375,6 +382,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
 
  }
  for(int32 I=0;I<3;++I){
+  TGuardValue<FVector2f> AreaOrigin(Origin,Origin+FVector2f(FVTTreatmentLayout::AreaShift*Scale,0));
   const float Y=166+99.f*I;
   Art(I==AreaIndex?TEXT("AreaSelected"):TEXT("AreaNormal"),32,Y,192,86);
   if(Eye.AthanorHover==FVTInspectionSelection::FirstArea+I)Box(White,93,Y+47,94,1,Brown);
@@ -382,28 +390,26 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   Label(Areas[I],140,Y+34,119,I==1?16:21,Pen,Ink);
   Label(FString::Printf(TEXT("Осмотрено %d / %d"),View.Count(static_cast<EVTDomain>(I)),Totals[I]),128,Y+60,144,11,Serif,Brown);
  }
- int32 Row=0;
  for(int32 I=0;I<VTParameters().Num();++I){
   const auto& P=VTParameters()[I];
   if(P.Area!=Area)continue;
-  const float Y=164+48.f*Row++;
   const bool Active=I==Selected||I==Dest;
-  Art(Active?TEXT("ParameterSelected"):TEXT("ParameterNormal"),240,Y,208,44);
-  if(View.Rows.IsValidIndex(I)&&View.Rows[I].bInspected){
-   static const FSlateRoundedBoxBrush Dot(FLinearColor::White,3.f);
-   Box(Dot,415,Y+19,6,6,Brown);
-  }
-  if(I==Hovered)Box(White,302,Y+35,84,1,Ink);
   const TCHAR* ShortLabel=P.Id==TEXT("Internal")?TEXT("Внутреннее"):P.Label;
-  Label(ShortLabel,344,Y+22,154,18,Pen,Ink);
   const auto* A=VTTreatmentAnchors().FindByPredicate([&](const FVTTreatmentAnchor& Item){return Item.ParameterId==P.Id;});
   if(!A)continue;
   const float HalfWidth=Area==EVTDomain::Spirit?67.f:63.f;
   Art(Active?TEXT("PlateActive"):TEXT("PlateNormal"),A->Plate.X-HalfWidth,A->Plate.Y-19,2*HalfWidth,38);
-  Label(ShortLabel,A->Plate.X,A->Plate.Y,103,14,Title,Active?Aqua:I==Hovered?Gold:Cream);
+  const bool Inspected=View.Rows.IsValidIndex(I)&&View.Rows[I].bInspected;
+  if(Inspected){
+   static const FSlateRoundedBoxBrush Dot(FLinearColor::White,2.f);
+   Box(Dot,A->Plate.X+HalfWidth-14,A->Plate.Y-2,4,4,Gold);
+  }
+  Label(ShortLabel,A->Plate.X,A->Plate.Y,Inspected?94:103,14,Title,Active?Aqua:I==Hovered?Gold:Cream);
  }
- Art(Found?TEXT("ExamSelected"):TEXT("ExamNormal"),904,164,246,126);
  const auto* Param=Exam?VTParameters()[Selected].Label:Areas[AreaIndex];
+ {
+ TGuardValue<FVector2f> ExamOrigin(Origin,Origin+FVector2f(FVTTreatmentLayout::ExamShift*Scale,0));
+ Art(Found?TEXT("ExamSelected"):TEXT("ExamNormal"),904,164,246,126);
  if(Exam&&VTParameters()[Selected].Id==TEXT("Internal")){
   Label(TEXT("Внутренние"),Found?993:1027,194,Found?122:190,16,Pen,Ink);
   Label(TEXT("ощущения"),Found?993:1027,215,Found?122:190,16,Pen,Ink);
@@ -434,7 +440,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   ResultHeading=TEXT("ПЕРЕНОС РТУТЬЮ");
   Message=Eye.Placement.bPrompt?TEXT("Нужна вторая точка"):TEXT("Выберите цель");
   Detail=TEXT("В той же области");
-  ResultNote=TEXT("На фигуре или в списке");
+  ResultNote=TEXT("На гомункуле");
   if(VTParameters().IsValidIndex(Dest)){
    Message=FString(Param)+TEXT(" → ")+VTParameters()[Dest].Label;
    Detail=TEXT("Направление выбрано");
@@ -450,7 +456,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
  Label(ResultHeading,1023,341,190,10,Serif,Gold);
  for(float Angle:{0.f,PI*.25f,PI*.5f,PI*.75f}){
   const float R=Angle==0||Angle==PI*.5f?12.f:6.f;
-  const FVector2f Center(1027,386),Axis=FVector2f(FMath::Cos(Angle),FMath::Sin(Angle))*R;
+  const FVector2f Center(FVTTreatmentLayout::Exam,386),Axis=FVector2f(FMath::Cos(Angle),FMath::Sin(Angle))*R;
   const TArray<FVector2f> Points={Center-Axis,Center,Center+Axis};
   const TArray<FLinearColor> Colors={Gold.CopyWithNewOpacity(0),Gold,Gold.CopyWithNewOpacity(0)};
   FSlateDrawElement::MakeLines(List,++Layer,Canvas,Points,Colors,ESlateDrawEffect::None,FLinearColor::White,true,1.5f);
@@ -466,6 +472,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
  Symbol(3,943,586,52);
  Box(White,967,573,1,26,Brown);
  Label(FString::Printf(TEXT("Наблюдения · %d"),State->Experiments.Num()),1049,586,155,16,Pen,Ink);
+ }
  if(TreatmentMizva.GetResourceObject())Box(TreatmentMizva,36,634,412,128);
  Art(TEXT("FormPaper"),466,651.5f,684,93);
  FVTTreatmentDecor{List,Canvas,++Layer}.Form();
@@ -496,6 +503,7 @@ void UVTWorkshopRoot::PaintTreatmentPanels(const FGeometry& G,FSlateWindowElemen
   if(Split!=INDEX_NONE)Label(Note.Mid(Split+1),863,724,526,15,Pen,Ink,Fit);
  }
  Label(TEXT("ЗАКЛЮЧЕНИЕ"),529,711,105,9,Serif,Brown);
+ Origin.X+=FVTTreatmentLayout::Shift*Scale;
  Art(TEXT("Apply"),553,587,246,51,Ready?1.f:.68f);
  Label(TEXT("Применить"),676,612.5f,216,21,Title,Ready?(Eye.AthanorHover==FVTTreatmentHelp::ApplyHint?Gold:Cream):FLinearColor::FromSRGBColor(FColor(194,182,162,174)));
  if(!Ready&&Eye.AthanorHover==FVTTreatmentHelp::ApplyHint&&!Eye.TreatmentHelp.Open&&!Eye.TablePan.Busy()){
@@ -519,7 +527,7 @@ static FAutoConsoleCommand VTTreatmentArtCheck(TEXT("vt.TestTreatmentArt"),
    LoadMizvaPanel(Level,I);
    Valid&=Level.GetResourceObject()!=nullptr;
   }
-  Valid&=FVTTreatmentHelp::OverApply(FVector2f(676,612.5f)*(4.f/3.f))&&!FVTTreatmentHelp::OverApply({0,0});
+  Valid&=FVTTreatmentHelp::OverApply(FVector2f(FVTTreatmentLayout::Center,612.5f)*(4.f/3.f))&&!FVTTreatmentHelp::OverApply({0,0});
   TArray<FSlateBrush> Art;
   FVTTreatmentDecor::PrepareFigure(Art);
   for(int32 I=0;I<Art.Num();++I){

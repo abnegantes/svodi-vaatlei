@@ -158,7 +158,7 @@ struct FVTTreatmentPlacement {
  }
  static FAthanorFrame::FSocket Socket(ETarget T){
   const bool M=T==ETarget::Mizva;
-  return {(M?FVector2f(401,698):FVector2f(1096,227))*(4.f/3.f),(M?86.f:58.f)*(4.f/3.f)};
+  return {(M?FVector2f(401,698):FVector2f(FVTTreatmentLayout::Exam+69,227))*(4.f/3.f),(M?86.f:58.f)*(4.f/3.f)};
  }
  ETarget Hit(bool Found)const{
   for(auto T:{ETarget::Mizva,ETarget::Condition}){

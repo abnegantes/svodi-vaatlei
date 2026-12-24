@@ -61,7 +61,7 @@ for card in Day01_Image Day0{2,3}_{Image,Principle,Operation}; do
   grep VT_VISIONS_READY "$log"
   break
 done
-for item in Endings/T_VT_Ending_{NoAnswer,IncompleteSequence,FirstChapter,Detachment} Buttons/T_VT_Continue_Copper_RU_{Normal,Hovered}; do
+for item in Endings/T_VT_Ending_{NoAnswer,IncompleteSequence,FirstChapter,Detachment} Buttons/T_VT_{Continue,FinishDemo}_Copper_RU_{Normal,Hovered}; do
   [[ -s "Content/VT/UI/$item.uasset" ]] && continue
   editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
   mkdir -p Saved/Logs

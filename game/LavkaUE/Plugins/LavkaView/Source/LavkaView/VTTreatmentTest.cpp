@@ -71,8 +71,8 @@ static bool VTCheckInspectionResults(){
    for(int32 I=0;I<VTParameters().Num();++I){
     const auto& P=VTParameters()[I];
     const int32 D=static_cast<int32>(P.Area);
-    if(!Counts[D]&&(!Click({128.f,209.f+99.f*D})||UI.Result()||UI.ShowsSocket()))return false;
-    const FVector2f Target(344.f,186.f+48.f*Counts[D]);
+    if(!Counts[D]&&(!Click({316.f,209.f+99.f*D})||UI.Result()||UI.ShowsSocket()))return false;
+    const auto Target=VTTreatmentAnchors()[I].Plate;
     if(UI.View.Rows[I].bInspected||!UI.View.Rows[I].Findings.IsEmpty()||!UI.View.Rows[I].StateLabel.IsEmpty())return false;
     const FExpected* Match=nullptr;
     for(const auto& E:Expected)if(E.Visit==UI.View.VisitId&&E.Parameter==P.Id)Match=&E;
@@ -119,12 +119,13 @@ static bool VTCheckSpiritSelection(){
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
    UI.Refresh(*S);
    const int32 Grace=S->GetGrace(),Mizva=UI.View.Mizva;
-   if(UI.Area!=EVTDomain::Body||UI.Selected()!=INDEX_NONE||Hit({128,407})!=FVTInspectionSelection::FirstArea+2)return false;
-   if(!Click({128,407})||UI.Area!=EVTDomain::Spirit||UI.Selected()!=INDEX_NONE||UI.View.Count(EVTDomain::Spirit))return false;
+   if(UI.Area!=EVTDomain::Body||UI.Selected()!=INDEX_NONE||Hit({316,407})!=FVTInspectionSelection::FirstArea+2)return false;
+   if(!Click({316,407})||UI.Area!=EVTDomain::Spirit||UI.Selected()!=INDEX_NONE||UI.View.Count(EVTDomain::Spirit))return false;
    int32 Count=0;
    for(FName Id:Order){
-    const int32 Row=Count<2?1-Count:Count;
-    const int32 Action=Hit({344.f,186.f+48.f*Row});
+    const auto* Anchor=VTTreatmentAnchors().FindByPredicate([&](const FVTTreatmentAnchor& Item){return Item.ParameterId==Id;});
+    if(!Anchor)return false;
+    const int32 Action=Hit(Anchor->Plate);
     const int32 I=FVTInspectionSelection::Index(Action);
     if(!UI.View.Rows.IsValidIndex(I)||VTParameters()[I].Id!=Id)return false;
     const auto* A=VTTreatmentAnchors().FindByPredicate([&](const FVTTreatmentAnchor& Item){return Item.ParameterId==Id;});
@@ -140,8 +141,8 @@ static bool VTCheckSpiritSelection(){
        Result.StateLabel!=(Foreign?TEXT("Чужое содержание"):TEXT("")))return false;
    }
    const int32 Last=UI.Selected();
-   if(!Click({128,209})||UI.Selected()!=INDEX_NONE||UI.Select(*S,FVTInspectionSelection::FirstAction+Last)||
-      !Click({128,308})||UI.Selected()!=INDEX_NONE||!Click({128,407})||UI.Selected()!=Last)return false;
+   if(!Click({316,209})||UI.Selected()!=INDEX_NONE||UI.Select(*S,FVTInspectionSelection::FirstAction+Last)||
+      !Click({316,308})||UI.Selected()!=INDEX_NONE||!Click({316,407})||UI.Selected()!=Last)return false;
    if(!S->CloseTreatment(Phase::Athanor)||!S->OpenTreatment()||!S->CloseTreatment(Phase::Talking)||
       !S->OpenAthanor()||!S->OpenTreatment())return false;
    UI.Refresh(*S);
@@ -178,16 +179,17 @@ static bool VTCheckPerceptionSelection(){
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
    UI.Refresh(*S);
    const int32 Grace=S->GetGrace(),Mizva=UI.View.Mizva;
-   if(UI.Area!=EVTDomain::Body||UI.Selected()!=INDEX_NONE||Hit({128,407})!=FVTInspectionSelection::FirstArea+2)return false;
-   const int32 BodyAction=Hit({344,186});
-   if(!UI.Select(*S,BodyAction)||!Click({128,308})||UI.Area!=EVTDomain::Perception||
+   if(UI.Area!=EVTDomain::Body||UI.Selected()!=INDEX_NONE||Hit({316,407})!=FVTInspectionSelection::FirstArea+2)return false;
+   const int32 BodyAction=Hit(VTTreatmentAnchors()[0].Plate);
+   if(!UI.Select(*S,BodyAction)||!Click({316,308})||UI.Area!=EVTDomain::Perception||
       UI.Selected()!=INDEX_NONE||UI.Select(*S,BodyAction)||UI.View.Count(EVTDomain::Perception))return false;
    int32 Row=0;
    for(int32 I=0;I<VTParameters().Num();++I){
     const auto& P=VTParameters()[I];
     if(P.Area!=EVTDomain::Perception)continue;
     const auto* A=VTTreatmentAnchors().FindByPredicate([&](const FVTTreatmentAnchor& Item){return Item.ParameterId==P.Id;});
-    const int32 Action=Hit({344.f,186.f+48.f*Row});
+    if(!A)return false;
+    const int32 Action=Hit(A->Plate);
     if(!A||FVTInspectionSelection::Index(Action)!=I||Hit(A->Plate)!=Action)return false;
     for(float Delta:{-3.f,0.f,3.f}){
      const FVector2f Offset(0,Delta);
@@ -202,7 +204,7 @@ static bool VTCheckPerceptionSelection(){
        Result.StateLabel!=(P.Id==Targets[Case]?Labels[Case]:TEXT("")))return false;
    }
    const int32 Last=UI.Selected();
-   if(Row!=9||!Click({128,209})||UI.Selected()!=0||!Click({128,308})||UI.Selected()!=Last)return false;
+   if(Row!=9||!Click({316,209})||UI.Selected()!=0||!Click({316,308})||UI.Selected()!=Last)return false;
    if(!S->CloseTreatment(Phase::Athanor)||!S->OpenTreatment())return false;
    UI.Refresh(*S);
    if(UI.Area!=EVTDomain::Perception||UI.Selected()!=Last||UI.View.Count(EVTDomain::Body)!=1||
@@ -228,7 +230,7 @@ static bool VTCheckBodySelection(){
  if(!S->TryCompleteIntro())return false;
  FVTInspectionSelection UI;
  auto Hit=[&](FVector2f P){return UI.Hit(P*(4.f/3.f));};
- if(Hit({5,5})!=INDEX_NONE||Hit({344,210})!=INDEX_NONE)return false;
+ if(Hit({5,5})!=INDEX_NONE||Hit({430,210})!=INDEX_NONE)return false;
  const TCHAR* Expected[]={TEXT(""),TEXT("Уплотнение"),TEXT(""),TEXT("Повреждение"),TEXT("Замена ткани"),TEXT("Смещение")};
  const int32 Target[]={-1,6,-1,1,0,3};
  for(int32 Day=0;Day<3;++Day){
@@ -236,13 +238,13 @@ static bool VTCheckBodySelection(){
   for(int32 Slot=0;Slot<2;++Slot){
    const int32 Case=Day*2+Slot;
    if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->OpenAthanor()||!S->OpenTreatment())return false;
-   if(UI.Select(*S,Hit({344,186})))return false; // stale selection
+   if(UI.Select(*S,Hit(VTTreatmentAnchors()[0].Plate)))return false; // stale selection
    UI.Refresh(*S);
    if(UI.Selected()!=INDEX_NONE||UI.View.Count(EVTDomain::Body)!=0)return false;
    const int32 Grace=S->GetGrace(),Mizva=UI.View.Mizva;
    for(int32 I=0;I<7;++I){
     const auto& A=VTTreatmentAnchors()[I];
-    const int32 Action=Hit({344.f,186.f+48.f*I});
+    const int32 Action=Hit(A.Primary);
     if(FVTInspectionSelection::Index(Action)!=I||Hit(A.Plate)!=Action||Hit(A.Primary)!=Action||
        (A.IsPair()&&Hit(A.Secondary)!=Action))return false;
     const auto& Before=UI.View.Rows[I];
@@ -252,7 +254,7 @@ static bool VTCheckBodySelection(){
     if(UI.Selected()!=I||UI.View.Count(EVTDomain::Body)!=I+1||Result.Findings.Num()!=1||
        Result.StateLabel!=(Target[Case]==I?Expected[Case]:TEXT("")))return false;
    }
-   if(!S->CloseTreatment(Phase::Athanor)||UI.Select(*S,Hit({344,186}))||!S->OpenTreatment())return false;
+   if(!S->CloseTreatment(Phase::Athanor)||UI.Select(*S,Hit(VTTreatmentAnchors()[0].Plate))||!S->OpenTreatment())return false;
    UI.Refresh(*S);
    if(UI.Selected()!=6||UI.View.Count(EVTDomain::Body)!=7||UI.View.Count(EVTDomain::Perception)||
       UI.View.Count(EVTDomain::Spirit)||UI.View.Mizva!=Mizva||S->GetGrace()!=Grace||!S->CurrentTreatment()->Experiments.IsEmpty())return false;

@@ -2,6 +2,15 @@
 #include "CoreMinimal.h"
 #include "VTBookView.h"
 
+// Source pixels on the 1920 x 1080 Athanor board. Lift the mirrored book clear of Mizva.
+struct FVTBookSpine {
+ static constexpr float Lift=112.f;
+ static bool Hit(FVector2f P,bool Left){
+  if(Left)P={1920.f-P.X,P.Y+Lift};
+  return P.X>=1751&&P.X<=1920&&P.Y>=333&&P.Y<=918;
+ }
+};
+
 struct FVTJournalEntry {
  FString Id,Title,Art,Label;
  TArray<FVTBookPart> Parts;
@@ -43,6 +52,7 @@ struct FVTJournal {
  void Build(const TArray<FVTBookPart>& Parts);
  void Activate(int32 Action);
  bool CanOpen(const class ALavkaEye& Eye)const;
+ bool OpenBook(class AVTWorkshopController& PC,class ALavkaEye& Eye,UVTRunSession& Session);
  bool Tick(class AVTWorkshopController& PC,class ALavkaEye& Eye,UVTRunSession& Session);
  void Back();
 };

@@ -49,7 +49,7 @@ for row in treatment:
   raise RuntimeError(path)
 for folder, names in [('Dialogue',['DialoguePaper','DialogueInk']),
                       ('Opening',['Title','AboutBackground','About1','About2','About3']),
-                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Hint_Copper','Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered']),
+                      ('Grace',[f'GraceEye_{n:02d}' for n in range(16)]), ('Buttons',['Hint_Copper','Back_Copper_RU_Normal','Back_Copper_RU_Hovered','Continue_Copper_RU_Normal','Continue_Copper_RU_Hovered','FinishDemo_Copper_RU_Normal','FinishDemo_Copper_RU_Hovered']),
                       ('Athanor',['Athanor_'+key for key in athanor]),
                       ('Endings',['Ending_NoAnswer','Ending_IncompleteSequence','Ending_FirstChapter','Ending_Detachment'])]:
  for name in names:
@@ -95,6 +95,11 @@ rows=re.findall(r'\{TEXT\("([^"]+)"\),(\d+),(\d+),([\d.]+)f\}',bindings)
 tags={tag for tag,lift,put,pitch in rows}
 if len(rows)!=33 or len(tags)!=33 or any(not(1<=int(x)<=13) for row in rows for x in row[1:3]):
  raise RuntimeError('Invalid prop sound table')
+journals=[actor for actor in actors if actor.actor_has_tag('LV_Journal')]
+if len(journals)!=1 or journals[0].actor_has_tag('LV_Inspect') or not journals[0].actor_has_tag('Item_top_book_3441'):
+ raise RuntimeError('Expected a single fixed journal on the near stack')
+if not any(m and m.get_name()=='M_VT_JournalCover' for m in journals[0].static_mesh_component.get_materials()):
+ raise RuntimeError('Missing journal cover')
 seen=set()
 for actor in actors:
  if not actor.actor_has_tag('LV_Inspect'):continue

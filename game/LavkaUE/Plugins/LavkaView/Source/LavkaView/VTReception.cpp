@@ -40,14 +40,14 @@ void ALavkaEye::StopReception(){
  CloseHatch();
  if(RestGlow)UpdateDoors();
  GuestMask.Empty();
- VisitorBrush.SetResourceObject(nullptr);AthanorPortrait.SetResourceObject(nullptr);
+ AthanorPortrait.SetResourceObject(nullptr);
  if(WindowMaterial)WindowMaterial->ClearParameterValues();
  for(TActorIterator<AAmbientSound> It(GetWorld());It;++It)
   if(It->ActorHasTag("LV_Knock"))It->GetAudioComponent()->Stop();
 }
 
 void ALavkaEye::BeginReception(UVTRunSession* Session){
- ResetItems();SelectView(0);
+ RestoreRoomForNewRun();SelectView(0);
  RunSession=Session;
  bReception=true;
  Change=EChange::None;DayNotice=3;Curtain=0;
@@ -68,7 +68,7 @@ void ALavkaEye::BeginReception(UVTRunSession* Session){
   auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/VT/Art/Characters/M_VT_VisitorWindow.M_VT_VisitorWindow"));
   WindowMaterial=UMaterialInstanceDynamic::Create(Mat,this);
   WindowGuest=Plane(this,FVector(411,0,143),94.1667,113,WindowMaterial);
-  // Project the 600 x 720 dialogue portrait onto a plane behind the counter.
+  // Keep the same visitor behind the counter while the dialogue panel overlays the room.
   const double Depth=125.;
   const double Unit=2*Depth*FMath::Tan(FMath::DegreesToRadians(29.5))/900.;
   const FQuat Facing=Station.GetRotation();
@@ -133,8 +133,6 @@ void ALavkaEye::Knock(){
   const FString Path=FString::Printf(TEXT("/Game/VT/Art/Characters/%s/T_VT_%s.T_VT_%s"),*Key,*Key,*Key);
   auto* Guest=LoadObject<UTexture2D>(nullptr,*Path);
   if(!ensure(Guest))return;
-  VisitorBrush.DrawAs=ESlateBrushDrawType::Image;
-  VisitorBrush.SetResourceObject(Guest);
   CacheGuestMask(Guest);
   if(WindowMaterial)WindowMaterial->SetTextureParameterValue("Guest",Guest);
  }
@@ -146,7 +144,7 @@ void ALavkaEye::UpdateDoors(){
  EntryGlow->SetVisibility(Visible&&Visits().AtDoor()&&(Visits().Remind()||DoorHover==EDoor::Entry));
  // The shutter itself masks the visitor, including while it is moving.
  WindowGuest->SetVisibility(bReception&&Visits().AtDoor());
- CounterGuest->SetVisibility(bReception&&Visits().AtCounter());
+ CounterGuest->SetVisibility(bReception&&(Visits().AtCounter()||InDialogue()));
 }
 
 void ALavkaEye::CommitChange(){
@@ -169,7 +167,7 @@ void ALavkaEye::CommitChange(){
   UE_LOG(LogTemp,Display,TEXT("VT released, day %d slot %d"),Visits().Day,Visits().Slot);
  }
  if(!InDialogue()){
-  GuestMask.Empty();VisitorBrush.SetResourceObject(nullptr);AthanorPortrait.SetResourceObject(nullptr);
+  GuestMask.Empty();AthanorPortrait.SetResourceObject(nullptr);
   if(WindowMaterial)WindowMaterial->ClearParameterValues();
  }
 }

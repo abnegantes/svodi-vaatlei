@@ -169,6 +169,7 @@ void AVTWorkshopController::BeginPlay(){
   {TEXT("IA_VT_Interact"),EKeys::LeftMouseButton},
   {TEXT("IA_VT_Back"),EKeys::Escape},
   {TEXT("IA_VT_OpenBook"),EKeys::N},
+  // Keep the existing mapped asset. R only puts down the inspected prop.
   {TEXT("IA_VT_ResetItems"),EKeys::R},
   {TEXT("IA_VT_ToggleLowView"),EKeys::C},
   {TEXT("IA_VT_CloseInspection"),EKeys::RightMouseButton},
@@ -215,10 +216,6 @@ void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
   RootWidget=nullptr;
  }
  Super::EndPlay(Reason);
-}
-void AVTWorkshopController::ResetItems(){
- if(bUiBlocksWorldInput)return;
- if(auto* Eye=Cast<ALavkaEye>(GetPawn()))Eye->ResetItems();
 }
 void AVTWorkshopController::ReturnToTitle(){
  if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
@@ -648,7 +645,7 @@ void ALavkaEye::PosterTick(APlayerController* PC,float Dt){
 
 void ALavkaEye::InspectTick(APlayerController* PC,float Dt){
  FWorkshopInput Input(PC);
- if(Input.Press(EKeys::Escape)||Input.Press(EKeys::RightMouseButton)||Input.Press(EKeys::BackSpace)){
+ if(Input.Press(EKeys::R)||PC->WasInputKeyJustPressed(EKeys::R)||Input.Press(EKeys::Escape)||Input.Press(EKeys::BackSpace)){
   ReturnItem();
  }
  if(Returning)return;
@@ -762,7 +759,7 @@ void ALavkaEye::Highlight(AActor* Target,bool Guest){
 void ALavkaEye::SetupActions(){
  for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It){
   auto* A=*It;
-  for(FName Kind:{FName("LV_Vine"),FName("LV_Ring"),FName("LV_Drawer"),FName("LV_Shutter"),FName("LV_Inspect"),FName("LV_Poster")}){
+  for(FName Kind:{FName("LV_Vine"),FName("LV_Ring"),FName("LV_Drawer"),FName("LV_Shutter"),FName("LV_Journal"),FName("LV_Inspect"),FName("LV_Poster")}){
    if(!A->ActorHasTag(Kind))continue;
    FAction State;
 
@@ -777,7 +774,7 @@ void ALavkaEye::SetupActions(){
    LooseItems.Add(A,A->GetActorTransform());
  }
 }
-void ALavkaEye::ResetItems(){
+void ALavkaEye::RestoreRoomForNewRun(){
  CancelVine();
  if(AtTable())return;
  Highlight(nullptr);
@@ -958,6 +955,7 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
    if(S.Elapsed<0){
     Hovered=A;
     if(S.Kind=="LV_Poster")Prompt=A->ActorHasTag("VT_Scroll")?TEXT("Прочитать · Преемство лавки"):TEXT("Осмотреть · Анатомия");
+    else if(S.Kind=="LV_Journal")Prompt=TEXT("Открыть · Дневник алхимика");
     else if(S.Kind=="LV_Inspect")Prompt=FString(TEXT("Осмотреть · "))+DisplayName(A);
     else if(S.Kind=="LV_Vine"){
      if(RunSession&&RunSession->CanGround())
@@ -984,6 +982,11 @@ void ALavkaEye::Trigger(AActor* Target){
   CancelPointer();Reach.Reset();BackHeld=false;
   Poster.SetResourceObject(Art);LongPoster=Scroll;PosterOffset=0;
   VTPlay(this,EVTSound::PaperUnroll);
+  return;
+ }
+ if(S.Kind=="LV_Journal"){
+  auto* PC=Cast<AVTWorkshopController>(GetController());
+  if(PC&&PC->RootWidget&&RunSession)PC->RootWidget->Journal.OpenBook(*PC,*this,*RunSession);
   return;
  }
  if(S.Kind=="LV_Inspect"){Inspect(Cast<AStaticMeshActor>(Target));return;}
@@ -1080,7 +1083,6 @@ void ALavkaEye::ProcessControls(APlayerController* PC,float Dt){
  DoorHover=EDoor::None;
  FWorkshopInput Input(PC);
  if(Poster.GetResourceObject()){PosterTick(PC,Dt);return;}
- if(Input.Press(EKeys::R)){ResetItems();return;}
  if(IsInspecting()){InspectTick(PC,Dt);return;}
  if(Input.Press(EKeys::C))ToggleCrouch();
  if(PC->IsInputKeyDown(EKeys::SpaceBar))UpdateReach(PC);
@@ -1142,7 +1144,7 @@ void FWorkshopPaint::DrawInspect(ALavkaEye* Eye){
  const auto Geo=Geometry.ToPaintGeometry(FVector2f(L.W,L.H),FSlateLayoutTransform(Scale,FVector2f(L.Left,L.Top)*Scale));
  FSlateDrawElement::MakeBox(*List,++Layer,Geo,&Eye->DialogueBack.Brush(Hover,false));
  Hint(Eye->InspectTitle,SizeX*.5f,48*L.S,1);
- Hint(SizeX<1170?TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать"):TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать   ·   Колесо — масштаб   ·   ПКМ — вернуть"),
+ Hint(SizeX<1170?TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать   ·   R — положить"):TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать   ·   Колесо — масштаб   ·   R — положить"),
       SizeX*.56f,L.Top+L.H*.5f,1);
 }
 
@@ -1235,7 +1237,6 @@ void FWorkshopPaint::DrawReception(ALavkaEye* Eye){
  if(Eye->InDialogue()){
   const auto* Session=Eye->AthanorSession();
   const auto& Visit=*(Session?Session->CurrentDialogue():Eye->Visits().Current());
-  FSlateDrawElement::MakeBox(*List,++Layer,Geometry.ToPaintGeometry(FVector2f(600*S,720*S),FSlateLayoutTransform(Scale,FVector2f((SizeX*.5f-300*S)*Scale,24*S*Scale))),&Eye->VisitorBrush,ESlateDrawEffect::None,FLinearColor::White);
   const auto B=L.Back;
   FSlateDrawElement::MakeBox(*List,++Layer,Geometry.ToPaintGeometry(B.GetSize(),FSlateLayoutTransform(Scale,B.Min*Scale)),
    &Eye->DialogueBack.Brush(Eye->BackHovered,Eye->Reply==FVTDialogueLayout::BackIndex),

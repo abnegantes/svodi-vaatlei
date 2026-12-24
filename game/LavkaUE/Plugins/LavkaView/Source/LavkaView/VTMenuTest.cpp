@@ -40,6 +40,10 @@ static bool VTCheckEndingFlow(AVTWorkshopController& PC){
   Root->ShowEnding(Ending);
   const auto* Normal=Root->ContinueArt.Brush(false,false).GetResourceObject();
   const auto* Hover=Root->ContinueArt.Brush(true,false).GetResourceObject();
+  for(bool Highlight:{false,true}){
+   const auto* Art=Root->FinishArt.Brush(Highlight,false).GetResourceObject();
+   if(GetNameSafe(Art)!=(Highlight?TEXT("T_VT_FinishDemo_Copper_RU_Hovered"):TEXT("T_VT_FinishDemo_Copper_RU_Normal")))return false;
+  }
   if(Root->ActiveEnding!=Ending||GetNameSafe(Root->EndingArt.GetResourceObject())!=FString(TEXT("T_VT_Ending_"))+C.Key||
      !Root->EndingInk.GetResourceObject()||!Root->EndingVignette.GetResourceObject()||
      !Normal||!Hover||Normal==Hover)return false;
