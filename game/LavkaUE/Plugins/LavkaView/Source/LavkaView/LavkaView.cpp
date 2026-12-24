@@ -169,8 +169,6 @@ void AVTWorkshopController::BeginPlay(){
   {TEXT("IA_VT_Interact"),EKeys::LeftMouseButton},
   {TEXT("IA_VT_Back"),EKeys::Escape},
   {TEXT("IA_VT_OpenBook"),EKeys::N},
-  // Keep the existing mapped asset. R only puts down the inspected prop.
-  {TEXT("IA_VT_ResetItems"),EKeys::R},
   {TEXT("IA_VT_ToggleLowView"),EKeys::C},
   {TEXT("IA_VT_CloseInspection"),EKeys::RightMouseButton},
   {TEXT("IA_VT_Return"),EKeys::BackSpace},
@@ -209,6 +207,7 @@ void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
   if(auto* Sub=ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
    Sub->RemoveMappingContext(InputMapping);
  if(RootWidget){
+  RootWidget->CloseGuide();
   RootWidget->CloseOpening();
   RootWidget->CloseEnding();
   RootWidget->CloseVision();
@@ -221,6 +220,7 @@ void AVTWorkshopController::ReturnToTitle(){
  if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  Down.Reset();Starts.Reset();Ends.Reset();
  if(!RootWidget||RootWidget->MainMenu)return;
+ RootWidget->CloseGuide();
  RootWidget->CloseEnding();
  bUiBlocksWorldInput=RootWidget->InitializeRoot(MainMenuClass);
  if(auto* Menu=RootWidget->MainMenu.Get()){
@@ -288,6 +288,9 @@ void AVTWorkshopController::PlayerTick(float Dt){
   return;
  }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
+  if(RootWidget&&RootWidget->TickGuide(*this,*Eye)){
+   Down.Reset();Starts.Reset();Ends.Reset();return;
+  }
   if(Eye->AskingVine()){
    Eye->UpdateVine(this);
    Starts.Reset();Ends.Reset();return;
@@ -446,7 +449,11 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
    }
   }
  }
- if(Eye->InTreatment()&&!Eye->TablePan.Busy())PaintTreatmentHelp(G,List,Painter.Layer,*Eye);
+ if(GuideOpen)return PaintGuide(G,List,Painter.Layer);
+ if(Eye->InTreatment()&&!Eye->TablePan.Busy()){
+  PaintTreatmentHelp(G,List,Painter.Layer,*Eye);
+  if(Eye->TreatmentHelp.Open)return Painter.Layer;
+ }
  if(auto* Controller=Cast<AVTWorkshopController>(Owner))
   if(auto* Session=Controller->GetRunSession()){
    Layer=PaintJournal(G,List,Painter.Layer,*Session);
@@ -522,9 +529,8 @@ void ALavkaEye::Inspect(AStaticMeshActor* Item){
  const float Tilt=Extent.Z<Extent.GetMax()*.42 ? 58.f:18.f;
  ModelRot=FRotator(Tilt,0,0).Quaternion()*FRotator(0,Item->ActorHasTag("LV_Reverse")?180:0,0).Quaternion()*Source->GetComponentQuat();
  InspectTitle=DisplayName(Item);
- Display=C;Zoom=1;Reveal=0;Moving=Returning=false;
+ Display=C;Zoom=1;Reveal=0;Returning=false;
  CancelPointer();
- Offset=FVector2D::ZeroVector;
  HeldSource=Source;
  SourceWasHidden=Source->bHiddenInGame;
  Source->SetHiddenInGame(true);
@@ -553,12 +559,8 @@ void ALavkaEye::PlaceModel(){
  const float HalfH=Depth*FMath::Tan(.5f*FMath::DegreesToRadians(Lens(Aspect)));
  const float HalfW=HalfH*Aspect;
  const float Radius=FMath::Min(HalfW,HalfH)*.54f*Zoom;
- const double MaxX=FMath::Max(0.f,HalfW*.96f-Radius);
- const double MaxY=FMath::Max(0.f,HalfH*.82f-Radius);
- Offset.X=FMath::Clamp(Offset.X,-MaxX/HalfW,MaxX/HalfW);
- Offset.Y=FMath::Clamp(Offset.Y,-MaxY/HalfH,MaxY/HalfH);
  const FQuat View=Look.Quaternion();
- const FVector End=GetActorLocation()+View.RotateVector(FVector(Depth,Offset.X*HalfW,-Offset.Y*HalfH));
+ const FVector End=GetActorLocation()+View.RotateVector(FVector(Depth,0,0));
  const FTransform Start=Source->GetComponentTransform();
  const float T=FMath::SmoothStep(0.f,1.f,Reveal);
  const FQuat Rotation=FQuat::Slerp(Start.GetRotation(),View*ModelRot,T);
@@ -575,7 +577,7 @@ void ALavkaEye::ReturnItem(){
  if(Poster.GetResourceObject()){CloseInspection();return;}
  if(!Display||Returning)return;
  Returning=true;
- Moving=RotateHeld=BackHeld=false;
+ RotateHeld=BackHeld=false;
 }
 void ALavkaEye::CloseInspection(){
  if(Poster.GetResourceObject())VTPlay(this,EVTSound::PaperRoll);
@@ -587,7 +589,7 @@ void ALavkaEye::CloseInspection(){
  if(InspectLight){InspectLight->DestroyComponent();InspectLight=nullptr;}
  if(Display){Display->DestroyComponent();Display=nullptr;}
  InspectTitle.Reset();Prompt.Reset();
- Moving=Returning=Pending=Drag=RotateHeld=BackHeld=false;
+ Returning=Pending=Drag=RotateHeld=BackHeld=false;
  PressTarget.Reset();
 }
 void ALavkaEye::Spin(float Dx,float Dy){
@@ -602,12 +604,7 @@ void ALavkaEye::InspectPointer(FVector2D P,bool Press,bool Release){
  const bool Back=FInspectLayout(X,Y).Back(P);
  if(Press){
   BackHeld=Back;
-  Moving=!Back&&(PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift));
-  RotateHeld=!Back&&!Moving;Previous=P;
- }
- if(Moving&&X>0&&Y>0){
-  Offset+=FVector2D((P.X-Previous.X)*2/X,(P.Y-Previous.Y)*2/Y);
-  PlaceModel();
+  RotateHeld=!Back;Previous=P;
  }
  if(RotateHeld&&Y>0){
   const FVector2D D=(P-Previous)*(4.7/Y);
@@ -615,7 +612,7 @@ void ALavkaEye::InspectPointer(FVector2D P,bool Press,bool Release){
  }
  if(Release){
   const bool Exit=BackHeld&&Back;
-  Moving=BackHeld=RotateHeld=false;
+  BackHeld=RotateHeld=false;
   if(Exit)ReturnItem();
  }
  Previous=P;
@@ -645,7 +642,7 @@ void ALavkaEye::PosterTick(APlayerController* PC,float Dt){
 
 void ALavkaEye::InspectTick(APlayerController* PC,float Dt){
  FWorkshopInput Input(PC);
- if(Input.Press(EKeys::R)||PC->WasInputKeyJustPressed(EKeys::R)||Input.Press(EKeys::Escape)||Input.Press(EKeys::BackSpace)){
+ if(Input.Press(EKeys::RightMouseButton)||PC->WasInputKeyJustPressed(EKeys::RightMouseButton)||Input.Press(EKeys::Escape)||Input.Press(EKeys::BackSpace)){
   ReturnItem();
  }
  if(Returning)return;
@@ -659,9 +656,9 @@ void ALavkaEye::InspectTick(APlayerController* PC,float Dt){
  FVector2D P;
  if(PC->GetMousePosition(P.X,P.Y)){
   bool Release=Input.Release(EKeys::LeftMouseButton);
-  if(!Release&&!Input.Held(EKeys::LeftMouseButton))Moving=RotateHeld=BackHeld=false;
+  if(!Release&&!Input.Held(EKeys::LeftMouseButton))RotateHeld=BackHeld=false;
   InspectPointer(P,Input.Press(EKeys::LeftMouseButton),Release);
- }else Moving=RotateHeld=BackHeld=false;
+ }else RotateHeld=BackHeld=false;
 }
 void ALavkaEye::EndPlay(const EEndPlayReason::Type Reason){
  if(auto* Source=HeldSource.Get())Source->SetHiddenInGame(SourceWasHidden);
@@ -904,11 +901,7 @@ void ALavkaEye::PointerSample(FVector2D P,bool Pressed,bool Released){
   if(Target&&DoorDown==EDoor::None&&Target->ActorHasTag("LV_Inspect")){
    Inspect(Cast<AStaticMeshActor>(Target));
    if(Display){
-    Moving=true;Previous=P;
-    if(auto* PC=Cast<APlayerController>(GetController())){
-     int W=0,H=0;PC->GetViewportSize(W,H);
-     if(W>0&&H>0)Offset=FVector2D(2*P.X/W-1,2*P.Y/H-1);
-    }
+    RotateHeld=true;Previous=P;
     InspectPointer(P,false,Released);return;
    }
   }
@@ -1144,7 +1137,7 @@ void FWorkshopPaint::DrawInspect(ALavkaEye* Eye){
  const auto Geo=Geometry.ToPaintGeometry(FVector2f(L.W,L.H),FSlateLayoutTransform(Scale,FVector2f(L.Left,L.Top)*Scale));
  FSlateDrawElement::MakeBox(*List,++Layer,Geo,&Eye->DialogueBack.Brush(Hover,false));
  Hint(Eye->InspectTitle,SizeX*.5f,48*L.S,1);
- Hint(SizeX<1170?TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать   ·   R — положить"):TEXT("ЛКМ — вращать   ·   Shift + ЛКМ — двигать   ·   Колесо — масштаб   ·   R — положить"),
+ Hint(SizeX<1170?TEXT("ЛКМ — вращать   ·   ПКМ — положить"):TEXT("ЛКМ — вращать   ·   Колесо — масштаб   ·   ПКМ — положить"),
       SizeX*.56f,L.Top+L.H*.5f,1);
 }
 

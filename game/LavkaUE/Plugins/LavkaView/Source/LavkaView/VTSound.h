@@ -19,10 +19,16 @@ class UVTSound : public UWorldSubsystem {
  UPROPERTY(Transient) TObjectPtr<class USoundMix> DialogueMix;
  TWeakObjectPtr<UAudioComponent> Speech;
  bool bDialogue=false;
+ bool Enabled[3]={true,true,true};
+ float WindLevel=0.f;
+ EVTMusic CurrentTheme=EVTMusic::Title;
  UAudioComponent* Start(EVTSound Cue,float Pitch=1.f,float Gain=1.f);
 public:
  virtual void Initialize(FSubsystemCollectionBase& Collection)override;
  virtual void Deinitialize()override;
+ enum Channel { Voices, Score, Ambience };
+ bool IsOn(Channel Id)const{return Enabled[Id];}
+ void Toggle(Channel Id);
  void SetMusic(EVTMusic Theme);
  void SetWind(float Level);
  void Cue(EVTSound Id,float Pitch=1.f,float Gain=1.f);

@@ -1,5 +1,7 @@
 #include "VTMainMenu.h"
 #include "VTSound.h"
+#include "Fonts/CompositeFont.h"
+#include "Fonts/FontMeasure.h"
 #include "VTMenuFrames.h"
 #include "Framework/Application/SlateApplication.h"
 #include "LavkaView.h"
@@ -42,11 +44,16 @@ struct FOpeningFrame {
   const FVector2f Delta=(Local-Offset)/Scale-ContinueCenters[Page-1];
   return FMath::Abs(Delta.X)<168 && FMath::Abs(Delta.Y)<45;
  }
- int32 Hit(const FGeometry& G,const FPointerEvent& E,bool About)const{
-  return Hit(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition())),About);
+ int32 Hit(const FGeometry& G,const FPointerEvent& E,bool About,bool Settings)const{
+  return Hit(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition())),About,Settings);
  }
- int32 Hit(FVector2f Local,bool About)const{
+ int32 Hit(FVector2f Local,bool About,bool Settings)const{
   const FVector2f Pt=(Local-Offset)/Scale;
+  if(Settings){
+   for(int I=0;I<4;++I)
+    if(FMath::Abs(Pt.X-500)<(I==3?179:325)&&FMath::Abs(Pt.Y-(515+119*I))<47)return I;
+   return INDEX_NONE;
+  }
   if(About){
    if(FVTBackButton::Hit(Pt,BackBounds))return BackIndex;
    if(Pt.Y>=208&&Pt.Y<285)
@@ -56,6 +63,7 @@ struct FOpeningFrame {
   if(FMath::Abs(Pt.X-500)>179)return INDEX_NONE;
   if(FMath::Abs(Pt.Y-534)<45)return 0;
   if(FMath::Abs(Pt.Y-660)<45)return 1;
+  if(FMath::Abs(Pt.Y-786)<45)return 2;
   return INDEX_NONE;
  }
 };
@@ -64,6 +72,15 @@ bool UVTMainMenu::InitializeOpening(){
  if(!InkMaterial||Illustrations.Num()!=PageCount||Captions.Num()!=PageCount||Choices.Num()!=2)return false;
  for(int32 i=0;i<PageCount;i++)if(!Illustrations[i]||!Captions[i])return false;
  if(!Choices[0]||!Choices[1])return false;
+ // Both copper plates and the title must be ready before drawing live text.
+ if(FApp::CanEverRender()){
+  for(UTexture2D* Art:Choices){
+#if WITH_EDITOR
+   Art->BlockOnAnyAsyncBuild();
+#endif
+   Art->WaitForPendingInitOrStreaming();
+  }
+ }
 
  for(int i=0;i<PageCount;i++){
   auto* Slide=UMaterialInstanceDynamic::Create(InkMaterial,this);
@@ -157,9 +174,9 @@ void UVTMainMenu::Shutdown(){
  BackButton.Reset();
 }
 void UVTMainMenu::Select(int32 Index){
- if(!Choices.IsValidIndex(Index))return;
+ if(Index<0||Index>2)return;
  Selection=Index;
- Labels.SetResourceObject(Choices[Index]);
+ Labels.SetResourceObject(Choices[Index==2?0:Index]);
 }
 bool UVTMainMenu::LoadAbout(){
  if(AboutArt.Num())return true;
@@ -181,6 +198,9 @@ bool UVTMainMenu::LoadAbout(){
 }
 void UVTMainMenu::ConfirmChoice(int32 Index){
  if(Page||bAboutOpen||TransitionStart>=0)return;
+ if(Index==2){
+  VTPlay(this,EVTSound::Click);SettingsOpen=true;SettingIndex=0;return;
+ }
  if(Index==0){VTPlay(this,EVTSound::Click);OnNewGameRequested.Broadcast();return;}
  if(Index!=1||!LoadAbout())return;
  Select(1);
@@ -217,14 +237,38 @@ void UVTMainMenu::SelectAboutTab(int32 Index){
  TabChanged=FPlatformTime::Seconds();
  UE_LOG(LogTemp,Display,TEXT("VT About: tab %d"),Index+1);
 }
+void UVTMainMenu::StepChoice(bool Up){
+ if(SettingsOpen)SettingIndex=(SettingIndex+(Up?3:1))%4;
+ else Select((Selection+(Up?2:1))%3);
+}
+void UVTMainMenu::LeaveSettings(){
+ SettingsOpen=false;Select(2);VTPlay(this,EVTSound::Click);
+}
+void UVTMainMenu::SettingsKey(FKey Key){
+ if(Key==EKeys::BackSpace||Key==EKeys::Escape)LeaveSettings();
+ else if(Key==EKeys::Up||Key==EKeys::W)StepChoice(true);
+ else if(Key==EKeys::Down||Key==EKeys::S)StepChoice(false);
+ else if(Key==EKeys::Enter||Key==EKeys::SpaceBar)Activate(SettingIndex);
+}
 void UVTMainMenu::UpdateHover(int32 Index){
+ if(SettingsOpen){if(Index>=0&&Index<4)SettingIndex=Index;return;}
  if(!bAboutOpen){Select(Index);return;}
  bBackFocused=false;
  Hovered=Index;
 }
 void UVTMainMenu::Activate(int32 Index){
  if(Page||TransitionStart>=0||Index==INDEX_NONE)return;
+ if(LastActivation==GFrameCounter)return;
+ LastActivation=GFrameCounter;
  UpdateHover(Index);
+ if(SettingsOpen){
+  if(Index==3)LeaveSettings();
+  else if(Index>=0&&Index<3){
+   if(auto* Audio=VTSound(this))Audio->Toggle(static_cast<UVTSound::Channel>(Index));
+   VTPlay(this,EVTSound::Click);
+  }
+  return;
+ }
  if(!bAboutOpen)ConfirmChoice(Index);
  else if(Index==BackIndex)BackToMenu();
  else SelectAboutTab(Index);
@@ -240,7 +284,7 @@ void UVTMainMenu::PollPointer(APlayerController* PC){
  bool Press=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Controller&&Controller->Pressed(EKeys::LeftMouseButton));
  if(Pt==PreviousPointer&&!Press)return;
  PreviousPointer=Pt;
- const int32 Index=FOpeningFrame(FVector2f(W,H)).Hit(Pt,bAboutOpen);
+ const int32 Index=FOpeningFrame(FVector2f(W,H)).Hit(Pt,bAboutOpen,SettingsOpen);
  UpdateHover(Index);
  if(Press)Activate(Index);
 }
@@ -288,16 +332,17 @@ bool UVTMainMenu::ContinueIntro(){
 FReply UVTMainMenu::NativeOnKeyDown(const FGeometry& G,const FKeyEvent& E){
  const FKey Key=E.GetKey();
  if(TransitionStart>=0)return FReply::Handled();
+ if(SettingsOpen){if(!E.IsRepeat())SettingsKey(Key);return FReply::Handled();}
  if(bAboutOpen){
   if(!E.IsRepeat())HandleAboutKey(Key);
   return FReply::Handled();
  }
  if(Key==EKeys::Up||Key==EKeys::Down||Key==EKeys::W||Key==EKeys::S){
-  if(!Page&&!E.IsRepeat())Select(1-Selection);
+  if(!Page&&!E.IsRepeat())StepChoice(Key==EKeys::Up||Key==EKeys::W);
   return FReply::Handled();
  }
  if(Key==EKeys::Enter||Key==EKeys::SpaceBar){
-  if(!E.IsRepeat()){if(Page)ContinueIntro();else ConfirmChoice(Selection);}
+  if(!E.IsRepeat()){if(Page)ContinueIntro();else Activate(Selection);}
   return FReply::Handled();
  }
  return Super::NativeOnKeyDown(G,E);
@@ -306,7 +351,7 @@ FReply UVTMainMenu::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E)
  if(Page){
   const FVector2f Local(G.AbsoluteToLocal(E.GetScreenSpacePosition()));
   if(!E.GetCursorDelta().IsNearlyZero())ContinuePointerHit=FOpeningFrame(G).OnContinue(Local,Page);
- }else if(TransitionStart<0&&!E.GetCursorDelta().IsNearlyZero())UpdateHover(FOpeningFrame(G).Hit(G,E,bAboutOpen));
+ }else if(TransitionStart<0&&!E.GetCursorDelta().IsNearlyZero())UpdateHover(FOpeningFrame(G).Hit(G,E,bAboutOpen,SettingsOpen));
  return FReply::Handled();
 }
 void UVTMainMenu::NativeOnMouseLeave(const FPointerEvent& E){
@@ -318,7 +363,7 @@ FReply UVTMainMenu::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEve
  if(Page&&E.GetEffectingButton()==EKeys::LeftMouseButton){
   if(FOpeningFrame(G).OnContinue(FVector2f(G.AbsoluteToLocal(E.GetScreenSpacePosition())),Page))ContinueIntro();
  }else if(!Page&&TransitionStart<0&&E.GetEffectingButton()==EKeys::LeftMouseButton){
-  const int32 Index=FOpeningFrame(G).Hit(G,E,bAboutOpen);
+  const int32 Index=FOpeningFrame(G).Hit(G,E,bAboutOpen,SettingsOpen);
   Activate(Index);
  }
  return FReply::Handled();
@@ -395,8 +440,13 @@ bool UVTMainMenu::Advance(){
   UpdateVideo(Now);
   if(auto* PC=GetOwningPlayer()){
    auto Press=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
-   if(Press(EKeys::Up)||Press(EKeys::Down)||Press(EKeys::W)||Press(EKeys::S))Select(1-Selection);
-   if(Press(EKeys::Enter)||Press(EKeys::SpaceBar))ConfirmChoice(Selection);
+   if(SettingsOpen){
+    for(const FKey& Key:{EKeys::Up,EKeys::Down,EKeys::W,EKeys::S,EKeys::Enter,EKeys::SpaceBar,EKeys::BackSpace})
+     if(Press(Key))SettingsKey(Key);
+    return false;
+   }
+   if(Press(EKeys::Up)||Press(EKeys::Down)||Press(EKeys::W)||Press(EKeys::S))StepChoice(Press(EKeys::Up)||Press(EKeys::W));
+   if(Press(EKeys::Enter)||Press(EKeys::SpaceBar))Activate(Selection);
   }
   return false;
  }
@@ -466,7 +516,43 @@ int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const F
  }else{
   if(Page||VideoBlend<1.f)Box(Screen,0,0,1920,1080);
   if(!Page&&VideoBlend>0)Box(Video,0,0,1920,1080,VideoBlend);
-  if(!Page)Box(Labels,100,180,800,560);
+  if(!Page){
+   // Sample only the edges and plain enamel from the original two button states.
+   auto Slice=[&](int Art,float U,float V,float Width,float Height,float X,float Y,float DestWidth){
+    FSlateBrush Part=Labels;Part.SetResourceObject(Choices[Art]);
+    Part.SetUVRegion(FBox2f({U/800,V/560},{(U+Width)/800,(V+Height)/560}));
+    Box(Part,X,Y,DestWidth,Height);
+   };
+   static const auto Font=MakeShared<FCompositeFont>(NAME_None,FPaths::ProjectContentDir()/TEXT("VT/UI/Fonts/FF_VT_CormorantGaramond_SemiBold.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+   auto Button=[&](float Y,float Width,const FString& Title,bool Hot){
+    const int Art=Hot?0:1;
+    const float X=500-Width*.5f;
+    Slice(Art,190,280,119,145,X-31,Y-74,119);
+    Slice(Art,309,280,4,145,X+88,Y-74,Width-176);
+    Slice(Art,491,280,119,145,X+Width-88,Y-74,119);
+    const FSlateFontInfo Face(Font,30);
+    const FVector2f Size(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Title,Face));
+    const auto Pos=Frame.Offset+(FVector2f(500,Y)-Size*.5f)*Frame.Scale;
+    FSlateDrawElement::MakeText(List,++Layer,G.ToPaintGeometry(Size,FSlateLayoutTransform(Frame.Scale,Pos)),Title,Face,ESlateDrawEffect::None,Hot?FLinearColor(1,.87f,.52f):FLinearColor(1,.59f,.27f));
+   };
+   if(SettingsOpen){
+    Slice(0,0,0,800,258,100,180,800);
+    const TCHAR* Names[]={TEXT("Озвучка персонажей"),TEXT("Фоновая музыка"),TEXT("Фоновые звуки")};
+    const auto* Audio=VTSound(this);
+    for(int I=0;I<3;++I){
+     const bool On=Audio&&Audio->IsOn(static_cast<UVTSound::Channel>(I));
+     Button(515+119*I,650,FString(Names[I])+(On?TEXT("   ·   Вкл"):TEXT("   ·   Выкл")),SettingIndex==I);
+    }
+    Button(872,358,TEXT("Назад"),SettingIndex==3);
+   }else{
+    if(Selection!=2)Box(Labels,100,180,800,560);
+    else{
+     Slice(1,0,0,800,417,100,180,800);
+     Slice(0,0,417,800,143,100,597,800);
+    }
+    Button(786,358,TEXT("Настройки"),Selection==2);
+   }
+  }
   else if(ContinueAlpha>0){
    const FVector2f Pos=ContinueCenters[Page-1]-ContinueSize*.5f;
    const auto ButtonGeo=G.ToPaintGeometry(ContinueSize,FSlateLayoutTransform(Frame.Scale,Frame.Offset+Pos*Frame.Scale));

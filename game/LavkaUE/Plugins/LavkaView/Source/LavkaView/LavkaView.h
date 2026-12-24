@@ -19,6 +19,16 @@ class UVTWorkshopRoot : public UUserWidget {
 public:
  UPROPERTY(Transient) FSlateBrush HintArt;
  FVTJournal Journal;
+ bool GuideOpen=false,GuideSeen=false,GuideHot=false,GuideReady=false;
+ double GuideStart=0;
+ UPROPERTY(Transient) FSlateBrush GuideImage;
+ UPROPERTY(Transient) TObjectPtr<class UMediaPlayer> GuidePlayer;
+#if PLATFORM_MAC
+ TSharedPtr<struct FVTMenuFrames> GuideDecoder;
+#endif
+ bool TickGuide(class AVTWorkshopController& PC,class ALavkaEye& Eye);
+ void CloseGuide();
+ int32 PaintGuide(const FGeometry& G,FSlateWindowElementList& List,int32 Layer)const;
  UPROPERTY(Transient) TMap<FName,FSlateBrush> JournalArt;
  void LoadJournal();
  int32 PaintJournal(const FGeometry& G,FSlateWindowElementList& List,int32 Layer,UVTRunSession& Session)const;
@@ -189,6 +199,7 @@ public:
  const UVTRunSession* AthanorSession()const{return RunSession.Get();}
  void AthanorTick(AVTWorkshopController* PC,float Dt);
  FVTInspectionSelection Inspection;
+ bool TreatmentRulesSeen=false;
  FVTTreatmentHelp TreatmentHelp;
  float FeedbackPulse=0.f;
  FVTTablePan TablePan;
@@ -307,8 +318,7 @@ private:
  void InspectTick(APlayerController* PC,float Dt);
  UPROPERTY(Transient) TObjectPtr<class UPointLightComponent> InspectLight;
  TWeakObjectPtr<UStaticMeshComponent> HeldSource;
- bool SourceWasHidden=false,Moving=false,Returning=false;
- FVector2D Offset=FVector2D::ZeroVector;
+ bool SourceWasHidden=false,Returning=false;
  FQuat ModelRot=FQuat::Identity;
  FVector ModelPivot=FVector::ZeroVector,ModelScale=FVector::OneVector;
  UFUNCTION(BlueprintCallable,Category="Lavka") void ToggleCrouch();

@@ -1,5 +1,6 @@
 #include "VTSound.h"
 #include "Misc/PackageName.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
@@ -10,6 +11,8 @@
 #include "Sound/SoundMix.h"
 
 namespace {
+const TCHAR* const AudioKeys[]={TEXT("Voices"),TEXT("Music"),TEXT("Ambience")};
+constexpr auto AudioSection=TEXT("Lavka.Audio");
 struct FVTClip {const TCHAR* Name;float Gain;};
 constexpr FVTClip Clips[]={
  {TEXT("06_Click"),.48f},{TEXT("07_Page"),.65f},
@@ -36,6 +39,7 @@ void FadeAndRetire(UWorld* World,UAudioComponent* Voice,float Seconds){
 void UVTSound::Initialize(FSubsystemCollectionBase& Collection){
  Super::Initialize(Collection);
  if(!GetWorld()->IsGameWorld()||GetWorld()->GetNetMode()==NM_DedicatedServer)return;
+ for(int I=0;I<3;++I)GConfig->GetBool(AudioSection,AudioKeys[I],Enabled[I],GGameUserSettingsIni);
  for(const auto& Clip:Clips){
   const FString Path=FString::Printf(TEXT("/Game/VT/Audio/SFX/SW_VT_%s.SW_VT_%s"),Clip.Name,Clip.Name);
   auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
@@ -58,11 +62,20 @@ USoundWave* VoiceWave(const FString& Name){
  return LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/VT/Audio/VO/%s.%s"),*Name,*Name));
 }
 }
+void UVTSound::Toggle(Channel Id){
+ Enabled[Id]=!Enabled[Id];
+ GConfig->SetBool(AudioSection,AudioKeys[Id],Enabled[Id],GGameUserSettingsIni);
+ GConfig->Flush(false,GGameUserSettingsIni);
+ if(Id==Voices&&!Enabled[Id])SetDialogue(false);
+ if(Id==Score)SetMusic(CurrentTheme);
+ if(Id==Ambience)SetWind(WindLevel);
+}
 void UVTSound::StopSpeech(){
  if(auto* Playing=Speech.Get())Playing->Stop();
  Speech.Reset();
 }
 void UVTSound::SetDialogue(bool Active){
+ Active=Active&&Enabled[Voices];
  if(!Active)StopSpeech();
  if(bDialogue==Active)return;
  if(Active){
@@ -85,6 +98,7 @@ void UVTSound::SetDialogue(bool Active){
 }
 void UVTSound::Speak(const UVTRunSession& Session,int32 Action){
  StopSpeech();
+ if(!Enabled[Voices])return;
  const auto* Visit=Session.CurrentDialogue();
  if(!Visit||Session.Visits().Phase!=FVTVisitQueue::EPhase::Talking)return;
  SetDialogue(true);
@@ -110,10 +124,13 @@ UAudioComponent* UVTSound::Start(EVTSound Id,float Pitch,float Gain){
 }
 void UVTSound::SetMusic(EVTMusic Theme){
  // Reception, treatment and the athanor share the same music-only ambience.
+ CurrentTheme=Theme;
  if(Theme==EVTMusic::Workshop){
+  WindLevel=0;
   if(Wind.IsValid())Wind->Stop();
   Wind.Reset();
  }
+ if(!Enabled[Score]){if(Music.IsValid())Music->Stop();Music.Reset();return;}
  const TCHAR* Names[]={TEXT("ThePyre"),TEXT("Ambiment"),TEXT("Ossuary1")};
  const FString Name=FString(TEXT("SW_VT_"))+Names[int32(Theme)];
  if(Music.IsValid()&&Music->IsPlaying()&&Music->Sound&&Music->Sound->GetName()==Name)return;
@@ -133,6 +150,8 @@ void UVTSound::SetMusic(EVTMusic Theme){
  }
 }
 void UVTSound::SetWind(float Level){
+ WindLevel=Level;
+ if(!Enabled[Ambience]||Level<=0){if(Wind.IsValid())Wind->Stop();Wind.Reset();return;}
  const int32 I=int32(EVTSound::Wind);
  if(!Waves.IsValidIndex(I)||!Waves[I])return;
  if(!Wind.IsValid()){

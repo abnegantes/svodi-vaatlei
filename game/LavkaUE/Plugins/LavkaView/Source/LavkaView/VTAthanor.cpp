@@ -1,5 +1,6 @@
 #include "LavkaView.h"
 #include "VTSound.h"
+#include "VTMainMenu.h"
 #include "VTVisitFixture.h"
 #include "VTAthanorEffects.h"
 #include "VTTreatmentDecor.h"
@@ -100,6 +101,10 @@ void ALavkaEye::OpenPatientTreatment(){
   if(PC->RootWidget)PC->RootWidget->PrepareAthanor(*RunSession);
  Placement={};
  TreatmentHelp={};
+ if(InTreatment()&&!TreatmentRulesSeen){
+  TreatmentHelp.Consume(FVTTreatmentHelp::Show);
+  TreatmentRulesSeen=true;
+ }
  FeedbackPulse=0.f;
  TablePan={};
  Motion={};
@@ -419,8 +424,20 @@ class FVTAthanorEscape final : public IInputProcessor {
 public:
  explicit FVTAthanorEscape(AVTWorkshopController* PC):Owner(PC){}
  virtual void Tick(float,FSlateApplication&,TSharedRef<ICursor>)override{}
+ virtual bool HandleMouseButtonDownEvent(FSlateApplication&,const FPointerEvent& Event)override{
+  if(!Owner.IsValid()||Event.GetEffectingButton()!=EKeys::RightMouseButton)return false;
+  auto* Eye=Cast<ALavkaEye>(Owner->GetPawn());
+  if(!Eye||!Eye->IsInspecting()||!Owner->RootWidget||Owner->RootWidget->Journal.Open)return false;
+  if(!Owner->RootWidget->GetCachedGeometry().IsUnderLocation(Event.GetScreenSpacePosition()))return false;
+  Eye->ReturnItem();
+  return true;
+ }
  virtual bool HandleKeyDownEvent(FSlateApplication&,const FKeyEvent& Event)override{
   if(Event.GetKey()!=EKeys::Escape||!Owner.IsValid())return false;
+  if(Owner->RootWidget&&Owner->RootWidget->GuideOpen){Owner->RootWidget->CloseGuide();return true;}
+  if(Owner->RootWidget&&Owner->RootWidget->MainMenu&&Owner->RootWidget->MainMenu->SettingsOpen){
+   Owner->RootWidget->MainMenu->LeaveSettings();return true;
+  }
   if(Owner->RootWidget&&Owner->RootWidget->Journal.Open){
    if(!Event.IsRepeat())Owner->RootWidget->Journal.Back();
    return true;
@@ -1003,6 +1020,8 @@ bool ALavkaEye::PreviewTreatment(UVTRunSession* Session){
  Knock();
  if(!Session->TryInviteVisitor())return false;
  ReplyAt(1);
+ if(!TreatmentHelp.Open||!TreatmentRulesSeen)return false;
+ NavigateTable(FVTTreatmentHelp::Close);
  if(!InTreatment()||TablePan.Busy()||Inspection.View.Rows.IsEmpty())return false;
  // Exercise the same press/release routing as a mouse, including coupon and flask handling.
  const int32 Probes=Session->GetFreeProbeCount();

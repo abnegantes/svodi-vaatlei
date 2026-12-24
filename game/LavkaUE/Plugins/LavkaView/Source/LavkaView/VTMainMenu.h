@@ -31,6 +31,12 @@ public:
  void StartIntro();
  bool Advance();
  void Shutdown();
+ bool SettingsOpen=false;
+ int32 SettingIndex=0;
+ void LeaveSettings();
+ void SettingsKey(FKey Key);
+ void StepChoice(bool Up);
+ uint64 LastActivation=MAX_uint64;
  virtual FReply NativeOnKeyDown(const FGeometry&,const FKeyEvent&) override;
  virtual FReply NativeOnMouseMove(const FGeometry&,const FPointerEvent&) override;
  virtual void NativeOnMouseLeave(const FPointerEvent&) override;

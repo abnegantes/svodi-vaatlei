@@ -47,6 +47,11 @@ void ALavkaEye::StopReception(){
 }
 
 void ALavkaEye::BeginReception(UVTRunSession* Session){
+ TreatmentRulesSeen=false;
+ if(auto* PC=Cast<AVTWorkshopController>(GetController());PC&&PC->RootWidget){
+  PC->RootWidget->CloseGuide();
+  PC->RootWidget->GuideSeen=false;
+ }
  RestoreRoomForNewRun();SelectView(0);
  RunSession=Session;
  bReception=true;
