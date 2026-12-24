@@ -214,3 +214,17 @@ clang++ -std=c++17 -IPlugins/LavkaView/Source/LavkaView Tests/VisitQueue.cpp Plu
 - В лечении параметры выбираются на гомункуле по меткам и подписям. Круг и фигура выровнены между панелями. Слева доступен зеркальный корешок дневника. В «Наблюдениях» используется общий крестик закрытия.
 - Дневник и Атанор используют одно условие `UVTRunSession::IsReagentUnlocked`. Сначала доступны Соль, Сера и Аурипигмент. Ртуть открывается после визита Ллойс в первый день или утром второго дня, если визит пропущен. Сурьма открывается после визита Ллойс на третий день. Открытие вещества и изучение его свойств учитываются отдельно.
 - Для четырёх финалов положение заголовка и кнопки задано отдельно под композицию иллюстрации. Для «Завершить демо» используются две текстуры `T_VT_FinishDemo_Copper_RU_Normal` и `T_VT_FinishDemo_Copper_RU_Hovered`. Скрипт `prepare_endings.py` импортирует их из PNG в `graphics-and-assets/ui/buttons`.
+
+## Демо для macOS
+
+Перед упаковкой подготовьте проект по инструкции первого запуска. Для сборки используйте Xcode и Unreal Engine 5.8.2 с поддержкой Mac. В каталоге проекта задайте переменную `E` с путём к каталогу `Engine` и выполните команду
+
+```bash
+bash "$E/Build/BatchFiles/RunUAT.sh" BuildCookRun \
+  -project="$PWD/LavkaUE.uproject" -platform=Mac -architecture=arm64 \
+  -clientconfig=Shipping -build -cook -map=/Game/VT/Maps/L_VT_Workshop \
+  -stage -pak -package -archive -archivedirectory="$HOME/Desktop/VaatleiBuild" \
+  -noP4 -unattended -editorrecompile
+```
+
+Иконка повторяет герб на нагруднике Томаша. Для Xcode используется `Build/Mac/Resources/Assets.xcassets/AppIcon.appiconset`. Вариант ICNS находится в `Build/Mac/Application.icns`. Проверьте запуск без редактора, анимацию меню, музыку и воспроизведение обучения при первом входе в Атанор. Для публичного распространения потребуется отдельная подпись Developer ID и нотариализация.
