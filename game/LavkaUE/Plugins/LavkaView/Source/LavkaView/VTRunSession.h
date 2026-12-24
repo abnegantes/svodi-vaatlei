@@ -62,8 +62,12 @@ public:
  UFUNCTION(BlueprintPure,Category="VT|Offerings") int32 GetTomorrowProbeCount()const{return Queue.Day<3?CountProbes(Queue.Day+1):0;}
  UFUNCTION(BlueprintPure,Category="VT|Athanor") int32 GetFreeProbeCount()const{return CountProbes(Queue.Day);}
  bool IsReagentUnlocked(EVTReagent R)const{
-  for(const auto& Row:VTReagentRows)if(Row.Reagent==R)
-   return Queue.Day>=Row.UnlockDay&&(R!=EVTReagent::Sb||VisitCompleted(TEXT("L3")));
+  for(const auto& Row:VTReagentRows)if(Row.Reagent==R){
+   const bool ByDay=Queue.Day>=Row.UnlockDay;
+   if(!Row.GrantVisit)return ByDay;
+   const bool ByVisit=VisitCompleted(FName(Row.GrantVisit));
+   return Row.RequireVisit?(ByDay&&ByVisit):(ByDay||ByVisit);
+  }
   return false;
  }
  bool IsOnRack(EVTReagent R)const{

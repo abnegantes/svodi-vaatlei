@@ -11,11 +11,16 @@ struct FVTVisit {
  const char* News="";
  const char* Farewell="";
  const char* CuredFarewell="";
+ // Voice files use the same ordinal as the displayed line.
+ int LineNumber(int Action,bool Cured)const{
+  if(Action==0)return 2;
+  if(Action==2)return 3;
+  if(Action==3)return Cured&&*CuredFarewell?5:4;
+  return 1;
+ }
  const char* LineFor(int Action,bool Cured)const{
-  if(Action==0)return Request;
-  if(Action==2)return News;
-  if(Action==3)return Cured&&*CuredFarewell?CuredFarewell:Farewell;
-  return Greeting;
+  const char* Lines[]={Greeting,Request,News,Farewell,CuredFarewell};
+  return Lines[LineNumber(Action,Cured)-1];
  }
 };
 struct FVTVisitQueue {

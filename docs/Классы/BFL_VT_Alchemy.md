@@ -58,7 +58,7 @@ tags:
 
 `DayIndex: Integer, Rows: Array<ST_VT_SubstanceRow> → Unlocked: Array<E_VT_Substance>` · Pure
 
-Выбирает из Rows вещества, у которых UnlockDay ≤ DayIndex, удаляет повторы и возвращает результат в каноническом порядке. Сессия дополнительно исключает Sb до завершения L3.
+Выбирает из Rows вещества, у которых UnlockDay ≤ DayIndex, удаляет повторы и возвращает результат в каноническом порядке. Сессия добавляет Hg после L1 даже в первый день и исключает Sb до завершения L3. В C++ итоговую доступность определяет UVTRunSession::IsReagentUnlocked.
 
 ### BFL_VT_Alchemy.PrepareMixture
 

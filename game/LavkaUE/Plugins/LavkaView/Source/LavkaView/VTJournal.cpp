@@ -13,6 +13,19 @@ constexpr FChapter Chapters[]={
 #include "VTJournalChapters.inl"
 };
 constexpr const TCHAR* Numerals[]={TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V"),TEXT("VI"),TEXT("VII"),TEXT("VIII"),TEXT("IX"),TEXT("X"),TEXT("XI"),TEXT("XII"),TEXT("XIII")};
+// The supplied 1024 x 1536 bookmark doubles as a UI atlas.
+struct FBookmarkLayout{
+ static constexpr float Y=16,Scale=.28f,Cut=250;
+ float X;
+ explicit FBookmarkLayout(int32 Slot):X(32+Slot*235){}
+ static bool Pager(FVector2f P){return P.X>=1440&&P.X<1580&&P.Y>=16&&P.Y<74;}
+ FVector2f Local(FVector2f P)const{return (P-FVector2f(X,Y))/Scale+FVector2f(120,60);}
+ bool Close(FVector2f P)const{return (P-FVector2f(806,188)).SizeSquared()<78.f*78.f;}
+ bool Inside(FVector2f P)const{
+  const float Bottom=882+.16f*FMath::Abs(P.X-512);
+  return P.X>=122&&P.X<=902&&P.Y>=60&&P.Y<Bottom;
+ }
+};
 constexpr int CloseBook=-1,PreviousPage=-2,NextPage=-3,BackToPage=-4,FindMix=-10;
 bool ContainsKey(const FString& Art,const FString& Key){
  return (TEXT("+")+Art+TEXT("+")).Contains(TEXT("+")+Key+TEXT("+"));
@@ -62,8 +75,71 @@ bool FVTJournal::CanOpen(const ALavkaEye& Eye)const{
  return !Eye.ChangingScene()&&!Eye.IsInspecting()&&!Eye.TablePan.Busy()&&!Eye.AthanorAnimating()
   &&!Eye.AthanorDrag.Armed()&&!Eye.FlaskInput.Active()&&!Eye.ConfirmingDiscard()&&!Eye.TreatmentHelp.Open;
 }
+void FVTJournal::Collect(const UVTRunSession& Session){
+ // Availability is independent of page reads and of temporarily empty rack slots.
+ const auto Parts=VTBuildBookView(Session);
+ for(const auto& Row:VTReagentRows){
+  if(Row.UnlockDay<=1||!Session.IsReagentUnlocked(Row.Reagent))continue;
+  const FString Entry=FString(TEXT("Reagent."))+Row.Key;
+  const FString Gift=Entry+TEXT(".Received");
+  if(Known.Contains(Gift))continue;
+  if(const auto* Part=Parts.FindByPredicate([&](const FVTBookPart& P){return Entry==P.Entry;})){
+   Known.Add(Gift);
+   Notes.Add({Entry,Part->Title,TEXT("В книге и арсенале")});
+  }
+ }
+ for(const auto& P:Parts){
+  const FString Id=P.Id;
+  if(Known.Contains(Id))continue;
+  Known.Add(Id);
+  if(Id.StartsWith(TEXT("Lesson."))||Id.EndsWith(TEXT(".GeneralInfo"))||Session.IsBookRead(Id))continue;
+  const FString Entry=P.Entry;
+  FString Title=P.Title,Detail;
+  if(Id.StartsWith(TEXT("Vision."))){
+   Title=TEXT("Видение · ")+Title.Left(Title.Find(TEXT(" · ")));
+   if(!Id.EndsWith(TEXT("_Image.Text")))Detail=FString(P.Title).RightChop(FString(P.Title).Find(TEXT(" · "))+3);
+  }else if(Id.StartsWith(TEXT("Word.")))Title=P.Label;
+  else if(Id.StartsWith(TEXT("Reagent.")))Detail=TEXT("Свойства изучены");
+  else if(Id.StartsWith(TEXT("Compound."))){
+   Title=TEXT("Новое сочетание");Detail=FString(P.Art).Replace(TEXT("+"),TEXT(" + "));
+  }else if(Id.StartsWith(TEXT("Visit."))){
+   if(Notes.ContainsByPredicate([&](const FNote& Note){return Note.Entry==Entry;}))continue;
+   Detail=TEXT("Запись о визите");
+  }
+  Notes.Add({Entry,Title,Detail});
+ }
+}
+void FVTJournal::ResolveNote(const UVTRunSession& Session,bool Read,int32 Index){
+ if(!Notes.IsValidIndex(Index))return;
+ if(Read){
+  Build(VTBuildBookView(Session));
+  const int32* Target=Jump.Find(Notes[Index].Entry);
+  if(!Target)return;
+  Page=*Target;Open=true;
+ }
+ Notes.RemoveAt(Index);ShowNote=!Open&&Notes.IsValidIndex(FirstNote);ReleaseGuard=true;OverSpine=false;
+}
 bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Session){
 #if WITH_EDITOR
+ if(PC.GetWorld()->GetMapName()==TEXT("Entry")&&FParse::Param(FCommandLine::Get(),TEXT("VTPreviewBookmark"))){
+  static int32 Step=0;
+  static const double Start=FPlatformTime::Seconds();
+  if(Step==0){
+   Notes={{TEXT("Vision.Day01_Image"),TEXT("Видение · День I"),TEXT("")},
+          {TEXT("Reagent.Hg"),TEXT("Ртуть"),TEXT("В книге и арсенале")}};
+   if(UpdateRow())VTPlay(&PC,EVTSound::Finding);
+   Step=1;
+  }
+  const double T=FPlatformTime::Seconds()-Start;
+  if(Step==1&&T>6){
+   FScreenshotRequest::RequestScreenshot(TEXT("VTLeather.png"),true,false);Step++;
+  }else if(Step==2&&T>6.5){ResolveNote(Session,false);ShowNote=true;Step++;}
+  else if(Step==3&&T>7.5){FScreenshotRequest::RequestScreenshot(TEXT("VTHg.png"),true,false);Step++;}
+  else if(Step==4&&T>8){ResolveNote(Session,true);Step++;}
+  else if(Step==5&&T>9){FScreenshotRequest::RequestScreenshot(TEXT("VTHgBook.png"),true,false);Step++;}
+  else if(Step==6&&T>9.6){Back();Step++;UE_LOG(LogTemp,Display,TEXT("VT_BOOKMARK_RETURN_OK"));}
+  return true;
+ }
  if(PC.GetWorld()->GetMapName()==TEXT("Entry")&&FParse::Param(FCommandLine::Get(),TEXT("VTPreviewBook"))){
   static int Frame=-24;
   if(Frame<0){++Frame;return true;}
@@ -100,31 +176,27 @@ bool FVTJournal::Tick(AVTWorkshopController& PC,ALavkaEye& Eye,UVTRunSession& Se
  ShowNote=false;
  if(!Open){
   const double Now=FPlatformTime::Seconds();
-  if(Now>=CheckAt){
-   CheckAt=Now+.25;
-   for(const auto& P:VTBuildBookView(Session)){
-    FString Id=P.Id;
-    if(Known.Contains(Id))continue;
-    Known.Add(Id);
-    if(Id.StartsWith(TEXT("Lesson."))||Id.EndsWith(TEXT(".GeneralInfo"))||Session.IsBookRead(Id))continue;
-    if(!Notes.ContainsByPredicate([&](const FNote& Note){return Note.Entry==P.Entry;}))
-     Notes.Add({P.Entry,P.Title,Id});
+  if(Now>=CheckAt){CheckAt=Now+.15;Collect(Session);}
+  if(UpdateRow())VTPlay(&PC,EVTSound::Finding);
+  if(Click&&CanOpen(Eye)){
+   if(Notes.Num()>Capacity&&FBookmarkLayout::Pager(Mouse)){
+    FirstNote+=Capacity;
+    if(!Notes.IsValidIndex(FirstNote))FirstNote=0;
+    Eye.CancelPointer();ReleaseGuard=true;
+    if(UpdateRow())VTPlay(&PC,EVTSound::Finding);
+    else VTPlay(&PC,EVTSound::Click);
+    return true;
+   }
+   for(int32 Slot=0;Slot<Capacity&&Notes.IsValidIndex(FirstNote+Slot);++Slot){
+    const FBookmarkLayout Layout(Slot);
+    const auto Local=Layout.Local(Mouse);
+    if(!Layout.Inside(Local))continue;
+    Eye.CancelPointer();
+    ResolveNote(Session,!Layout.Close(Local),FirstNote+Slot);
+    VTPlay(&PC,Open?EVTSound::Page:EVTSound::Click);
+    return true;
    }
   }
-  while(!Notes.IsEmpty()&&Session.IsBookRead(Notes[0].Part)){Notes.RemoveAt(0);Remaining=5;}
-  ShowNote=!Notes.IsEmpty()&&CanOpen(Eye)&&!Eye.InDialogue();
-  const bool NoteClick=ShowNote&&Click&&FBox2f({24,165},{474,265}).IsInside(Mouse);
-  if(ShowNote){
-   Remaining-=FMath::Clamp(Now-LastTick,0.,.1);
-   if(Remaining<=0||(NoteClick&&Mouse.X>422)){
-    Notes.RemoveAt(0);Remaining=5;ShowNote=false;
-    if(NoteClick){ReleaseGuard=true;return true;}
-   }else if(NoteClick){
-    Build(VTBuildBookView(Session));Page=Jump.FindRef(Notes[0].Entry);Open=true;ShowNote=false;
-    VTPlay(&PC,EVTSound::Page);return true;
-   }
-  }
-  LastTick=Now;
   OverSpine=Eye.InAthanor()&&CanOpen(Eye)&&Mouse.X>=1751&&Mouse.X<1920&&Mouse.Y>=333&&Mouse.Y<=918;
   if(!(Press(EKeys::N)||(OverSpine&&Click))||!CanOpen(Eye)||(!Click&&PC.IsInputKeyDown(EKeys::LeftMouseButton)))return false;
   Eye.CancelPointer();OverSpine=false;Build(VTBuildBookView(Session));Open=true;VTPlay(&PC,EVTSound::Page);
@@ -148,7 +220,7 @@ void UVTWorkshopRoot::LoadJournal(){
   if(!Tex){UE_LOG(LogTemp,Error,TEXT("Missing book asset %s"),*Asset);return;}
   auto& Brush=JournalArt.Add(FName(*Key));Brush.DrawAs=ESlateBrushDrawType::Image;Brush.SetResourceObject(Tex);
  };
- for(auto Key:{TEXT("Frame"),TEXT("Contents"),TEXT("Rule"),TEXT("Biruta"),TEXT("Kaspar"),TEXT("Lloys"),TEXT("Miklash"),TEXT("Ruta"),TEXT("Tomas"),TEXT("Vaclav")})Load(Key);
+ for(auto Key:{TEXT("Bookmark"),TEXT("Frame"),TEXT("Contents"),TEXT("Rule"),TEXT("Biruta"),TEXT("Kaspar"),TEXT("Lloys"),TEXT("Miklash"),TEXT("Ruta"),TEXT("Tomas"),TEXT("Vaclav")})Load(Key);
  for(const auto& R:VTReagentRows)Load(R.Key);
  for(int I=0;I<11;I++){
   Load(FString::Printf(TEXT("w%d"),I));
@@ -186,14 +258,49 @@ int32 UVTWorkshopRoot::PaintJournal(const FGeometry& G,FSlateWindowElementList& 
  };
  if(!J.Open){
   if(J.ShowNote&&!J.Notes.IsEmpty()){
-   Box(24,165,450,100,Copper);
-   Box(26,167,446,96,FLinearColor(.025f,.012f,.008f,.98f));
-   FString Name=J.Notes[0].Title;
-   while(Name.Len()>1&&Measure->Measure(Name,Font(24,false)).X>355)Name.LeftChopInline(1);
-   if(Name!=J.Notes[0].Title)Name+=TEXT("…");
-   Text(Name,46,195,24,FLinearColor(1,.83f,.63f),false,false);
-   Text(TEXT("Открыть в книге"),46,234,23,FLinearColor(1,.59f,.24f),false,false);
-   Text(TEXT("×"),446,195,28,FLinearColor(1,.83f,.63f));
+   if(J.Notes.Num()>J.Capacity){
+    Box(1440,16,140,58,FLinearColor(.07f,.018f,.006f,.97f));
+    Text(FString::Printf(TEXT("%d / %d  →"),1+J.FirstNote/J.Capacity,FMath::DivideAndRoundUp(J.Notes.Num(),J.Capacity)),1510,45,24,FBookmarkLayout::Pager(J.Mouse)?Hot:Copper);
+   }
+   for(int32 Slot=0;Slot<J.Capacity&&J.Notes.IsValidIndex(J.FirstNote+Slot);++Slot){
+   const auto& Note=J.Notes[J.FirstNote+Slot];
+   const FBookmarkLayout Layout(Slot);
+   const float NoteX=Layout.X,NoteY=Layout.Y,NoteScale=Layout.Scale;
+   const auto P=Layout.Local(J.Mouse);
+   const bool Close=Layout.Close(P);
+   const bool Hover=Layout.Inside(P)&&!Close;
+   auto Tile=[&](float X,float Y,float W,float H,float SourceY,float Height,float Light=1.f){
+    auto* B=JournalArt.Find(TEXT("Bookmark"));if(!B)return;
+    FSlateBrush Part=*B;
+    Part.SetUVRegion(FBox2f({X/1024,SourceY/1536},{(X+W)/1024,(SourceY+Height)/1536}));
+    FSlateDrawElement::MakeBox(List,++L,Geo(NoteX+(X-120)*NoteScale,NoteY+(Y-60)*NoteScale,W*NoteScale,H*NoteScale),
+     &Part,ESlateDrawEffect::None,FLinearColor(Light,Light,Light));
+   };
+   // Keep the original stitches and edges. The unprinted leather strip below
+   // the button supplies the variable caption, without a texture per event.
+   Tile(110,45,810,81,45,81);
+   Tile(110,125,810,151,1106,122);
+   if(auto* B=JournalArt.Find(TEXT("Bookmark"))){
+    FSlateBrush Medal=*B;
+    Medal.SetUVRegion(FBox2f({345.f/1024,195.f/1536},{680.f/1024,525.f/1536}));
+    FSlateDrawElement::MakeBox(List,++L,Geo(NoteX+316*NoteScale,NoteY+65*NoteScale,152*NoteScale,150*NoteScale),
+     &Medal,ESlateDrawEffect::None,FLinearColor::White);
+   }
+   Tile(110,275,810,586,525,586);
+   Tile(110,860,810,86,1230,285);
+   Tile(749,130,113,115,130,115,Close?1.65f:1.f);
+   Tile(185,757-Layout.Cut,655,126,1114,126);
+   if(Hover)Tile(190,914-Layout.Cut,644,189,914,189,1.42f);
+   auto Caption=[&](const FString& T,float Y,int Size){
+    while(Size>13&&Measure->Measure(T,Font(Size,false)).X>655*NoteScale)--Size;
+    float X=NoteX+392*NoteScale;
+    Text(T,X+1,Y+1,Size,FLinearColor(.025f,.006f,.002f));
+    Text(T,X,Y,Size,FLinearColor(1.f,.78f,.43f));
+   };
+   float Mid=NoteY+(758-Layout.Cut)*NoteScale;
+   Caption(Note.Title,Mid-(Note.Detail.IsEmpty()?0:11),Note.Detail.IsEmpty()?23:21);
+   if(!Note.Detail.IsEmpty())Caption(Note.Detail,Mid+12,17);
+   }
   }
   if(!J.OverSpine)return L;
   Box(1400,540,352,64,FLinearColor(.025f,.012f,.008f,.95f));
@@ -297,6 +404,7 @@ int32 UVTWorkshopRoot::PaintJournal(const FGeometry& G,FSlateWindowElementList& 
   }
   if(!Group.IsValidIndex(I)){Pic(TEXT("Rule"),X,426,548,56);continue;}
   auto& E=Group[I];
+  J.ViewedEntry(E.Id);
   auto& First=E.Parts[0];
   if(C==1&&Side){
    const bool Guest=E.Art==TEXT("Lloys")||E.Art==TEXT("Ruta");

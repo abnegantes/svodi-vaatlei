@@ -11,7 +11,7 @@ for key in ('Menu0','Menu1'):
     source[key] = art / 'start-screen' / (key+'.png')
 book = {'Book_'+row.split()[0]: art / 'ui/book' / (row.split()[0]+'.png')
         for row in Path(__file__).with_name('book_layers.txt').read_text().splitlines()}
-if len(book)!=45:
+if len(book)!=46:
     raise RuntimeError('Invalid book layers')
 for key, sub in [('Art','without-text'), ('Text','with-text')]:
     for i in range(1,4):
@@ -28,9 +28,9 @@ for key, png in {**source, **buttons, **book}.items():
     folder = ui + ('/Book' if key in book else '/Buttons' if key in buttons else '/Opening')
     name = 'T_VT_' + key
     target = folder + '/' + name
-    # Existing clones may still have the old title with baked labels.
+    # Refresh changed menu and first scene layers in existing checkouts.
     package = project / 'Content' / (target[6:] + '.uasset')
-    refresh = key in ('Title','Menu0','Menu1') or key in book
+    refresh = key in ('Title','Menu0','Menu1','Art01','Text01') or key in book
     if u.EditorAssetLibrary.does_asset_exist(target) and not (
             refresh and png.is_file() and png.stat().st_mtime_ns > package.stat().st_mtime_ns):
         continue

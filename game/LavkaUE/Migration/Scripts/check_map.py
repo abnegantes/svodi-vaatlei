@@ -24,7 +24,7 @@ for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['T
  if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
 layers=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'Migration/Scripts/athanor_layers.txt'
 book=layers.with_name('book_layers.txt').read_text().splitlines()
-if len(book)!=45 or len({row.split()[0] for row in book})!=45:raise RuntimeError('Book manifest')
+if len(book)!=46 or len({row.split()[0] for row in book})!=46:raise RuntimeError('Book manifest')
 for row in book+['Title 1672 940','Menu0 1600 1120','Menu1 1600 1120']:
  key,w,h=row.split()
  path='/Game/VT/UI/'+('Book/T_VT_Book_' if row in book else 'Opening/T_VT_')+key
@@ -79,12 +79,46 @@ for name in ['Window_Soft','Window_Slant','Pendant_Key_Left','Pendant_Key_Right'
 for font in ['FF_VT_CormorantGaramond_SemiBold.ttf','FF_VT_PTSerif_Regular.ttf','FF_VT_MarckScript_Regular.ttf']:
  path=file.parents[1]/'UI/Fonts'/font
  if not path.is_file() or path.stat().st_size==0:raise RuntimeError(str(path))
-clips='Knock 05_Fire 06_Click 07_Page 08_Error 10_Door 14_Glass 15_Ignition 16_Bubbling 17_Ready 18_Finding 19_Heal 21_Residue'.split()
+clips='Knock 06_Click 07_Page 08_Error 10_Door 14_Glass 15_Ignition 16_Bubbling 17_Ready 18_Finding 19_Heal 21_Residue'.split()
+clips.extend('04_Wind 11_Open 11_Close 13_Vine 20_Fade 22_Reveal'.split())
+clips.extend('12_Prop%02d'%i for i in range(1,14))
 for key in clips:
  sound=E.load_asset('/Game/VT/Audio/SFX/SW_VT_'+key)
- if not isinstance(sound,u.SoundWave) or sound.get_editor_property('looping')!=(key=='05_Fire'):
+ if not isinstance(sound,u.SoundWave) or sound.get_editor_property('looping')!=(key=='04_Wind'):
   raise RuntimeError('Invalid SoundWave or loop setting: '+key)
-u.log('VT_SFX_OK 12 effects plus knock')
+u.log('VT_SFX_OK 30 effects plus knock')
+# Check the runtime table against real inspectable actors, without a second tag list.
+import re
+bindings=(file.parents[3]/'Plugins/LavkaView/Source/LavkaView/VTPropAudio.h').read_text()
+rows=re.findall(r'\{TEXT\("([^"]+)"\),(\d+),(\d+),([\d.]+)f\}',bindings)
+tags={tag for tag,lift,put,pitch in rows}
+if len(rows)!=33 or len(tags)!=33 or any(not(1<=int(x)<=13) for row in rows for x in row[1:3]):
+ raise RuntimeError('Invalid prop sound table')
+seen=set()
+for actor in actors:
+ if not actor.actor_has_tag('LV_Inspect'):continue
+ matches=tags.intersection(str(t) for t in actor.get_editor_property('tags'))
+ if len(matches)!=1:raise RuntimeError('Audio binding: '+actor.get_actor_label())
+ seen.update(matches)
+if tags!=seen:raise RuntimeError('Unused prop sounds: '+str(tags-seen))
+u.log('VT_PROP_AUDIO_OK 33')
+voice_class=E.load_asset('/Game/VT/Audio/VO/SC_VT_Voice')
+if not isinstance(voice_class,u.SoundClass):raise RuntimeError('Missing dialogue sound class')
+voice_paths=E.list_assets('/Game/VT/Audio/VO',recursive=False,include_folder=False)
+voice_count=0
+for path in voice_paths:
+ if not path.split('/')[-1].startswith('VO_'):continue
+ line=E.load_asset(path)
+ if not isinstance(line,u.SoundWave) or line.get_editor_property('looping') or line.get_editor_property('sound_class_object')!=voice_class or line.get_editor_property('duration')<=0:
+  raise RuntimeError('Invalid dialogue audio: '+path)
+ voice_count+=1
+if voice_count!=46:raise RuntimeError('Expected 46 dialogue lines, found '+str(voice_count))
+u.log('VT_VO_ASSETS_OK 46')
+for key,duration in [('ThePyre',233.40),('Ambiment',1372.87),('Ossuary1',188.06)]:
+ track=E.load_asset('/Game/VT/Audio/Music/SW_VT_'+key)
+ if not isinstance(track,u.SoundWave) or not track.get_editor_property('looping') or abs(track.get_editor_property('duration')-duration)>.1 or track.get_editor_property('sound_class_object')==voice_class:
+  raise RuntimeError('Invalid music: '+key)
+u.log('VT_MUSIC_ASSETS_OK 3')
 registry=u.AssetRegistryHelpers.get_asset_registry()
 registry.scan_paths_synchronous(['/Game/VT'],True)
 options=u.AssetRegistryDependencyOptions(include_hard_package_references=True,include_soft_package_references=True)

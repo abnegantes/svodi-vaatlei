@@ -4,6 +4,74 @@
 #include "Engine/GameInstance.h"
 #include "HAL/IConsoleManager.h"
 
+#include "VTVisitFixture.h"
+static bool VTBookmarkCheck(bool Skip){
+ auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
+ S->CreateNewRun();
+ const auto Parts=VTBuildBookView(*S);
+ TSet<FString> Keys;
+ for(const auto& Row:VTReagentRows){
+  const FString Entry=FString(TEXT("Reagent."))+Row.Key;
+  if(Keys.Contains(Entry)||!Parts.ContainsByPredicate([&](const FVTBookPart& P){
+   return Entry==P.Entry&&FString(Row.DisplayName)==P.Title&&FString(Row.Key)==P.Art;
+  }))return false;
+  Keys.Add(Entry);
+ }
+ FVTJournal J;
+ J.Collect(*S);
+ if(!J.Notes.IsEmpty()||!S->TryCompleteIntro())return false;
+ J.Collect(*S);
+ if(J.Notes.Num()!=1||J.Notes[0].Title!=TEXT("Видение · День I"))return false;
+ if(!J.UpdateRow()||J.UpdateRow())return false;
+ J.Notes.Add({TEXT("Reagent.Hg"),TEXT("Ртуть"),TEXT("")});
+ if(!J.UpdateRow()||J.UpdateRow())return false;
+ J.ResolveNote(*S,true,1);
+ if(!J.Open||J.Page!=J.Jump.FindChecked(TEXT("Reagent.Hg")))return false;
+ J.Back();
+ if(J.UpdateRow()||J.Notes.Num()!=1)return false;
+ J.ViewedEntry(J.Notes[0].Entry);
+ if(J.UpdateRow()||!J.Notes.IsEmpty())return false;
+ for(int32 I=0;I<=J.Capacity;++I)J.Notes.Add({FString::FromInt(I),TEXT(""),TEXT("")});
+ if(!J.UpdateRow()||J.UpdateRow()||J.Notes.Last().Announced)return false;
+ J.FirstNote=J.Capacity;
+ if(!J.UpdateRow()||J.UpdateRow())return false;
+ J.ResolveNote(*S,false,J.FirstNote);
+ if(J.UpdateRow()||J.FirstNote!=0)return false;
+ J.Notes.Reset();
+ S->MarkBookRead(TEXT("Reagent.Hg.GeneralInfo"));
+ if(!Skip){
+  for(int I=0;I<3;++I){
+   if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||S->IsOnRack(EVTReagent::Hg))return false;
+   if(I==2&&(!S->IsGuestDialogue()||!S->SetTalking(false)||S->IsOnRack(EVTReagent::Hg)||!S->SetTalking(true)))return false;
+   if(!S->TryEndVisit())return false;
+  }
+  if(!S->IsOnRack(EVTReagent::Hg)||S->Visits().Day!=1)return false;
+  J.Collect(*S);
+ }
+ auto Night=[&](){return S->TryRest()&&S->TryFinishOfferings()&&S->TryCompleteNightmare();};
+ if(Skip&&!Night())return false;
+ J.Collect(*S);
+ if(!S->IsOnRack(EVTReagent::Hg)||J.Notes.IsEmpty()||J.Notes[0].Entry!=TEXT("Reagent.Hg")||S->HasBookPart(TEXT("Reagent.Hg.Description")))return false;
+ const auto Phase=S->Visits().Phase;
+ J.ResolveNote(*S,true);
+ if(!J.Open||J.Page!=J.Jump.FindChecked(TEXT("Reagent.Hg")))return false;
+ J.Back();
+ if(J.Open||S->Visits().Phase!=Phase)return false;
+ if(!Skip&&!Night())return false;
+ J.Collect(*S);
+ for(const auto& N:J.Notes)if(N.Entry==TEXT("Reagent.Hg"))return false;
+ if(!Night()||!FVTVisitFixture::Lloys(S))return false;
+ J.Collect(*S);J.Collect(*S);
+ int Gifts=0;
+ for(const auto& N:J.Notes)if(N.Entry==TEXT("Reagent.Sb"))++Gifts;
+ return Gifts==1&&S->IsOnRack(EVTReagent::Sb);
+}
+static FAutoConsoleCommand VTBookmarkCommand(TEXT("vt.TestBookmark"),TEXT("Lloys, morning delivery, journal navigation and antimony"),
+ FConsoleCommandDelegate::CreateLambda([](){
+  if(VTBookmarkCheck(false)&&VTBookmarkCheck(true)){UE_LOG(LogTemp,Display,TEXT("VT_BOOKMARK_OK"));}
+  else UE_LOG(LogTemp,Error,TEXT("VT_BOOKMARK_FAILED"));
+ }));
+
 static bool VTBookNavigation(){
  auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
  S->CreateNewRun();
@@ -24,6 +92,19 @@ static bool VTBookNavigation(){
 #include "VTBookCatalog.inl"
  };
  TArray<FVTBookPart> Fixture;Fixture.Append(All,UE_ARRAY_COUNT(All));J.Build(Fixture);J.Open=true;
+ TSet<FString> Visits;
+ for(const auto& Day:FVTVisitQueue::Visits)for(const auto& Visit:Day){
+  const FString Id=FString(TEXT("Visit."))+UTF8_TO_TCHAR(Visit.Id);
+  if(Visits.Contains(Id)||!J.Jump.Contains(Id))return false;
+  Visits.Add(Id);
+  FString Role=UTF8_TO_TCHAR(Visit.Occupation);
+  if(Id==TEXT("Visit.T3"))Role+=TEXT(" · Второй визит");
+  for(const auto& Part:All)if(Id==Part.Entry){
+   if(FString(Part.Title)!=UTF8_TO_TCHAR(Visit.Name)||FString(Part.Art)!=UTF8_TO_TCHAR(Visit.Character)||
+      FString(Part.Label)!=Role)return false;
+  }
+ }
+ if(Visits.Num()!=J.Entries[1].Num())return false;
  for(int C=0;C<6;C++){
   J.Activate(J.Starts[C]);
   if(J.Spreads[J.Page].Chapter!=C||J.Spreads[J.Page].First!=-1)return false;

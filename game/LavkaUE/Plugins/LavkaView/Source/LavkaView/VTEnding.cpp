@@ -91,7 +91,7 @@ UTexture2D* MakeEndingInk(){
 }
 }
 void UVTWorkshopRoot::ShowEnding(EVTEnding Result){
- VTFire(this,0);
+ if(auto* Audio=VTSound(this)){Audio->Brew(false);Audio->SetWind(.09f);Audio->SetMusic(EVTMusic::Title);}
  CloseEnding();
  ActiveEnding=Result;
  const FString Name=FString(TEXT("T_VT_Ending_"))+CopyFor(Result).Key;

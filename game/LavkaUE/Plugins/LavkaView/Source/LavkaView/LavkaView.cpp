@@ -1,7 +1,9 @@
 #include "LavkaView.h"
+#include "VTPropAudio.h"
 #include "VTAthanorFrame.h"
 #include "VTMainMenu.h"
 #include "VTDialogueLayout.h"
+#include "VTSound.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Fonts/CompositeFont.h"
@@ -124,6 +126,7 @@ bool UVTWorkshopRoot::InitializeRoot(TSubclassOf<UVTMainMenu> MenuClass){
   return false;
  }
  MainMenu->OnNewGameRequested.AddDynamic(this,&UVTWorkshopRoot::HandleNewGameRequested);
+ if(auto* Audio=VTSound(this)){Audio->SetWind(.46f);Audio->SetMusic(EVTMusic::Title);}
  MainMenu->SetIsFocusable(true);
  MainMenu->SetVisibility(ESlateVisibility::Visible);
  auto* SlotUI=Layer->AddChildToOverlay(MainMenu);
@@ -193,6 +196,7 @@ void AVTWorkshopController::BeginPlay(){
  UE_LOG(LogTemp,Display,TEXT("VT_Workshop: %d actions, root %s"),Bound.Num(),*GetNameSafe(RootWidget));
 }
 void AVTWorkshopController::EndPlay(const EEndPlayReason::Type Reason){
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  if(AthanorEscape&&FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(AthanorEscape);
  AthanorEscape.Reset();
  if(InputMapping&&GetLocalPlayer())
@@ -212,6 +216,7 @@ void AVTWorkshopController::ResetItems(){
  if(auto* Eye=Cast<ALavkaEye>(GetPawn()))Eye->ResetItems();
 }
 void AVTWorkshopController::ReturnToTitle(){
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  Down.Reset();Starts.Reset();Ends.Reset();
  if(!RootWidget||RootWidget->MainMenu)return;
  RootWidget->CloseEnding();
@@ -265,6 +270,11 @@ void AVTWorkshopController::PlayerTick(float Dt){
   Starts.Reset();Ends.Reset();
   return;
  }
+ if(RootWidget&&Session&&(Session->InOfferings()||Session->IsDreaming())){
+  if(auto* Eye=Cast<ALavkaEye>(GetPawn());Eye&&RootWidget->Journal.Tick(*this,*Eye,*Session)){
+   Down.Reset();Starts.Reset();Ends.Reset();return;
+  }
+ }
  if(RootWidget&&Session&&Session->InOfferings()){
   RootWidget->UpdateOfferings(this);
   Down.Reset();Starts.Reset();Ends.Reset();
@@ -276,7 +286,12 @@ void AVTWorkshopController::PlayerTick(float Dt){
   return;
  }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
+  // Stop on press. The release still selects a reply, without silencing its new clip.
+  if(Eye->InDialogue()&&(Pressed(EKeys::LeftMouseButton)||WasInputKeyJustPressed(EKeys::LeftMouseButton)||WasInputKeyJustPressed(EKeys::RightMouseButton))){
+   if(auto* Audio=VTSound(this))Audio->StopSpeech();
+  }
   if(Session&&RootWidget&&RootWidget->Journal.Tick(*this,*Eye,*Session)){
+   if(auto* Audio=VTSound(this))Audio->SetDialogue(Eye->InDialogue()&&!RootWidget->Journal.Open);
    Starts.Reset();Ends.Reset();return;
   }
   if(Eye->AtTable())Eye->AthanorTick(this,Dt);
@@ -332,8 +347,8 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
   if(auto* Session=PC->GetRunSession();Session&&Session->GetEnding()!=EVTEnding::None)return Layer;
  if(auto* PC=Cast<AVTWorkshopController>(Owner))
   if(auto* Session=PC->GetRunSession()){
-   if(Session->InOfferings())return PaintOfferings(G,List,Layer,*Session);
-   if(Session->IsDreaming())return PaintVision(G,List,Layer);
+   if(Session->InOfferings())return PaintJournal(G,List,PaintOfferings(G,List,Layer,*Session),*Session);
+   if(Session->IsDreaming())return PaintJournal(G,List,PaintVision(G,List,Layer),*Session);
   }
  int X,Y;Owner->GetViewportSize(X,Y);
  if(X<32||Y<32)return Layer;
@@ -451,6 +466,8 @@ void ALavkaEye::Inspect(AStaticMeshActor* Item){
  Pending=Drag=false;PressTarget.Reset();Prompt.Reset();
  PlaceModel();
  C->RegisterComponent();
+ InspectSoundIndex=VTPropAudio::Find(Item);
+ VTPropAudio::Prop(this,InspectSoundIndex,false);
 }
 void ALavkaEye::PlaceModel(){
  if(!Display)return;
@@ -458,6 +475,8 @@ void ALavkaEye::PlaceModel(){
  Display->SetWorldTransform(FTransform(ModelRot,DisplayCenter-ModelRot.RotateVector(ModelPivot*Scale),ModelScale*Scale));
 }
 void ALavkaEye::CloseInspection(){
+ if(Display)VTPropAudio::Prop(this,InspectSoundIndex,true);
+ InspectSoundIndex=INDEX_NONE;
  if(Display){Display->DestroyComponent();Display=nullptr;}
  InspectTitle.Reset();Prompt.Reset();
  Pending=Drag=RotateHeld=BackHeld=false;
@@ -730,7 +749,12 @@ void ALavkaEye::Trigger(AActor* Target){
   if(!RunSession||!RunSession->TryGround())return;
  }
  S.Elapsed=0;
+ if(S.Kind=="LV_Drawer"||S.Kind=="LV_Shutter"){
+  const bool Closing=S.Kind=="LV_Shutter"?S.Moved:(S.InitiallyOpen!=S.Moved);
+  if(auto* Audio=VTSound(this))Audio->Cue(Closing?EVTSound::Close:EVTSound::Open,S.Herb?1.12f:1.f);
+ }
  if(S.Kind=="LV_Vine"){
+  VTPlay(this,EVTSound::Vine);
   auto* C=CastChecked<AStaticMeshActor>(Target)->GetStaticMeshComponent();
   C->SetVectorParameterValueOnMaterials("TouchPoint",HitPoint);
   C->SetScalarParameterValueOnMaterials("TouchPhase",0.f);

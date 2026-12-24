@@ -342,6 +342,20 @@ bool UVTMainMenu::Advance(){
   }
   return false;
  }
+ // Cold editor runs can compile the ink shader after the opening has begun.
+ // Hold the clean forest plate and defer both ink and the Continue hit box.
+ if(Page==1&&LeavingAt<0&&ContinueAlpha==0){
+  if(InkMaterial->IsCompiling()){
+   Screen.SetResourceObject(Illustrations[0]);
+   Fade=1.f-FMath::SmoothStep(0.f,FadeIn,float(Now-StartedAt));
+   LastTickAt=Now;
+   return false;
+  }
+  if(Screen.GetResourceObject()==Illustrations[0].Get()){
+   Screen.SetResourceObject(Slides[0]);
+   StartedAt=Now-FMath::Min(double(FadeIn),Now-StartedAt);
+  }
+ }
  const float T=float(Now-StartedAt);
  Slides[Page-1]->SetScalarParameterValue(TEXT("Seconds"),FMath::Min(InkComplete,T));
  if(LeavingAt>=0){

@@ -1,0 +1,22 @@
+﻿Музыка для титров · Своды Ваатлеи
+
+«The Pyre» — Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100846
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+
+«Ambiment» — Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100630
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+
+«Ossuary 1 - A Beginning» — Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500043
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+
+Изменения для демо
+Исходные MP3 из локальной библиотеки преобразованы в WAV PCM 16 бит,
+48 кГц, стерео. Изменены громкость и огибающая на краях (10 мс в начале
+и 100 мс в конце). Композиции сохранены целиком, без перестановки частей.
+
+SW_VT_ThePyre.wav   233.40 с   -2.9 дБ   -19.0 LUFS   -3.0 dBTP
+SW_VT_Ambiment.wav   1372.87 с   -1.4 дБ   -19.1 LUFS   -1.5 dBTP
+SW_VT_Ossuary1.wav   188.06 с   +0.8 дБ   -19.1 LUFS   -3.1 dBTP

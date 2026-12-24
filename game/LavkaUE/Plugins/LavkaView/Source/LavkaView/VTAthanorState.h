@@ -7,14 +7,17 @@ enum class EVTReagent : uint8 { Empty=0, Sb=1, Sal=2, Orp=4, Hg=8, S=16 };
 struct FVTReagentRow {
  EVTReagent Reagent;
  const TCHAR* Key;
+ const TCHAR* DisplayName;
  int32 UnlockDay;
+ const TCHAR* GrantVisit=nullptr;
+ bool RequireVisit=false;
 };
 inline constexpr FVTReagentRow VTReagentRows[]={
- {EVTReagent::Sal,TEXT("Sal"),1},
- {EVTReagent::S,TEXT("S"),1},
- {EVTReagent::Orp,TEXT("Orp"),1},
- {EVTReagent::Hg,TEXT("Hg"),2},
- {EVTReagent::Sb,TEXT("Sb"),3}
+ {EVTReagent::Sal,TEXT("Sal"),TEXT("Соль"),1},
+ {EVTReagent::S,TEXT("S"),TEXT("Сера"),1},
+ {EVTReagent::Orp,TEXT("Orp"),TEXT("Аурипигмент"),1},
+ {EVTReagent::Hg,TEXT("Hg"),TEXT("Ртуть"),2,TEXT("L1")},
+ {EVTReagent::Sb,TEXT("Sb"),TEXT("Сурьма"),3,TEXT("L3"),true}
 };
 struct FVTCupLayout {
  EVTReagent Cups[5]{};

@@ -71,6 +71,7 @@ void UVTWorkshopRoot::OfferToAltar(UVTRunSession& Session,const FVTOfferingReque
  VTPlay(this,EVTSound::Residue);
  VTPlay(this,EVTSound::Ignition);
  ReadingWord=Result.WordIndex;
+ bWordChime=ReadingWord!=INDEX_NONE;
  WordStart=FPlatformTime::Seconds();
  WordOutsideDown=false;
  OfferingHover=OfferingBowlHover=OfferingDown=false;
@@ -78,6 +79,7 @@ void UVTWorkshopRoot::OfferToAltar(UVTRunSession& Session,const FVTOfferingReque
 }
 
 void UVTWorkshopRoot::ShowOfferings(const UVTRunSession& Session){
+ if(auto* Audio=VTSound(this))Audio->SetMusic(EVTMusic::Beyond);
  OfferingHover=OfferingDown=OfferingBowlHover=false;
  CancelOfferingDrag();
  MessageUntil=0;
@@ -85,7 +87,7 @@ void UVTWorkshopRoot::ShowOfferings(const UVTRunSession& Session){
  ProbeStart=-10;
  WordArt.SetResourceObject(nullptr);
  ReadingWord=INDEX_NONE;
- AltarAsh=WordOutsideDown=false;
+ AltarAsh=WordOutsideDown=bWordChime=false;
  NextLight=BowlLight=0;
  static const TCHAR* Keys[]={TEXT("Table"),TEXT("Incense"),TEXT("Empty"),TEXT("Bowl"),TEXT("Light"),
   TEXT("Altar"),TEXT("Chest"),TEXT("Card"),TEXT("Token"),TEXT("Next"),TEXT("Pile"),TEXT("Herbs"),TEXT("Fire"),TEXT("Ash"),TEXT("Glow"),TEXT("Off")};
@@ -277,7 +279,7 @@ bool UVTWorkshopRoot::BeginOfferingExit(){
  auto* Session=PC?PC->GetRunSession():nullptr;
  if(!Session||!Session->BeginOfferingExit())return false;
  VTPlay(this,EVTSound::Click);
- VTFire(this,0,ExtinguishTime);
+ if(auto* Audio=VTSound(this))Audio->Brew(false);
  OfferingExitStart=FPlatformTime::Seconds();
  OfferingDown=OfferingHover=OfferingBowlHover=false;
  MessageUntil=NextLight=BowlLight=0;
@@ -353,6 +355,10 @@ bool UVTWorkshopRoot::OfferingPointer(FVector2D Position,bool Press,bool Release
 }
 
 void UVTWorkshopRoot::UpdateOfferings(APlayerController* PC){
+ if(bWordChime&&ReadingWord!=INDEX_NONE&&FPlatformTime::Seconds()-WordStart>=FlashEnd){
+  bWordChime=false;
+  VTPlay(this,EVTSound::Reveal);
+ }
  if(bCouponChime&&FPlatformTime::Seconds()-ProbeStart>=1.09){
   VTPlay(this,EVTSound::Ready);
   bCouponChime=false;

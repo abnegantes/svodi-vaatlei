@@ -3,6 +3,10 @@ set -eu
 cd "$(dirname "$0")"
 if pgrep -x UnrealEditor >/dev/null; then echo "Перед подготовкой закройте Unreal Editor."; exit 1; fi
 if [[ ! -s Content/Movies/VT/Kromka-Wind.mp4 ]]; then echo "Проверьте наличие видео и символической ссылки в Content/Movies/VT."; exit 1; fi
+if head -c 100 Content/VT/Audio/Music/SW_VT_Ambiment.uasset 2>/dev/null | LC_ALL=C grep -aqm1 '^version https://git-lfs.github.com/spec/v1'; then
+  echo "Вместо темы лавки загружен указатель Git LFS. Выполните git lfs pull в корне проекта."
+  exit 1
+fi
 art="${VT_ART_ROOT:-$PWD/../../graphics-and-assets}"
 opening=(Opening/T_VT_{Title,Menu0,Menu1,Art01,Art02,Art03,Text01,Text02,Text03,AboutBackground,About1,About2,About3} Buttons/T_VT_Back_Copper_RU_{Normal,Hovered})
 while read -r key w h; do opening+=("Book/T_VT_Book_$key"); done < Migration/Scripts/book_layers.txt
@@ -10,6 +14,8 @@ for name in "${opening[@]}"; do
   target="Content/VT/UI/$name.uasset"
   case "$name" in
     Opening/T_VT_Title) src="$art/start-screen/menu-aged-copper.png" ;;
+    Opening/T_VT_Art01) src="$art/intro-scenes/without-text/01.png" ;;
+    Opening/T_VT_Text01) src="$art/intro-scenes/with-text/01.png" ;;
     Opening/T_VT_Menu*) src="$art/start-screen/${name#Opening/T_VT_}.png" ;;
     Book/*) src="$art/ui/book/${name#Book/T_VT_Book_}.png" ;;
     *) src="" ;;

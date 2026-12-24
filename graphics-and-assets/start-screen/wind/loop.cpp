@@ -89,8 +89,11 @@ void frame(int k){
  float u=(2*x+1.f)/W-1, w=(2*y+1.f)/H-1; float t=(u*u+w*w)*.5f; auto v=img[y][x]*(1-.17f*t*t);v=v*(.78f+.22f*smooth(x/840.f));auto p=out[y][x];p[0]=clamp(v.r+.5f,0.f,255.f);p[1]=clamp(v.g+.5f,0.f,255.f);p[2]=clamp(v.b+.5f,0.f,255.f);}
  fwrite(out,1,sizeof out,stdout);
 }
+#include "actor.inc"
 int main(int argc,char**argv){
  if(fread(base,1,sizeof base,stdin)!=sizeof base)return 1;
+ if(fread(original,1,sizeof original,stdin)!=sizeof original)return 2;
+ stageActor();
  makeLayers();
  for(auto &row:grid)for(float &v:row)v=2*R()-1;
  if(argc>1){for(int i=1;i<argc;i++)frame(atoi(argv[i]));}else for(int i=0;i<N;i++)frame(i);

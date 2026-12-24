@@ -1,0 +1,12 @@
+Источники
+Silero v5_6_ru · https://github.com/snakers4/silero-models
+Vosk 0.9 multi · https://github.com/alphacep/vosk-tts
+Лицензии репозиториев лежат рядом в silero-models.txt и vosk-tts.txt. Для коммерческого релиза отдельно проверьте условия Silero.
+Всхлип Миклаша · Sound и голос Vosk 3. В прощании повторы слогов смонтированы из голоса Миклаша.
+Вдохи и выдохи Каспара · Sound. В прощании после излечения дополнительного дыхания нет.
+Кашель Каспара · qubodup · CC0
+https://freesound.org/people/qubodup/sounds/743354/
+https://freesound.org/people/qubodup/sounds/743360/
+https://freesound.org/people/qubodup/sounds/743359/
+Всхлип Руты · purplereptar · CC0
+https://freesound.org/people/purplereptar/sounds/449439/

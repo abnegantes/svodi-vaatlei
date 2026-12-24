@@ -74,7 +74,7 @@ public:
  void OfferToAltar(UVTRunSession& Session,const FVTOfferingRequest& Request);
  FVector2f OfferPos=FVector2f::ZeroVector;
  FString OfferMessage;
- bool bCouponChime=false;
+ bool bCouponChime=false,bWordChime=false;
  double MessageUntil=0,ProbeStart=-10;
  static constexpr double ProbeDuration=1.35;
  bool IssuingProbe()const{return FPlatformTime::Seconds()-ProbeStart<ProbeDuration;}
@@ -240,6 +240,7 @@ public:
  int32 Reply=0;
  float ReplyPulse=0;
  int32 DialogueLine=INDEX_NONE;
+ int32 InspectSoundIndex=INDEX_NONE;
  FString InspectTitle;
  FString Prompt;
 

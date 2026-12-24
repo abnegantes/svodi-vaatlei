@@ -31,6 +31,7 @@ UStaticMeshComponent* Plane(ALavkaEye* Owner,FVector Location,double Width,doubl
 }
 
 void ALavkaEye::StopReception(){
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  bReception=false;
  Change=EChange::None;Curtain=DayNotice=0;
  CancelPointer();
@@ -95,6 +96,7 @@ ALavkaEye::EDoor ALavkaEye::DoorAt(FVector2D Pixel)const{
 
 void ALavkaEye::BeginChange(EChange Next){
  if(Change!=EChange::None)return;
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  VTPlay(this,Next==EChange::Rest?EVTSound::Click:EVTSound::Door);
  Change=Next;ChangeAge=0;bSwitched=false;
  CancelPointer();DoorHover=DoorDown=EDoor::None;
@@ -151,6 +153,7 @@ void ALavkaEye::CommitChange(){
   }
  }else if(Change==EChange::Invite){
   if(!RunSession->TryInviteVisitor())return;
+  if(auto* Audio=VTSound(this))Audio->Speak(*RunSession,INDEX_NONE);
   UE_LOG(LogTemp,Display,TEXT("VT admitted %s"),UTF8_TO_TCHAR(Visits().Current()->Id));
  }else if(Change==EChange::Leave){
   if(!RunSession->TryEndVisit())return;
@@ -229,6 +232,7 @@ void ALavkaEye::ReplyAt(int32 Index){
  VTPlay(this,EVTSound::Click);
  DialogueLine=Index;
  RunSession->BookDialogue(Index);
+ if(auto* Audio=VTSound(this))Audio->Speak(*RunSession,Index);
  ReplyPulse=.22f;
 }
 
@@ -306,6 +310,7 @@ bool ALavkaEye::GuestAt(FVector2D Pixel)const{
 void ALavkaEye::SetConversation(bool Talking){
  const bool Changed=RunSession&&RunSession->SetTalking(Talking);
  if(!Changed)return;
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(Talking);
  VTPlay(this,EVTSound::Click);
  DialogueLine=INDEX_NONE;
  CancelPointer();GuestDown=false;BackHovered=false;ReplyDown=INDEX_NONE;ReplyPulse=0;Reply=0;

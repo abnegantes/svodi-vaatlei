@@ -34,6 +34,8 @@ void UVTWorkshopRoot::ShowVision(const FString& Key){
  if(!Card)UE_LOG(LogTemp,Error,TEXT("Missing vision: %s"),*Path);
  VisionCard.DrawAs=VisionBackground.DrawAs=ESlateBrushDrawType::Image;
  VisionCard.SetResourceObject(Card);
+ if(auto* Audio=VTSound(this)){Audio->SetWind(.46f);Audio->SetMusic(EVTMusic::Beyond);}
+ if(Card)VTPlay(this,EVTSound::Reveal);
  VisionMovie=NewObject<UMediaPlayer>(this);
 #if PLATFORM_MAC
  VisionMovie->SetDesiredPlayerName(FName(TEXT("ElectraPlayer")));
@@ -78,7 +80,7 @@ bool AVTWorkshopController::WakeUp(){
  if(!Eye||!Session||!RootWidget||!Session->IsDreaming())return false;
  if(!Session->TryCompleteIntro()&&!Session->TryCompleteNightmare())return false;
  VTPlay(this,EVTSound::Click);
- VTFire(this,.64f);
+ if(auto* Audio=VTSound(this)){Audio->SetWind(.14f);Audio->SetMusic(EVTMusic::Workshop);}
  RootWidget->CloseVision();
  if(Session->Visits().Day==1)Eye->BeginReception(Session);
  else Eye->DayNotice=3;

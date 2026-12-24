@@ -42,7 +42,6 @@ static void LoadTableNavigation(FSlateBrush& Desk,TArray<FSlateBrush>& Buttons){
  Load(Buttons[2],TEXT("Buttons"),TEXT("Athanor_Copper_RU_Normal"));
  Load(Buttons[3],TEXT("Buttons"),TEXT("Athanor_Copper_RU_Pressed"));
 }
-static const TCHAR* VTSubstanceNames[]={TEXT("Соль"),TEXT("Сера"),TEXT("Аурипигмент"),TEXT("Ртуть"),TEXT("Сурьма")};
 static void LoadTreatmentHelp(FSlateBrush& Button,FSlateBrush& Record){
  auto Load=[](FSlateBrush& Brush,const TCHAR* Key){
   if(Brush.GetResourceObject())return;
@@ -94,8 +93,8 @@ void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
 
 void ALavkaEye::OpenAthanor(){
  if(!bReception||Change!=EChange::None||!RunSession||!RunSession->OpenAthanor())return;
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(false);
  VTPlay(this,EVTSound::Click);
- VTFire(this,.88f);
  if(auto* PC=Cast<AVTWorkshopController>(GetController()))
   if(PC->RootWidget)PC->RootWidget->PrepareAthanor(*RunSession);
  Placement={};
@@ -177,8 +176,11 @@ void ALavkaEye::NavigateTable(int32 Button){
    TreatmentHelp.ShowFeedback(R.RequestId,Level==0);
    VTPlay(this,EVTSound::Bubbling);
    const auto& E=RunSession->CurrentTreatment()->Experiments.Last();
-   if(!E.Forecast.IsSet()&&(Level>PreviousMizva||E.ResultId==TEXT("Success")||
-      (E.ResultId==TEXT("Partial")&&!E.ConditionId.IsNone())))VTPlay(this,EVTSound::Heal);
+   if(!E.Forecast.IsSet()&&E.Mixture.Heat!=1){
+    if(Level<PreviousMizva||Level==0||E.ResultId==TEXT("Worse"))VTPlay(this,EVTSound::Fade);
+    else if(Level>PreviousMizva||E.ResultId==TEXT("Success")||
+       (E.ResultId==TEXT("Partial")&&!E.ConditionId.IsNone()))VTPlay(this,EVTSound::Heal);
+   }
   }else VTPlay(this,EVTSound::Reject);
   return;
  }
@@ -202,8 +204,8 @@ void ALavkaEye::NavigateTable(int32 Button){
   return;
  }
  if(!ApplyTableNavigation(*RunSession,Button))return;
+ if(auto* Audio=VTSound(this))Audio->SetDialogue(InDialogue());
  VTPlay(this,EVTSound::Click);
- VTFire(this,InAthanor()?.88f:.64f);
  if(InTreatment())Inspection.Refresh(*RunSession);
  Placement={};
  TreatmentHelp={};
@@ -614,8 +616,8 @@ int32 UVTWorkshopRoot::PaintAthanor(const FGeometry& G,FSlateWindowElementList& 
    const FSlateFontInfo Face(Font,19);
    for(int32 I=0;I<5;++I){
     if(!(Mask&static_cast<uint8>(VTReagentRows[I].Reagent)))continue;
-    const FString Next=Line.IsEmpty()?FString(VTSubstanceNames[I]):Line+TEXT(" · ")+VTSubstanceNames[I];
-    if(Measure->Measure(Next,Face).X>336){Lines.Add(Line);Line=VTSubstanceNames[I];}
+    const FString Next=Line.IsEmpty()?FString(VTReagentRows[I].DisplayName):Line+TEXT(" · ")+VTReagentRows[I].DisplayName;
+    if(Measure->Measure(Next,Face).X>336){Lines.Add(Line);Line=VTReagentRows[I].DisplayName;}
     else Line=Next;
    }
    Lines.Add(Line);
@@ -825,7 +827,7 @@ void UVTWorkshopRoot::PaintTreatmentHelp(const FGeometry& G,FSlateWindowElementL
   const uint8 Mask=Entry.Mixture.Recipe.MixtureMask();
   TArray<FString> Ingredients;
   for(int32 J=0;J<UE_ARRAY_COUNT(VTReagentRows);++J)
-   if(Mask&static_cast<uint8>(VTReagentRows[J].Reagent))Ingredients.Emplace(VTSubstanceNames[J]);
+   if(Mask&static_cast<uint8>(VTReagentRows[J].Reagent))Ingredients.Emplace(VTReagentRows[J].DisplayName);
   return FString::Join(Ingredients,TEXT(" + "));
  };
  auto Reaction=[&](const FString& Str,float Y,int32 Pt,float Width){
