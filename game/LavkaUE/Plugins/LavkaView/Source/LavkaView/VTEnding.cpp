@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTSound.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
@@ -90,6 +91,7 @@ UTexture2D* MakeEndingInk(){
 }
 }
 void UVTWorkshopRoot::ShowEnding(EVTEnding Result){
+ VTFire(this,0);
  CloseEnding();
  ActiveEnding=Result;
  const FString Name=FString(TEXT("T_VT_Ending_"))+CopyFor(Result).Key;
@@ -118,12 +120,14 @@ bool UVTWorkshopRoot::ActivateEnding(){
  const double Now=FPlatformTime::Seconds();
  if(Now-EndingStart<.30)return false;
  if(InkStart<0){
+  VTPlay(this,EVTSound::Click);
   InkStart=Now;EndingDown=false;EndingHover=0;
   UE_LOG(LogTemp,Display,TEXT("VT ending ink"));
   return true;
  }
  if(Now-InkStart<ReadyTime)return false;
  if(auto* PC=Cast<AVTWorkshopController>(GetOwningPlayer())){
+  VTPlay(this,EVTSound::Click);
   PC->ReturnToTitle();
   return true;
  }

@@ -60,6 +60,8 @@ bool VTCheckOfferings(){
   const auto Card=Buy(Word);
   VT_REQUIRE(Card.Error==Error::None&&Card.WordIndex>=0&&Card.WordIndex<S->WordCount&&!Seen.Contains(Card.WordIndex));
   Seen.Add(Card.WordIndex);
+  for(const auto& Rule:FVTBookState::Rules)
+   if(Rule.Word>=0)VT_REQUIRE(S->HasBookPart(UTF8_TO_TCHAR(Rule.Part.data()))==Seen.Contains(Rule.Word));
   VT_REQUIRE(S->HasWord(Card.WordIndex)&&S->GetResidue()==2*(S->WordCount-I));
  }
  VT_REQUIRE(Buy(Word).Error==Error::OfferUnavailable&&S->GetResidue()==2);

@@ -5,6 +5,7 @@
 #include "VTEndingRules.h"
 #include "VTOfferingTypes.h"
 #include "VTInspection.h"
+#include "VTBookState.h"
 #include "VTRunSession.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVTGraceChanged,int32,NewValue);
@@ -22,6 +23,12 @@ class UVTRunSession : public UGameInstanceSubsystem {
 public:
  static constexpr int32 MaxGrace=FVTVisionRules::MaxGrace;
  void CreateNewRun();
+ UFUNCTION(BlueprintPure,Category="VT|Book") bool HasBookPart(const FString& Part)const;
+ UFUNCTION(BlueprintPure,Category="VT|Book") bool IsBookRead(const FString& Part)const{return ReadBookParts.Contains(Part);}
+ UFUNCTION(BlueprintCallable,Category="VT|Book") bool MarkBookRead(const FString& Part);
+ void BookDialogue(int32 Line);
+ const FVTExperimentRecord* BookExample(const FString& Part)const;
+
  UFUNCTION(BlueprintPure,Category="VT|Ending") int32 GetCuredPatients()const{return CuredPatients;}
  EVTEnding GetEnding()const{return Ending;}
 #if WITH_EDITOR
@@ -101,6 +108,11 @@ public:
  UFUNCTION(BlueprintCallable,Category="VT|Grace") int32 AddGrace(int32 Delta);
  UPROPERTY(BlueprintAssignable,Category="VT|Grace") FVTGraceChanged OnGraceChanged;
 private:
+ FVTBookState Book;
+ TSet<FString> DialogueParts,ReadBookParts;
+ TMap<FString,FVTExperimentRecord> BookExamples;
+ void BookExperiment(const FVTExperimentRecord& Record,uint8 Useful);
+
  // Only successful treatment visits may increment this. Goodbye is not a cure.
  UPROPERTY(Transient) int32 CuredPatients=0;
  EVTEnding Ending=EVTEnding::None;

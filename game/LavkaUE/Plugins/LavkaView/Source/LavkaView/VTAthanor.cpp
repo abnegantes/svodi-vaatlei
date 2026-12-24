@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTSound.h"
 #include "VTVisitFixture.h"
 #include "VTAthanorEffects.h"
 #include "VTTreatmentDecor.h"
@@ -93,6 +94,8 @@ void UVTWorkshopRoot::PrepareAthanor(const UVTRunSession& Session){
 
 void ALavkaEye::OpenAthanor(){
  if(!bReception||Change!=EChange::None||!RunSession||!RunSession->OpenAthanor())return;
+ VTPlay(this,EVTSound::Click);
+ VTFire(this,.88f);
  if(auto* PC=Cast<AVTWorkshopController>(GetController()))
   if(PC->RootWidget)PC->RootWidget->PrepareAthanor(*RunSession);
  Placement={};
@@ -121,7 +124,12 @@ void ALavkaEye::NavigateTable(int32 Button){
  const auto* Patient=InTreatment()?RunSession->CurrentTreatment():nullptr;
  const bool ClosingFeedback=Button==FVTTreatmentHelp::Close&&TreatmentHelp.FeedbackId.IsValid()&&
   Patient&&!Patient->Experiments.IsEmpty()&&Patient->Experiments.Last().RequestId==TreatmentHelp.FeedbackId;
+ const int32 OldPage=TreatmentHelp.Page;
  if(InTreatment()&&TreatmentHelp.Consume(Button,Patient?Patient->Experiments.Num():0)){
+  if(Button==FVTTreatmentHelp::Journal||Button==FVTTreatmentHelp::Show||(OldPage!=TreatmentHelp.Page&&Button!=FVTTreatmentHelp::Close))
+   VTPlay(this,EVTSound::Page);
+  else if(Button==FVTTreatmentHelp::Close&&!(ClosingFeedback&&Patient&&Patient->Status==EVTVisitStatus::Lost))
+   VTPlay(this,EVTSound::Click);
   if(Patient&&Patient->Status==EVTVisitStatus::Lost&&!Patient->Experiments.IsEmpty()){
    if(ClosingFeedback){
     Placement={};TablePan={};Motion={};FeedbackPulse=0;
@@ -141,7 +149,7 @@ void ALavkaEye::NavigateTable(int32 Button){
   return;
  }
  if(InTreatment()&&Button==FVTTreatmentHelp::ApplyHint){
-  if(!Placement.Placed()||!Placement.Matches(RunSession->Athanor())||FlaskInput.Active()||Inspection.View.Rows.IsEmpty())return;
+  if(!Placement.Placed()||!Placement.Matches(RunSession->Athanor())||FlaskInput.Active()||Inspection.View.Rows.IsEmpty()){VTPlay(this,EVTSound::Reject);return;}
   FVTApplyRequest R;
   R.RequestId=FGuid::NewGuid();
   R.VisitToken=Inspection.View.Rows[0].Request.VisitToken;
@@ -152,7 +160,7 @@ void ALavkaEye::NavigateTable(int32 Button){
    if(!Inspection.ShowsSocket())return;
    R.Source=Inspection.Result()->Request.ParameterId;
    if(Placement.NeedsDirection(RunSession->Athanor(),Inspection.Result())){
-    if(!VTParameters().IsValidIndex(Placement.Destination)){Placement.bPrompt=true;return;}
+    if(!VTParameters().IsValidIndex(Placement.Destination)){VTPlay(this,EVTSound::Reject);Placement.bPrompt=true;return;}
     R.Destination=VTParameters()[Placement.Destination].Id;
    }
   }
@@ -167,26 +175,35 @@ void ALavkaEye::NavigateTable(int32 Button){
    CancelAthanorInput();
    Inspection.Refresh(*RunSession);
    TreatmentHelp.ShowFeedback(R.RequestId,Level==0);
-  }
+   VTPlay(this,EVTSound::Bubbling);
+   const auto& E=RunSession->CurrentTreatment()->Experiments.Last();
+   if(!E.Forecast.IsSet()&&(Level>PreviousMizva||E.ResultId==TEXT("Success")||
+      (E.ResultId==TEXT("Partial")&&!E.ConditionId.IsNone())))VTPlay(this,EVTSound::Heal);
+  }else VTPlay(this,EVTSound::Reject);
   return;
  }
  if(InTreatment()&&(FVTInspectionSelection::IsArea(Button)||FVTInspectionSelection::Index(Button)!=INDEX_NONE)){
   const int32 Candidate=FVTInspectionSelection::Index(Button);
   if(VTParameters().IsValidIndex(Candidate)&&Placement.NeedsDirection(RunSession->Athanor(),Inspection.Result())){
    if(VTParameters()[Candidate].Area!=Inspection.Area)return;
+   VTPlay(this,EVTSound::Click);
    if(Candidate==Inspection.Selected()||Candidate==Placement.Destination)Placement.ResetDirection();
    else {Placement.Destination=Candidate;Placement.bPrompt=false;}
    return;
   }
+  const int32 Seen=Patient?Patient->ObservedSymptomIds.Num():0;
   const auto Area=Inspection.Area;
   const int32 PreviousParameter=Inspection.Selected();
   if(Inspection.Select(*RunSession,Button)&&(Area!=Inspection.Area||PreviousParameter!=Inspection.Selected())){
    Placement.ResetDirection();
    Placement.Target=FVTTreatmentPlacement::ETarget::None;
+   VTPlay(this,Patient&&Patient->ObservedSymptomIds.Num()>Seen?EVTSound::Finding:EVTSound::Click);
   }
   return;
  }
  if(!ApplyTableNavigation(*RunSession,Button))return;
+ VTPlay(this,EVTSound::Click);
+ VTFire(this,InAthanor()?.88f:.64f);
  if(InTreatment())Inspection.Refresh(*RunSession);
  Placement={};
  TreatmentHelp={};
@@ -272,7 +289,10 @@ void ALavkaEye::HandleTablePointer(FVector2D P,bool Press,bool Release,bool Righ
   AthanorDown=AthanorHover=INDEX_NONE;
   AthanorDrag.Update(*RunSession,Local);
   if(Release){
+   const bool Invalid=AthanorDrag.Moving&&AthanorDrag.Source==FVTAthanorDrag::Rack&&AthanorDrag.Target==INDEX_NONE;
    const int32 Placed=AthanorDrag.Finish(*RunSession);
+   if(Placed!=INDEX_NONE)VTPlay(this,EVTSound::Glass);
+   else if(Invalid)VTPlay(this,EVTSound::Reject);
    if(Placed!=INDEX_NONE){LatchedCup=Placed;LidOpen[Placed]=1.f;}
   }
   return;
@@ -285,6 +305,7 @@ void ALavkaEye::HandleTablePointer(FVector2D P,bool Press,bool Release,bool Righ
   if((Local-Key.Center).SizeSquared()>FMath::Square(Key.Diameter*.5f))continue;
   // Inspect the balance even when the recipe is not ready to ignite.
   ProbeHovered=I==0;
+  if(Press&&!RunSession->CanIgnite(I+1,I==0?SelectedProbe:FGuid()))VTPlay(this,EVTSound::Reject);
   if(RunSession->CanIgnite(I+1,I==0?SelectedProbe:FGuid())){
    AthanorHover=FirstHeatButton+I;
    break;
@@ -294,11 +315,13 @@ void ALavkaEye::HandleTablePointer(FVector2D P,bool Press,bool Release,bool Righ
  if(Release){
   if(AthanorHover!=INDEX_NONE&&AthanorDown==AthanorHover){
    if(AthanorHover==CouponButton){
+    VTPlay(this,EVTSound::Click);
     SelectedProbe=SelectedProbe.IsValid()?FGuid():RunSession->AvailableProbe();
    }else if(AthanorHover>=FirstHeatButton){
     const int32 Heat=AthanorHover-FirstHeatButton+1;
     const FGuid Coupon=Heat==1?SelectedProbe:FGuid();
     if(RunSession->TryIgnite(Heat,Coupon)){
+     VTPlay(this,EVTSound::Ignition);
      SelectedProbe.Invalidate();
      if(InAthanor())Motion={Heat,0.f,Coupon.IsValid()};
      CancelAthanorInput();
@@ -313,7 +336,18 @@ void ALavkaEye::HandleTablePointer(FVector2D P,bool Press,bool Release,bool Righ
 void ALavkaEye::AthanorTick(AVTWorkshopController* PC,float Dt){
  if(TablePan.Busy()){TablePan.Advance(Dt);return;}
  if(Motion.Busy()){
+  const float Before=Motion.Elapsed;
+  const bool Hidden=Motion.Reveal()==0;
   Motion.Elapsed+=Dt;
+  // One 1.4 s recording at 0.82 pitch. Align its tail with the flask reveal on all heats.
+  const float Start=Motion.Duration()+1.35f-1.48f;
+  if(Hidden&&Motion.Reveal()>0){
+   if(auto* Audio=VTSound(this))Audio->Brew(false);
+   VTPlay(this,EVTSound::Ready);
+   if(Motion.Heat==1&&!Motion.FreeProbe)VTPlay(this,EVTSound::Residue);
+  }else if(Before<Start&&Motion.Elapsed>=Start){
+   if(auto* Audio=VTSound(this))Audio->Brew(true);
+  }
   if(!Motion.Busy())Motion={};
  }
  for(int32 I=0;I<5;++I){
@@ -380,6 +414,10 @@ public:
  virtual void Tick(float,FSlateApplication&,TSharedRef<ICursor>)override{}
  virtual bool HandleKeyDownEvent(FSlateApplication&,const FKeyEvent& Event)override{
   if(Event.GetKey()!=EKeys::Escape||!Owner.IsValid())return false;
+  if(Owner->RootWidget&&Owner->RootWidget->Journal.Open){
+   if(!Event.IsRepeat())Owner->RootWidget->Journal.Back();
+   return true;
+  }
   if(Owner->RootWidget&&Owner->RootWidget->CancelOfferingDrag())return true;
   auto* Eye=Cast<ALavkaEye>(Owner->GetPawn());
   if(Eye&&Eye->TablePan.Busy())return true;

@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTSound.h"
 #include "VTDialogueLayout.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/AudioComponent.h"
@@ -94,6 +95,7 @@ ALavkaEye::EDoor ALavkaEye::DoorAt(FVector2D Pixel)const{
 
 void ALavkaEye::BeginChange(EChange Next){
  if(Change!=EChange::None)return;
+ VTPlay(this,Next==EChange::Rest?EVTSound::Click:EVTSound::Door);
  Change=Next;ChangeAge=0;bSwitched=false;
  CancelPointer();DoorHover=DoorDown=EDoor::None;
  UE_LOG(LogTemp,Display,TEXT("VT transition %d"),int32(Next));
@@ -224,7 +226,9 @@ void ALavkaEye::ReplyAt(int32 Index){
   BeginChange(EChange::Leave);
   return;
  }
+ VTPlay(this,EVTSound::Click);
  DialogueLine=Index;
+ RunSession->BookDialogue(Index);
  ReplyPulse=.22f;
 }
 
@@ -302,6 +306,7 @@ bool ALavkaEye::GuestAt(FVector2D Pixel)const{
 void ALavkaEye::SetConversation(bool Talking){
  const bool Changed=RunSession&&RunSession->SetTalking(Talking);
  if(!Changed)return;
+ VTPlay(this,EVTSound::Click);
  DialogueLine=INDEX_NONE;
  CancelPointer();GuestDown=false;BackHovered=false;ReplyDown=INDEX_NONE;ReplyPulse=0;Reply=0;
  if(Talking)SelectView(0);

@@ -3,8 +3,18 @@ set -eu
 cd "$(dirname "$0")"
 if pgrep -x UnrealEditor >/dev/null; then echo "Перед подготовкой закройте Unreal Editor."; exit 1; fi
 if [[ ! -s Content/Movies/VT/Kromka-Wind.mp4 ]]; then echo "Проверьте наличие видео и символической ссылки в Content/Movies/VT."; exit 1; fi
-for name in Opening/T_VT_{Title,Art01,Art02,Art03,Text01,Text02,Text03,AboutBackground,About1,About2,About3} Buttons/T_VT_Back_Copper_RU_{Normal,Hovered}; do
-  [[ -s "Content/VT/UI/$name.uasset" ]] && continue
+art="${VT_ART_ROOT:-$PWD/../../graphics-and-assets}"
+opening=(Opening/T_VT_{Title,Menu0,Menu1,Art01,Art02,Art03,Text01,Text02,Text03,AboutBackground,About1,About2,About3} Buttons/T_VT_Back_Copper_RU_{Normal,Hovered})
+while read -r key w h; do opening+=("Book/T_VT_Book_$key"); done < Migration/Scripts/book_layers.txt
+for name in "${opening[@]}"; do
+  target="Content/VT/UI/$name.uasset"
+  case "$name" in
+    Opening/T_VT_Title) src="$art/start-screen/menu-aged-copper.png" ;;
+    Opening/T_VT_Menu*) src="$art/start-screen/${name#Opening/T_VT_}.png" ;;
+    Book/*) src="$art/ui/book/${name#Book/T_VT_Book_}.png" ;;
+    *) src="" ;;
+  esac
+  [[ -s "$target" && ! "$src" -nt "$target" ]] && continue
   editor="${UE_EDITOR:-/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd}"
   mkdir -p Saved/Logs
   log="$PWD/Saved/Logs/VT_Opening.log"

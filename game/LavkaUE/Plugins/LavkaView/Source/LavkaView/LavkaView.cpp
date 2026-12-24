@@ -184,6 +184,7 @@ void AVTWorkshopController::BeginPlay(){
  RootWidget=CreateWidget<UVTWorkshopRoot>(this,RootWidgetClass);
  if(!ensure(RootWidget))return;
  bUiBlocksWorldInput=RootWidget->InitializeRoot(MainMenuClass);
+ RootWidget->LoadJournal();
  RootWidget->AddToViewport();
  if(auto* Menu=RootWidget->MainMenu.Get()){
   SetInputMode(FInputModeGameAndUI().SetWidgetToFocus(Menu->TakeWidget()).SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
@@ -239,6 +240,7 @@ void AVTWorkshopController::PlayerTick(float Dt){
   if(RootWidget->MainMenu->Advance()){
    RootWidget->CloseOpening();
    if(auto* Session=GetRunSession()){
+    RootWidget->Journal=FVTJournal{};
     Session->CreateNewRun();
     Session->OnGraceChanged.AddUniqueDynamic(RootWidget.Get(),&UVTWorkshopRoot::RefreshGrace);
     RootWidget->RefreshGrace(Session->GetGrace());
@@ -274,6 +276,9 @@ void AVTWorkshopController::PlayerTick(float Dt){
   return;
  }
  if(auto* Eye=Cast<ALavkaEye>(GetPawn())){
+  if(Session&&RootWidget&&RootWidget->Journal.Tick(*this,*Eye,*Session)){
+   Starts.Reset();Ends.Reset();return;
+  }
   if(Eye->AtTable())Eye->AthanorTick(this,Dt);
   else if(!bUiBlocksWorldInput&&!Eye->ReceptionTick(this,Dt))Eye->ProcessControls(this,Dt);
   else Eye->CancelPointer();
@@ -369,6 +374,8 @@ int32 UVTWorkshopRoot::NativePaint(const FPaintArgs& Args,const FGeometry& G,con
   }
  }
  if(Eye->InTreatment()&&!Eye->TablePan.Busy())PaintTreatmentHelp(G,List,Painter.Layer,*Eye);
+ if(auto* Controller=Cast<AVTWorkshopController>(Owner))
+  if(auto* Session=Controller->GetRunSession())return PaintJournal(G,List,Painter.Layer,*Session);
  return Painter.Layer;
 }
 

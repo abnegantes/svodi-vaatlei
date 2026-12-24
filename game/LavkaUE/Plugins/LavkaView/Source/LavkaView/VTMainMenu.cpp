@@ -1,4 +1,5 @@
 #include "VTMainMenu.h"
+#include "VTSound.h"
 #include "Framework/Application/SlateApplication.h"
 #include "LavkaView.h"
 #if WITH_EDITOR
@@ -50,9 +51,9 @@ struct FOpeningFrame {
     for(int32 i=0;i<3;i++)if(Pt.X>=TabEdges[i]&&Pt.X<TabEdges[i+1])return i;
    return INDEX_NONE;
   }
-  if(FMath::Abs(Pt.X-330)>136)return INDEX_NONE;
-  if(FMath::Abs(Pt.Y-531)<32)return 0;
-  if(FMath::Abs(Pt.Y-598)<32)return 1;
+  if(FMath::Abs(Pt.X-500)>179)return INDEX_NONE;
+  if(FMath::Abs(Pt.Y-534)<45)return 0;
+  if(FMath::Abs(Pt.Y-660)<45)return 1;
   return INDEX_NONE;
  }
 };
@@ -72,7 +73,9 @@ bool UVTMainMenu::InitializeOpening(){
   Slides.Add(Slide);
  }
  Screen.DrawAs=Labels.DrawAs=ESlateBrushDrawType::Image;
- Screen.SetResourceObject(Title);
+ // Keep frame zero visible while Electra starts or editor shaders compile.
+ auto* Poster=LoadObject<UTexture2D>(nullptr,TEXT("/Game/VT/UI/Opening/T_VT_Title.T_VT_Title"));
+ Screen.SetResourceObject(Poster ? static_cast<UObject*>(Poster) : Title.Get());
  Select(0);
  Movie=NewObject<UMediaPlayer>(this);
 #if PLATFORM_MAC
@@ -129,14 +132,16 @@ bool UVTMainMenu::LoadAbout(){
 }
 void UVTMainMenu::ConfirmChoice(int32 Index){
  if(Page||bAboutOpen||TransitionStart>=0)return;
- if(Index==0){OnNewGameRequested.Broadcast();return;}
+ if(Index==0){VTPlay(this,EVTSound::Click);OnNewGameRequested.Broadcast();return;}
  if(Index!=1||!LoadAbout())return;
  Select(1);
+ VTPlay(this,EVTSound::Click);
  TargetAbout=true;
  TransitionStart=FPlatformTime::Seconds();
 }
 void UVTMainMenu::BackToMenu(){
  if(!bAboutOpen||TransitionStart>=0)return;
+ VTPlay(this,EVTSound::Click);
  TargetAbout=false;
  TransitionStart=FPlatformTime::Seconds();
 }
@@ -157,6 +162,7 @@ void UVTMainMenu::UpdateMenuFade(double Now){
 }
 void UVTMainMenu::SelectAboutTab(int32 Index){
  if(!bAboutOpen||TransitionStart>=0||Index<0||Index>=3||Index==AboutTab)return;
+ VTPlay(this,EVTSound::Click);
  PreviousTab=AboutTab;
  AboutTab=Index;
  TabChanged=FPlatformTime::Seconds();
@@ -226,6 +232,7 @@ void UVTMainMenu::HandleAboutKey(const FKey& Key){
 }
 bool UVTMainMenu::ContinueIntro(){
  if(!Page||ContinueAlpha<=0||LeavingAt>=0)return false;
+ VTPlay(this,EVTSound::Page);
  LeavingAt=FPlatformTime::Seconds();
  return true;
 }
@@ -324,8 +331,8 @@ bool UVTMainMenu::Advance(){
    }
    return false;
   }
-  if(Movie&&Movie->IsPlaying()&&Frames->GetSurfaceWidth()>8&&Movie->GetTime().GetTotalSeconds()>.03){
-   if(VideoStartedAt==0){VideoStartedAt=Now;Movie->SetLooping(true);}
+  if(!TitleMaterial->IsCompiling()&&Movie&&Movie->IsPlaying()&&Frames->GetSurfaceWidth()>8&&Movie->GetTime().GetTotalSeconds()>.03){
+   if(VideoStartedAt==0){VideoStartedAt=Now;Movie->SetLooping(true);Screen.SetResourceObject(Title);}
    Title->SetScalarParameterValue(TEXT("Playing"),FMath::Clamp(float((Now-VideoStartedAt)*3),0.f,1.f));
   }
   if(auto* PC=GetOwningPlayer()){
@@ -386,7 +393,7 @@ int32 UVTMainMenu::NativePaint(const FPaintArgs& Args,const FGeometry& G,const F
       BackBounds.GetSize().X,BackBounds.GetSize().Y);
  }else{
   Box(Screen,0,0,1920,1080);
-  if(!Page)Box(Labels,74,468,512,192);
+  if(!Page)Box(Labels,100,180,800,560);
   else if(ContinueAlpha>0){
    const FVector2f Pos=ContinueCenters[Page-1]-ContinueSize*.5f;
    const auto ButtonGeo=G.ToPaintGeometry(ContinueSize,FSlateLayoutTransform(Frame.Scale,Frame.Offset+Pos*Frame.Scale));

@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTSound.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
 #include "Engine/Texture2D.h"
@@ -76,6 +77,8 @@ bool AVTWorkshopController::WakeUp(){
  auto* Eye=Cast<ALavkaEye>(GetPawn());
  if(!Eye||!Session||!RootWidget||!Session->IsDreaming())return false;
  if(!Session->TryCompleteIntro()&&!Session->TryCompleteNightmare())return false;
+ VTPlay(this,EVTSound::Click);
+ VTFire(this,.64f);
  RootWidget->CloseVision();
  if(Session->Visits().Day==1)Eye->BeginReception(Session);
  else Eye->DayNotice=3;

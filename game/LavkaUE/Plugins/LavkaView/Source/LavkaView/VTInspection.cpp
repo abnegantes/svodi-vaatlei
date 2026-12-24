@@ -50,7 +50,21 @@ bool UVTRunSession::TryInspect(const FVTInspectionRequest& Request){
  State.InspectedParameterIds.Add(Request.ParameterId);
  for(const auto& C:State.Conditions){
   if(C.bResolved||C.CurrentParameterId!=Request.ParameterId)continue;
-  if(const auto* S=VTInspectionSymptomFor(C.ConditionId))State.ObservedSymptomIds.Add(S->SymptomId);
+  if(const auto* S=VTInspectionSymptomFor(C.ConditionId)){
+   State.ObservedSymptomIds.Add(S->SymptomId);
+   Book.ConfirmInspection(TCHAR_TO_UTF8(*State.VisitId.ToString()),TCHAR_TO_UTF8(*S->SymptomId.ToString()),{});
+  }
+ }
+ // Reveal a domain summary only when its findings have been observed.
+ for(const auto& P:VTParameters())if(P.Id==Request.ParameterId){
+  bool Ready=true;
+  for(const auto& C:State.Conditions){
+   const auto* Def=VTConditionFor(C.ConditionId);
+   const auto* Sym=VTInspectionSymptomFor(C.ConditionId);
+   if(Def&&Def->Domain==P.Area&&(!Sym||!State.ObservedSymptomIds.Contains(Sym->SymptomId)))Ready=false;
+  }
+  if(Ready)Book.ConfirmInspection(TCHAR_TO_UTF8(*State.VisitId.ToString()),{},
+   P.Area==EVTDomain::Body?"Body":P.Area==EVTDomain::Perception?"Perception":"Spirit");
  }
  return true;
 }
@@ -178,11 +192,24 @@ bool UVTRunSession::TryApplyCompound(const FVTApplyRequest& R){
  }
  if(Flask.Heat!=1)Record.Reaction=VTReactionFor(Record,Disease,Pending.IsSet()?&Pending.GetValue():nullptr);
  if(!Table.Discard(R.Slot,R.FlaskId))return false;
- if(Disease)*Disease=MoveTemp(Pending.GetValue());
+ uint8 Useful=0;
+ if(Disease){
+  for(const auto& Pair:Pending->Progress)
+   if(Pair.Value>Disease->Progress.FindRef(Pair.Key))Useful|=static_cast<uint8>(Pair.Key);
+  const auto* Rule=VTConditionFor(Condition);
+  if(Record.bRestoredOwn||(Rule&&Rule->TransferMode==EVTTransferMode::Required&&
+     Record.ParameterAfter!=R.Source&&Rule->ValidDestinationIds.Contains(Record.ParameterAfter)))
+   Useful|=static_cast<uint8>(EVTReagent::Hg);
+  *Disease=MoveTemp(Pending.GetValue());
+ }else if(R.bMizva){
+  if(Record.MizvaBefore<3&&Record.MizvaAfter>Record.MizvaBefore)Useful=Mask&static_cast<uint8>(EVTReagent::Sal);
+  if(Record.MizvaBefore>4&&Record.MizvaAfter<Record.MizvaBefore)Useful=Mask&static_cast<uint8>(EVTReagent::Hg);
+ }
  Patient.Mizva=Record.MizvaAfter;
  if(Patient.Mizva==0)Patient.Status=EVTVisitStatus::Lost;
  const int32 NewGrace=Record.GraceAfter;
  Patient.Experiments.Add(MoveTemp(Record));
+ BookExperiment(Patient.Experiments.Last(),Useful);
  // Notify listeners only after the history, patient and rack agree.
  if(NewGrace!=Grace)SetGrace(NewGrace);
  return true;

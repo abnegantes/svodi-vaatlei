@@ -27,6 +27,7 @@ void UVTRunSession::CreateNewRun(){
  Queue=FVTVisitQueue{};
  Table=FVTAthanorState{};
  Treatments.Reset();
+ Book.Reset(); DialogueParts.Reset(); ReadBookParts.Reset(); BookExamples.Reset();
  InspectionVisitToken.Invalidate();
  Coupons.Reset();
  UnlockedWords.Reset();
@@ -45,6 +46,7 @@ bool UVTRunSession::TryInviteVisitor(){
  Table.VisitId=FName(UTF8_TO_TCHAR(Visit->Id));
  InspectionVisitToken=FGuid::NewGuid();
  Treatments.Add(Table.VisitId,FVTTreatmentState::BeginVisit(Table.VisitId));
+ DialogueParts.Add(TEXT("Visit.")+Table.VisitId.ToString()+TEXT(".Meeting"));
  return true;
 }
 
@@ -66,6 +68,7 @@ bool UVTRunSession::TryEndVisit(){
    ++CuredPatients;
   }
  }
+ if(State.VisitId==TEXT("L3")&&State.Status==EVTVisitStatus::Completed)DialogueParts.Add(TEXT("Visit.L3.Sample"));
  Table.EndVisit();
  return true;
 }
@@ -129,12 +132,15 @@ bool UVTRunSession::TryFinishOfferings(){
 
 bool UVTRunSession::TryCompleteIntro(){
  if(Vision!=EVTVision::Intro)return false;
+ Book.ReceiveVision(TCHAR_TO_UTF8(*PendingVision()));
  Vision=EVTVision::None;
  return true;
 }
 
 bool UVTRunSession::TryCompleteNightmare(){
+ const FString Received=PendingVision();
  if(!IsDreaming()||Vision==EVTVision::Intro||!Queue.WakeNextDay())return false;
+ Book.ReceiveVision(TCHAR_TO_UTF8(*Received));
  if(Queue.Day==3&&!VisitCompleted(TEXT("T1")))VTSkipVisit(Treatments,TEXT("T3"));
  Vision=EVTVision::None;
  Remaining=2;

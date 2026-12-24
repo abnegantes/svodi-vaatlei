@@ -35,3 +35,7 @@ Content/Developers/
 /Content/VT/UI/Treatment/*/T_VT_Treatment_*.uasset
 /Content/VT/UI/Buttons/T_VT_Athanor_Copper_RU_*.uasset
 /Content/VT/UI/Buttons/T_VT_Treatment_Copper_RU_*.uasset
+
+# Imported by prepare_opening.py
+/Content/VT/UI/Book/T_VT_Book_*.uasset
+/Content/VT/UI/Opening/T_VT_Menu[01].uasset

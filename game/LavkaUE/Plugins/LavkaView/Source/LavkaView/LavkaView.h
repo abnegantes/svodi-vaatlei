@@ -11,11 +11,16 @@
 #include "VTAthanorMotion.h"
 #include "VTAthanorFrame.h"
 #include "VTTreatmentDecor.h"
+#include "VTJournal.h"
 #include "LavkaView.generated.h"
 UCLASS()
 class UVTWorkshopRoot : public UUserWidget {
  GENERATED_BODY()
 public:
+ FVTJournal Journal;
+ UPROPERTY(Transient) TMap<FName,FSlateBrush> JournalArt;
+ void LoadJournal();
+ int32 PaintJournal(const FGeometry& G,FSlateWindowElementList& List,int32 Layer,UVTRunSession& Session)const;
  bool InitializeRoot(TSubclassOf<class UVTMainMenu> MenuClass);
  void CloseOpening();
  void ShowEnding(EVTEnding Result);
@@ -69,6 +74,7 @@ public:
  void OfferToAltar(UVTRunSession& Session,const FVTOfferingRequest& Request);
  FVector2f OfferPos=FVector2f::ZeroVector;
  FString OfferMessage;
+ bool bCouponChime=false;
  double MessageUntil=0,ProbeStart=-10;
  static constexpr double ProbeDuration=1.35;
  bool IssuingProbe()const{return FPlatformTime::Seconds()-ProbeStart<ProbeDuration;}
@@ -170,6 +176,7 @@ public:
  UFUNCTION(BlueprintPure,Category="VT") int32 ReceptionSlot() const { return Visits().Slot; }
  UFUNCTION(BlueprintPure,Category="VT") int32 KnockCount() const { return Visits().Knocks; }
  UFUNCTION(BlueprintPure,Category="VT") bool InAthanor()const{return Visits().InAthanor();}
+ bool ChangingScene()const{return Change!=EChange::None;}
  bool InTreatment()const{return Visits().InTreatment();}
  bool AtTable()const{return InAthanor()||InTreatment();}
  void NavigateTable(int32 Button);

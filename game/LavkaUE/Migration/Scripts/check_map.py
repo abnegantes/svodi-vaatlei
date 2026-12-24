@@ -23,6 +23,15 @@ for key,name in [('title_material','M_VT_KromkaMenu'),('ink_material','M_VT_InkR
 for key,expected in [('illustrations',['Art01','Art02','Art03']),('captions',['Text01','Text02','Text03']),('choices',['Menu0','Menu1'])]:
  if [tex.get_name() for tex in menu.get_editor_property(key)]!=['T_VT_'+n for n in expected]:raise RuntimeError(key)
 layers=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'Migration/Scripts/athanor_layers.txt'
+book=layers.with_name('book_layers.txt').read_text().splitlines()
+if len(book)!=45 or len({row.split()[0] for row in book})!=45:raise RuntimeError('Book manifest')
+for row in book+['Title 1672 940','Menu0 1600 1120','Menu1 1600 1120']:
+ key,w,h=row.split()
+ path='/Game/VT/UI/'+('Book/T_VT_Book_' if row in book else 'Opening/T_VT_')+key
+ tex=E.load_asset(path)
+ if not isinstance(tex,u.Texture2D) or (tex.blueprint_get_size_x(),tex.blueprint_get_size_y())!=(int(w),int(h)):
+  raise RuntimeError(path)
+u.log('VT_BOOK_MENU_ART_OK')
 athanor=layers.read_text(encoding='utf-8').split()
 if len(set(athanor))!=22 or len(athanor)!=22:raise RuntimeError('Invalid Athanor layer list')
 for line in layers.with_name("offering_layers.txt").read_text(encoding="utf-8").splitlines():
@@ -70,7 +79,12 @@ for name in ['Window_Soft','Window_Slant','Pendant_Key_Left','Pendant_Key_Right'
 for font in ['FF_VT_CormorantGaramond_SemiBold.ttf','FF_VT_PTSerif_Regular.ttf','FF_VT_MarckScript_Regular.ttf']:
  path=file.parents[1]/'UI/Fonts'/font
  if not path.is_file() or path.stat().st_size==0:raise RuntimeError(str(path))
-if not isinstance(E.load_asset('/Game/VT/Audio/SFX/SW_VT_Knock'),u.SoundWave):raise RuntimeError('Knock')
+clips='Knock 05_Fire 06_Click 07_Page 08_Error 10_Door 14_Glass 15_Ignition 16_Bubbling 17_Ready 18_Finding 19_Heal 21_Residue'.split()
+for key in clips:
+ sound=E.load_asset('/Game/VT/Audio/SFX/SW_VT_'+key)
+ if not isinstance(sound,u.SoundWave) or sound.get_editor_property('looping')!=(key=='05_Fire'):
+  raise RuntimeError('Invalid SoundWave or loop setting: '+key)
+u.log('VT_SFX_OK 12 effects plus knock')
 registry=u.AssetRegistryHelpers.get_asset_registry()
 registry.scan_paths_synchronous(['/Game/VT'],True)
 options=u.AssetRegistryDependencyOptions(include_hard_package_references=True,include_soft_package_references=True)

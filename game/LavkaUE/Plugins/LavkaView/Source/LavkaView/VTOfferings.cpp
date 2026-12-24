@@ -1,4 +1,5 @@
 #include "LavkaView.h"
+#include "VTSound.h"
 #include "Layout/Clipping.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -62,10 +63,13 @@ void UVTWorkshopRoot::OfferToAltar(UVTRunSession& Session,const FVTOfferingReque
   return true;
  });
  if(Result.Error!=EVTOfferingError::None){
+  VTPlay(this,EVTSound::Reject);
   OfferMessage=Result.Error==EVTOfferingError::OfferUnavailable?TEXT("Все Слова открыты"):TEXT("Обмен недоступен");
   MessageUntil=FPlatformTime::Seconds()+1.6;
   return;
  }
+ VTPlay(this,EVTSound::Residue);
+ VTPlay(this,EVTSound::Ignition);
  ReadingWord=Result.WordIndex;
  WordStart=FPlatformTime::Seconds();
  WordOutsideDown=false;
@@ -77,6 +81,7 @@ void UVTWorkshopRoot::ShowOfferings(const UVTRunSession& Session){
  OfferingHover=OfferingDown=OfferingBowlHover=false;
  CancelOfferingDrag();
  MessageUntil=0;
+ bCouponChime=false;
  ProbeStart=-10;
  WordArt.SetResourceObject(nullptr);
  ReadingWord=INDEX_NONE;
@@ -271,6 +276,8 @@ bool UVTWorkshopRoot::BeginOfferingExit(){
  auto* PC=Cast<AVTWorkshopController>(GetOwningPlayer());
  auto* Session=PC?PC->GetRunSession():nullptr;
  if(!Session||!Session->BeginOfferingExit())return false;
+ VTPlay(this,EVTSound::Click);
+ VTFire(this,0,ExtinguishTime);
  OfferingExitStart=FPlatformTime::Seconds();
  OfferingDown=OfferingHover=OfferingBowlHover=false;
  MessageUntil=NextLight=BowlLight=0;
@@ -294,6 +301,7 @@ bool UVTWorkshopRoot::OfferingPointer(FVector2D Position,bool Press,bool Release
    if(WordOutsideDown&&Outside){
     ReadingWord=INDEX_NONE;
     WordArt.SetResourceObject(nullptr);
+    VTPlay(this,EVTSound::Click);
     AltarAsh=true;
    }
    WordOutsideDown=false;
@@ -309,6 +317,7 @@ bool UVTWorkshopRoot::OfferingPointer(FVector2D Position,bool Press,bool Release
   OfferingDown=OfferingHover;
   if(OfferingBowlHover){
    if(Session->GetResidue()<UVTRunSession::OfferingCost){
+    VTPlay(this,EVTSound::Reject);
     OfferMessage=TEXT("Не хватает Остатков");
     MessageUntil=FPlatformTime::Seconds()+1;
    }else{
@@ -326,9 +335,11 @@ bool UVTWorkshopRoot::OfferingPointer(FVector2D Position,bool Press,bool Release
    if(OverChest(OfferPos)){
     const auto Result=Session->TryBuyOffering(TEXT("FreeProbe"),Request);
     if(Result.Error==EVTOfferingError::None){
+     VTPlay(this,EVTSound::Residue);
+     bCouponChime=true;
      ProbeStart=FPlatformTime::Seconds();
      UE_LOG(LogTemp,Display,TEXT("VT chest coupon %s tomorrow %d"),*Result.CouponId.ToString(),Session->GetTomorrowProbeCount());
-    }
+    }else VTPlay(this,EVTSound::Reject);
    }else if(OverAltar(OfferPos)){
     OfferToAltar(*Session,Request);
    }
@@ -342,6 +353,10 @@ bool UVTWorkshopRoot::OfferingPointer(FVector2D Position,bool Press,bool Release
 }
 
 void UVTWorkshopRoot::UpdateOfferings(APlayerController* PC){
+ if(bCouponChime&&FPlatformTime::Seconds()-ProbeStart>=1.09){
+  VTPlay(this,EVTSound::Ready);
+  bCouponChime=false;
+ }
  if(OfferingExitStart>=0){
   const double Elapsed=FPlatformTime::Seconds()-OfferingExitStart;
   if(Elapsed<SmokeTime)return;

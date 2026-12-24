@@ -1,3 +1,4 @@
+#include "VTBookView.h"
 #include "VTConditionRules.h"
 #include "VTVisitFixture.h"
 #if WITH_EDITOR
@@ -333,6 +334,34 @@ static bool VTFireApply(UVTRunSession& S,int32 Heat,const TArray<FireReagent>& R
   S.GetGrace()==Grace-(Outcome==TEXT("Success")?1:0)&&!Last.Forecast.IsSet()&&Last.Mixture.Id==Req.FlaskId;
 }
 
+static bool VTCheckBook(){
+ using R=FireReagent;
+ auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
+ S->CreateNewRun();
+ const FString First=TEXT("Vision.Day01_Image.Text"),Salt=TEXT("Reagent.Sal.Description");
+ const FString Effect=TEXT("Compound.T1.Orp_Sal.Effect");
+ if(VTBuildBookView(*S).Num()!=18||S->MarkBookRead(First)||!S->TryCompleteIntro()||
+    !S->MarkBookRead(First)||S->MarkBookRead(First)||!S->IsBookRead(First))return false;
+ if(!S->AdvanceReception(30)||!S->TryInviteVisitor()||!S->HasBookPart(TEXT("Visit.T1.Meeting")))return false;
+ S->BookDialogue(0);
+ if(!S->HasBookPart(TEXT("Visit.T1.Request"))||!S->OpenAthanor()||S->HasBookPart(Effect))return false;
+ if(!VTFireApply(*S,2,{R::Orp,R::Sal},TEXT("Success"))||!S->HasBookPart(Effect)||
+    !S->HasBookPart(TEXT("Visit.T1.T1.Symptom"))||!S->HasBookPart(TEXT("Visit.T1.Perception"))||
+    S->HasBookPart(TEXT("Visit.T1.Body"))||S->HasBookPart(Salt))return false;
+ const auto* Example=S->BookExample(Effect);
+ if(!Example||Example->SourceParameterId!=TEXT("Hearing")||Example->Mixture.Heat!=2)return false;
+ if(!S->CloseTreatment(FVTVisitQueue::EPhase::Talking))return false;
+ S->BookDialogue(3);
+ if(!S->HasBookPart(TEXT("Visit.T1.Cured"))||!S->TryEndVisit()||!S->BookExample(Effect))return false;
+ S->CreateNewRun();
+ return !S->IsBookRead(First)&&!S->BookExample(Effect)&&VTBuildBookView(*S).Num()==18;
+}
+static FAutoConsoleCommand VTBookTest(TEXT("vt.TestBook"),TEXT("Journal integration and session reset"),
+ FConsoleCommandDelegate::CreateLambda([](){
+  if(VTCheckBook()){UE_LOG(LogTemp,Display,TEXT("VT_BOOK_OK"));}
+  else {UE_LOG(LogTemp,Error,TEXT("VT_BOOK_FAILED"));}
+ }));
+
 static bool VTStrongFire(){
  using R=FireReagent;
  auto* B=VTFirstDayPatient(true);
@@ -532,7 +561,8 @@ static bool VTCheckRestart(UVTRunSession* S){
   S->CurrentTreatment()&&S->CurrentTreatment()->VisitId==TEXT("T1")&&S->CurrentTreatment()->Experiments.IsEmpty();
 }
 
-static bool VTCheckRunScore(int32 Target,bool Detach){
+static TMap<FString,FVTExperimentRecord> VTPreviewExamples;
+static bool VTCheckRunScore(int32 Target,bool Detach,bool Preview=false){
  using R=FireReagent;
  using Phase=FVTVisitQueue::EPhase;
  auto* S=NewObject<UVTRunSession>(NewObject<UGameInstance>());
@@ -567,6 +597,11 @@ static bool VTCheckRunScore(int32 Target,bool Detach){
    }
    if(S->GetCuredPatients()!=Count||State->bCountedAsSuccess||!S->TryEndVisit()||S->TryEndVisit())return false;
    if(Cure)++Count;
+   if(Target==6&&!Detach){
+    if(S->HasBookPart(TEXT("Reagent.Sal.Description"))!=(Count>=3))return false;
+    if(S->HasBookPart(TEXT("Reagent.Orp.Description"))!=(Count>=4))return false;
+    if(Id==TEXT("L3")&&!S->HasBookPart(TEXT("Visit.L3.Sample")))return false;
+   }
    if(S->GetCuredPatients()!=Count||State->bCountedAsSuccess!=Cure)return false;
   }
   if(S->GetEnding()!=EVTEnding::None||!S->TryRest())return false;
@@ -574,6 +609,15 @@ static bool VTCheckRunScore(int32 Target,bool Detach){
  }
  const auto Expected=Target==6?EVTEnding::FirstChapter:Target>=3?EVTEnding::IncompleteSequence:EVTEnding::NoAnswer;
  if(Detach||Count!=Target||S->GetCuredPatients()!=Target||S->GetEnding()!=Expected||S->TryRest())return false;
+ if(Target==6){
+  for(const auto& Row:FVTBookState::Observations)
+   if(Row.Mask){
+    FString Id=UTF8_TO_TCHAR(Row.Part.data());
+    auto* Found=S->BookExample(Id);
+    if(!Found)return false;
+    if(Preview)VTPreviewExamples.Add(Id,*Found);
+   }
+ }
  return VTCheckRestart(S);
 }
 
@@ -844,4 +888,9 @@ static FAutoConsoleCommand VTMercuryTest(TEXT("vt.TestMercury"),TEXT("Mercury mo
   else {UE_LOG(LogTemp,Error,TEXT("VT_MERCURY_SESSION_FAILED"));}
  }));
 }
+#endif
+
+#if WITH_EDITOR
+void VTJournalPreviewExamples(){VTCheckRunScore(6,false,true);}
+const FVTExperimentRecord* VTJournalPreviewRecord(const FString& Id){return VTPreviewExamples.Find(Id);}
 #endif

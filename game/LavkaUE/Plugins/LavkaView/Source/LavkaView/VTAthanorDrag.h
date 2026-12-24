@@ -1,4 +1,5 @@
 #pragma once
+#include "VTSound.h"
 #include "VTAthanorFrame.h"
 #include "VTRunSession.h"
 
@@ -90,7 +91,7 @@ struct FVTFlaskInput {
   return INDEX_NONE;
  }
  void Resolve(UVTRunSession& Session,int32 Choice){
-  if(Asking&&Choice==0)Session.TryDiscardCompound(Source,Id);
+  if(Asking)VTPlay(&Session,Choice!=0||Session.TryDiscardCompound(Source,Id)?EVTSound::Click:EVTSound::Reject);
   Reset();
  }
  bool Pointer(UVTRunSession& Session,FVector2f P,bool Press,bool Release,bool Right){
@@ -118,7 +119,7 @@ struct FVTFlaskInput {
   Target=Hit(P,.56f,1);
   if(Release){
    if(Moving&&Target==INDEX_NONE){Moving=false;Asking=true;return true;}
-   if(Moving)Session.TryMoveCompound(Source,Target,Id);
+   if(Moving&&Source!=Target)VTPlay(&Session,Session.TryMoveCompound(Source,Target,Id)?EVTSound::Glass:EVTSound::Reject);
    Reset();
   }
   return true;
@@ -213,11 +214,13 @@ struct FVTTreatmentPlacement {
      if(!Deselect){Slot=Source;Id=Input.Id;}
     }
    }else if(Hot!=ETarget::None){
+    if(!Lifted||Target!=Hot)VTPlay(&Session,EVTSound::Glass);
     ResetDirection();Slot=Source;Id=Input.Id;Target=Hot;
    }else if(Input.Target!=INDEX_NONE){
     if(Input.Target==Source||Session.TryMoveCompound(Source,Input.Target,Input.Id)){
+     VTPlay(&Session,EVTSound::Glass);
      if(Slot==Source)*this={};
-    }
+    }else VTPlay(&Session,EVTSound::Reject);
    }else if(Local.X>=0&&Local.X<1920&&Local.Y>=0&&Local.Y<1080){
     Input.Moving=false;
     Input.Asking=true;
@@ -229,7 +232,7 @@ struct FVTTreatmentPlacement {
   if(Press&&Active())Down=Hot;
   if(Down==ETarget::None)return false;
   if(Release){
-   if(Hot==Down&&Hot!=Target){ResetDirection();Target=Hot;}
+   if(Hot==Down&&Hot!=Target){VTPlay(&Session,EVTSound::Glass);ResetDirection();Target=Hot;}
    Down=ETarget::None;
   }
   return true;
